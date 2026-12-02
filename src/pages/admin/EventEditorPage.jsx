@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Copy, Crop, ImagePlus, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Crop, ImagePlus, X, FileText, Layers, Image, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useCategories, useEventCounts } from '../../hooks/useQueries.js';
 import {
@@ -17,14 +17,14 @@ import Button from '../../components/ui/Button.jsx';
 import ImageCropperModal from '../../components/ui/ImageCropperModal.jsx';
 import { Field, Input, Select, Textarea, DateInput, TimeInput } from '../../components/ui/Field.jsx';
 import { LoadingState, ErrorState } from '../../components/ui/States.jsx';
-import { ApprovalBadge } from '../../components/Badges.jsx';
+import { ApprovalBadge, LevelBadge } from '../../components/Badges.jsx';
 import FormBuilder from './FormBuilder.jsx';
 
 const TABS = [
-  { value: 'general', label: 'ข้อมูลทั่วไป' },
-  { value: 'levels', label: 'ระดับที่เข้าร่วม' },
-  { value: 'poster', label: 'โปสเตอร์' },
-  { value: 'form', label: 'ฟอร์มลงชื่อ' },
+  { value: 'general', label: 'ข้อมูลทั่วไป', icon: FileText },
+  { value: 'levels', label: 'ระดับที่เข้าร่วม', icon: Layers },
+  { value: 'poster', label: 'โปสเตอร์', icon: Image },
+  { value: 'form', label: 'ฟอร์มลงชื่อ', icon: ClipboardList },
 ];
 
 function GeneralTab({ event, onCreated }) {
@@ -75,7 +75,7 @@ function GeneralTab({ event, onCreated }) {
   };
 
   return (
-    <form onSubmit={save} className="bg-white rounded-2xl border border-line p-4 sm:p-5 space-y-4 max-w-2xl mx-auto">
+    <form onSubmit={save} className="bg-white rounded-3xl border border-line/85 p-5 sm:p-6 space-y-5 shadow-sm">
       <Field label="ชื่อกิจกรรม" required error={errors.title} htmlFor="g-title">
         <Input id="g-title" value={form.title} onChange={set('title')} placeholder="เช่น วันไหว้ครู" />
       </Field>
@@ -102,22 +102,28 @@ function GeneralTab({ event, onCreated }) {
         </Field>
       </div>
       <Field label="ประเภทการลงชื่อ" required>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {REGISTRATION_TYPES.map((t) => (
             <button
               key={t.value}
               type="button"
               onClick={() => setForm((f) => ({ ...f, registration_type: t.value }))}
               aria-pressed={form.registration_type === t.value}
-              className={`min-h-11 rounded-xl border px-3 text-sm font-medium ${form.registration_type === t.value ? 'border-cobalt bg-cobalt/10 text-cobalt' : 'border-line bg-white text-ink/70'}`}
+              className={`min-h-11 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+                form.registration_type === t.value
+                  ? 'border-cobalt bg-cobalt/10 text-cobalt shadow-2xs'
+                  : 'border-line bg-white text-ink/70 hover:bg-surface'
+              }`}
             >
               {t.label}{t.value === 'booth' ? ' (ลงได้หลายคน)' : ' (ลงได้ครั้งเดียว)'}
             </button>
           ))}
         </div>
       </Field>
-      <div className="flex justify-end">
-        <Button type="submit" loading={saving}>{event ? 'บันทึก' : 'สร้างกิจกรรม'}</Button>
+      <div className="flex justify-end pt-2 border-t border-line/70">
+        <Button type="submit" loading={saving} className="w-full sm:w-auto">
+          {event ? 'บันทึกข้อมูลทั่วไป' : 'สร้างกิจกรรม'}
+        </Button>
       </div>
     </form>
   );
@@ -244,70 +250,102 @@ function LevelsTab({ event, rows, setRows }) {
   };
 
   return (
-    <div className="space-y-4 max-w-3xl mx-auto">
-      <p className="text-sm text-ink/60">
-        ทำรวม = เปิดทั้งสองระดับและตั้งวันเดียวกัน · ทำแยก = ตั้งคนละวัน/โควตา · ระดับเดียว = เปิดแค่ระดับเดียว
-      </p>
-      {errors._ && <p className="text-coral text-sm">{errors._}</p>}
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-blue-50/75 border border-blue-200/60 px-4 py-3 text-xs sm:text-sm text-ink/75 leading-relaxed">
+        <strong>คำแนะนำ:</strong> ทำรวม = เปิดทั้งสองระดับและตั้งวันเดียวกัน · ทำแยก = ตั้งคนละวัน/โควตา · ระดับเดียว = เปิดแค่ระดับเดียว
+      </div>
+      {errors._ && <p role="alert" className="text-coral text-sm bg-coral/10 border border-coral/20 rounded-xl px-3.5 py-2.5">{errors._}</p>}
+
       {rows.map((r) => {
         const e = errors[r.level] ?? {};
         return (
-          <div key={r.level} className={`bg-white rounded-2xl border p-4 sm:p-5 ${r.enabled ? 'border-cobalt/40' : 'border-line opacity-70'}`}>
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <label className="flex items-center gap-3 cursor-pointer min-h-11">
-                <input
-                  type="checkbox"
-                  checked={r.enabled}
-                  onChange={(ev) => setRow(r.level, { enabled: ev.target.checked })}
-                  className="w-5 h-5 accent-cobalt"
-                />
-                <span className="font-semibold">{r.level} เข้าร่วมกิจกรรมนี้</span>
-              </label>
+          <div
+            key={r.level}
+            className={`bg-white rounded-3xl border shadow-sm overflow-hidden transition-all ${
+              r.enabled ? 'border-cobalt/35' : 'border-line/85 opacity-75'
+            }`}
+          >
+            {/* Level Header Bar */}
+            <div className={`px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 flex-wrap ${
+              r.enabled ? 'bg-surface/60 border-b border-line/70' : ''
+            }`}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={r.enabled}
+                onClick={() => setRow(r.level, { enabled: !r.enabled })}
+                className="flex items-center gap-3 cursor-pointer text-left"
+              >
+                <span className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${
+                  r.enabled ? 'bg-cobalt' : 'bg-line'
+                }`}>
+                  <span className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transform transition-transform mt-0.5 ${
+                    r.enabled ? 'translate-x-5.5' : 'translate-x-0.5'
+                  }`} />
+                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <LevelBadge level={r.level} />
+                  <span className="font-bold text-sm sm:text-base text-ink">เข้าร่วมกิจกรรมนี้</span>
+                </div>
+              </button>
+
               {r.enabled && (
-                <Button variant="ghost" onClick={() => copyFromOther(r.level)} className="text-sm">
-                  <Copy className="w-4 h-4" /> คัดลอกค่าจากอีกระดับ
+                <Button variant="secondary" size="sm" onClick={() => copyFromOther(r.level)} className="w-full sm:w-auto text-xs">
+                  <Copy className="w-3.5 h-3.5" /> คัดลอกค่าจากอีกระดับ
                 </Button>
               )}
             </div>
+
             {r.enabled && (
-              <div className="grid sm:grid-cols-2 gap-4 mt-3">
-                <Field label="วันจัดกิจกรรม" required error={e.event_date} htmlFor={`date-${r.level}`}>
-                  <DateInput id={`date-${r.level}`} value={r.event_date} onChange={(val) => setRow(r.level, { event_date: val })} />
-                </Field>
-                <div className="hidden sm:block" />
-                <Field label="เวลาเริ่มกิจกรรม" htmlFor={`start-${r.level}`}>
-                  <TimeInput
-                    id={`start-${r.level}`}
-                    value={r.event_start_time}
-                    onChange={(val) => setRow(r.level, { event_start_time: val })}
-                  />
-                </Field>
-                <Field label="เวลาสิ้นสุดกิจกรรม" htmlFor={`end-${r.level}`}>
-                  <TimeInput
-                    id={`end-${r.level}`}
-                    value={r.event_end_time}
-                    onChange={(val) => setRow(r.level, { event_end_time: val })}
-                  />
-                </Field>
-                <Field label="เปิดรับสมัคร" required error={e.reg_open_at} htmlFor={`open-${r.level}`}>
-                  <DateInput id={`open-${r.level}`} value={r.reg_open_at} onChange={(val) => setRow(r.level, { reg_open_at: val })} />
-                </Field>
-                <Field label="ปิดรับสมัคร" required error={e.reg_close_at} htmlFor={`close-${r.level}`}>
-                  <DateInput id={`close-${r.level}`} value={r.reg_close_at} onChange={(val) => setRow(r.level, { reg_close_at: val })} />
-                </Field>
-                <Field label="ขั้นต่ำต่อแผนก (เว้นว่าง = ไม่กำหนด)" error={e.min_per_dept} htmlFor={`min-${r.level}`}>
-                  <Input id={`min-${r.level}`} type="number" min="0" value={r.min_per_dept} onChange={(ev) => setRow(r.level, { min_per_dept: ev.target.value })} />
-                </Field>
-                <Field label="สูงสุดต่อแผนก (เว้นว่าง = ไม่จำกัด)" error={e.max_per_dept} htmlFor={`max-${r.level}`}>
-                  <Input id={`max-${r.level}`} type="number" min="1" value={r.max_per_dept} onChange={(ev) => setRow(r.level, { max_per_dept: ev.target.value })} />
-                </Field>
+              <div className="p-4 sm:p-6 space-y-5">
+                {/* แถว 1: วันจัดกิจกรรม + เวลาเริ่ม + เวลาสิ้นสุด (เรียงครบ 3 ช่องบนจอใหญ่ ไม่มีช่องโหว่) */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Field label="วันจัดกิจกรรม" required error={e.event_date} htmlFor={`date-${r.level}`}>
+                    <DateInput id={`date-${r.level}`} value={r.event_date} onChange={(val) => setRow(r.level, { event_date: val })} />
+                  </Field>
+                  <Field label="เวลาเริ่มกิจกรรม" htmlFor={`start-${r.level}`}>
+                    <TimeInput
+                      id={`start-${r.level}`}
+                      value={r.event_start_time}
+                      onChange={(val) => setRow(r.level, { event_start_time: val })}
+                    />
+                  </Field>
+                  <Field label="เวลาสิ้นสุดกิจกรรม" htmlFor={`end-${r.level}`}>
+                    <TimeInput
+                      id={`end-${r.level}`}
+                      value={r.event_end_time}
+                      onChange={(val) => setRow(r.level, { event_end_time: val })}
+                    />
+                  </Field>
+                </div>
+
+                {/* แถว 2: ช่วงรับสมัคร */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-line/65">
+                  <Field label="เปิดรับสมัคร" required error={e.reg_open_at} htmlFor={`open-${r.level}`}>
+                    <DateInput id={`open-${r.level}`} value={r.reg_open_at} onChange={(val) => setRow(r.level, { reg_open_at: val })} />
+                  </Field>
+                  <Field label="ปิดรับสมัคร" required error={e.reg_close_at} htmlFor={`close-${r.level}`}>
+                    <DateInput id={`close-${r.level}`} value={r.reg_close_at} onChange={(val) => setRow(r.level, { reg_close_at: val })} />
+                  </Field>
+                </div>
+
+                {/* แถว 3: โควตาต่อแผนก */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-line/65">
+                  <Field label="ขั้นต่ำต่อแผนก (เว้นว่าง = ไม่กำหนด)" error={e.min_per_dept} htmlFor={`min-${r.level}`}>
+                    <Input id={`min-${r.level}`} type="number" min="0" value={r.min_per_dept} onChange={(ev) => setRow(r.level, { min_per_dept: ev.target.value })} placeholder="เช่น 2" />
+                  </Field>
+                  <Field label="สูงสุดต่อแผนก (เว้นว่าง = ไม่จำกัด)" error={e.max_per_dept} htmlFor={`max-${r.level}`}>
+                    <Input id={`max-${r.level}`} type="number" min="1" value={r.max_per_dept} onChange={(ev) => setRow(r.level, { max_per_dept: ev.target.value })} placeholder="ไม่จำกัด" />
+                  </Field>
+                </div>
               </div>
             )}
           </div>
         );
       })}
+
       <div className="flex justify-end">
-        <Button onClick={save} loading={saving}>บันทึกระดับ</Button>
+        <Button onClick={save} loading={saving} className="w-full sm:w-auto">บันทึกระดับที่เข้าร่วม</Button>
       </div>
     </div>
   );
@@ -374,8 +412,8 @@ function PosterTab({ event }) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4">
-      <p className="text-sm text-ink/60">
+    <div className="bg-white rounded-3xl border border-line/85 p-5 sm:p-6 shadow-sm space-y-4">
+      <p className="text-sm text-ink/70 leading-relaxed">
         โปสเตอร์จะแสดงเป็นพื้นหลังของหน้ากิจกรรมและบนการ์ด รองรับ JPG, PNG, WEBP สามารถลากจัดตำแหน่งและซูมครอปรูปได้
       </p>
 
@@ -424,8 +462,8 @@ function PosterTab({ event }) {
       />
 
       {/* Action buttons */}
-      <div className="flex flex-wrap gap-2.5">
-        <Button onClick={() => fileInputRef.current?.click()} loading={uploading}>
+      <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
+        <Button onClick={() => fileInputRef.current?.click()} loading={uploading} className="w-full sm:w-auto">
           <ImagePlus className="w-4 h-4" />
           {preview ? 'เปลี่ยนโปสเตอร์' : 'อัปโหลดโปสเตอร์'}
         </Button>
@@ -434,6 +472,7 @@ function PosterTab({ event }) {
             variant="secondary"
             disabled={uploading}
             onClick={() => setCropSrc(preview)}
+            className="w-full sm:w-auto"
           >
             <Crop className="w-4 h-4" />
             ครอป / จัดตำแหน่งรูปเดิม
@@ -459,6 +498,8 @@ export default function EventEditorPage() {
   const { id } = useParams();
   const isNew = !id;
   const { user, profile } = useAuth();
+  const toast = useToast();
+  const queryClient = useQueryClient();
   const isAdmin = profile?.role === 'admin';
   const isOrganizer = profile?.role === 'organizer';
   const navigate = useNavigate();
@@ -526,24 +567,71 @@ export default function EventEditorPage() {
         : TABS;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <Link to="/admin/events" aria-label="กลับไปรายการกิจกรรม" className="p-2 rounded-lg hover:bg-line/60">
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <h1 className="text-xl font-bold">{isNew ? 'สร้างกิจกรรมใหม่' : `แก้ไข: ${event?.title ?? ''}`}</h1>
-          {!isNew && event && <ApprovalBadge status={event.approval_status} />}
+    <div className="max-w-5xl mx-auto space-y-5">
+      {/* Unified Header + Tab Bar Card */}
+      <section className="bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden">
+        <div className="h-1.5 bg-gradient-to-r from-cobalt via-indigo-500 to-fuchsia-500" aria-hidden />
+        <div className="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link
+              to="/admin/events"
+              aria-label="กลับไปรายการกิจกรรม"
+              className="w-10 h-10 rounded-xl bg-surface hover:bg-line/70 border border-line/80 flex items-center justify-center shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5 text-ink" />
+            </Link>
+            <div className="min-w-0 flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-2xl font-bold text-ink leading-tight break-words">
+                {isNew ? 'สร้างกิจกรรมใหม่' : `แก้ไข: ${event?.title ?? ''}`}
+              </h1>
+              {!isNew && event && <ApprovalBadge status={event.approval_status} />}
+            </div>
+          </div>
+          {isAdmin && event && event.approval_status === 'pending' && (
+            <Button onClick={handleApprove} loading={approving} className="w-full sm:w-auto">
+              <Check className="w-4 h-4" /> อนุมัติคำขอนี้
+            </Button>
+          )}
         </div>
-        {isAdmin && event && event.approval_status === 'pending' && (
-          <Button onClick={handleApprove} loading={approving}>
-            <Check className="w-4 h-4" /> อนุมัติคำขอนี้
-          </Button>
+
+        {(isNew || event) && !locked && (
+          <div
+            className={`border-t border-line/70 bg-surface/55 p-1.5 grid gap-1.5 ${
+              visibleTabs.length >= 4
+                ? 'grid-cols-2 sm:grid-cols-4'
+                : visibleTabs.length === 1
+                  ? 'grid-cols-1'
+                  : 'grid-cols-2'
+            }`}
+            role="tablist"
+          >
+            {visibleTabs.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSearchParams({ tab: t.value })}
+                  className={`min-h-11 px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-sm shadow-cobalt/25'
+                      : 'text-ink/70 hover:text-ink hover:bg-white/80'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden />
+                  <span className="truncate">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
         )}
-      </div>
+      </section>
 
       {locked && (
-        <div className="bg-sun/5 border border-sun/20 rounded-xl p-4 text-sm text-ink/70">
+        <div className="bg-sun/8 border border-sun/25 rounded-2xl p-4 text-sm text-ink/75">
           กิจกรรมนี้ได้รับอนุมัติแล้ว จึงแก้ไขไม่ได้ กรุณาติดต่อผู้ดูแลระบบหากต้องการเปลี่ยนแปลง
         </div>
       )}
@@ -555,19 +643,6 @@ export default function EventEditorPage() {
 
       {(isNew || event) && !locked && (
         <>
-          <div className="flex gap-1 bg-white border border-line rounded-2xl p-1 overflow-x-auto" role="tablist">            {visibleTabs.map((t) => (
-            <button
-              key={t.value}
-              role="tab"
-              aria-selected={tab === t.value}
-              onClick={() => setSearchParams({ tab: t.value })}
-              className={`min-h-11 px-4 rounded-xl text-sm font-medium whitespace-nowrap ${tab === t.value ? 'bg-cobalt text-white' : 'text-ink/70 hover:bg-bg'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-          </div>
-
           {tab === 'general' && (
             <GeneralTab
               key={event?.id ?? 'new'}
