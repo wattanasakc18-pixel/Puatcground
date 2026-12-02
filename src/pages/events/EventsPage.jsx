@@ -11,11 +11,11 @@ import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States
 import EventCard from '../../components/EventCard.jsx';
 import { toThaiError } from '../../lib/errors.js';
 
-const CHIP_EDGE = {
-  open: 'border-l-cobalt',
-  'not-open': 'border-l-sun',
-  full: 'border-l-coral',
-  closed: 'border-l-ink/30',
+const CHIP_STYLES = {
+  open: 'border-l-cobalt bg-cobalt/8 hover:bg-cobalt/14',
+  'not-open': 'border-l-sun bg-sun/10 hover:bg-sun/16',
+  full: 'border-l-coral bg-coral/8 hover:bg-coral/14',
+  closed: 'border-l-ink/30 bg-bg hover:bg-ink/8',
 };
 
 export default function EventsPage() {
@@ -71,13 +71,14 @@ export default function EventsPage() {
   const totalCards = monthDayList.reduce((sum, d) => sum + (cardsByDay.get(d)?.length ?? 0), 0);
   const daysWithCards = monthDayList.filter((d) => (cardsByDay.get(d)?.length ?? 0) > 0);
 
-  const renderCard = ({ event, levels }) => (
+  const renderCard = ({ event, levels }, idx = 0) => (
     <EventCard
       key={`${event.id}-${levels[0]?.event_date}`}
       event={event}
       levels={levels}
       status={statusOf(event)}
       registered={registeredIn(event)}
+      index={idx}
     />
   );
 
@@ -89,10 +90,10 @@ export default function EventsPage() {
         key={`${event.id}-${levels[0]?.event_date}`}
         to={`/events/${event.id}`}
         title={event.title}
-        className={`block border-l-2 ${CHIP_EDGE[status] ?? 'border-l-ink/30'} bg-bg hover:bg-cobalt/5 rounded-r-md px-1.5 py-1 transition-colors`}
+        className={`block border-l-3 ${CHIP_STYLES[status] ?? CHIP_STYLES.closed} rounded-r-lg px-2 py-1 transition-all hover:translate-x-0.5 shadow-2xs`}
       >
-        <span className="block truncate text-[11px] font-medium leading-tight text-ink">{event.title}</span>
-        <span className="flex items-center gap-1 text-[10px] leading-tight text-ink/50">
+        <span className="block truncate text-[11px] font-semibold leading-tight text-ink">{event.title}</span>
+        <span className="flex items-center gap-1 text-[10px] leading-tight text-ink/55 mt-0.5">
           {levels.map((l) => l.level).join(' · ')}
           {registeredIn(event) && <span className="w-1.5 h-1.5 rounded-full bg-leaf" title="ลงชื่อแล้ว" aria-label="ลงชื่อแล้ว" />}
         </span>
@@ -103,16 +104,25 @@ export default function EventsPage() {
   const dayNumber = (day) => Number(day.slice(8, 10));
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="text-xl font-bold">กิจกรรมและลงชื่อ</h1>
-        <div className="flex gap-1 bg-white border border-line rounded-xl p-1" role="group" aria-label="กรองตามระดับ">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-cobalt to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-cobalt/25">
+            <CalendarDays className="w-5 h-5" aria-hidden />
+          </span>
+          <span>กิจกรรมและลงชื่อ</span>
+        </h1>
+        <div className="flex gap-1 bg-white border border-line/85 rounded-xl p-1 shadow-2xs" role="group" aria-label="กรองตามระดับ">
           {[['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])].map(([value, label]) => (
             <button
               key={value}
               onClick={() => setFilter(value)}
               aria-pressed={filter === value}
-              className={`px-3 min-h-9 rounded-lg text-sm font-medium transition-colors ${filter === value ? 'bg-cobalt text-white' : 'text-ink/60 hover:bg-bg'}`}
+              className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${
+                filter === value
+                  ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-xs'
+                  : 'text-ink/60 hover:text-ink hover:bg-bg'
+              }`}
             >
               {label}
             </button>
@@ -121,19 +131,21 @@ export default function EventsPage() {
       </div>
 
       {openNow.length > 0 && (
-        <section aria-label="กำลังเปิดรับสมัคร">
-          <h2 className="font-semibold mb-2 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-cobalt" aria-hidden /> กำลังเปิดรับสมัคร
+        <section aria-label="กำลังเปิดรับสมัคร" className="animate-fade-up">
+          <h2 className="font-semibold mb-3 flex items-center gap-2 text-ink">
+            <span className="w-2.5 h-2.5 rounded-full bg-cobalt animate-pulse" aria-hidden />
+            <span>กำลังเปิดรับสมัคร</span>
+            <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-0.5 rounded-full">{openNow.length}</span>
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {openNow.map((event) => renderCard({ event, levels: event.event_levels }))}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {openNow.map((event, idx) => renderCard({ event, levels: event.event_levels }, idx))}
           </div>
         </section>
       )}
 
-      <section className="bg-white rounded-xl border border-line p-4" aria-label="ปฏิทินรายเดือน">
+      <section className="bg-white rounded-2xl border border-line/85 p-4 sm:p-5 shadow-sm" aria-label="ปฏิทินรายเดือน">
         <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <Button variant="ghost" onClick={() => setMonth((m) => addMonths(m, -1))} aria-label="เดือนก่อนหน้า">
               <ChevronLeft className="w-5 h-5" />
             </Button>
@@ -142,29 +154,39 @@ export default function EventsPage() {
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
-          <p className="font-display font-semibold text-lg">{fmtMonth(month)}</p>
+          <p className="font-display font-bold text-lg text-ink">{fmtMonth(month)}</p>
         </div>
 
         {eventsQuery.isPending ? <LoadingState /> : eventsQuery.isError ? (
           <ErrorState message={toThaiError(eventsQuery.error)} onRetry={() => eventsQuery.refetch()} />
         ) : (
-          <>
+          <div key={month} className="animate-fade-in">
             {/* เดสก์ท็อป: ตารางเดือน 7 คอลัมน์ */}
-            <div className="hidden md:block border border-line rounded-md overflow-hidden">
+            <div className="hidden md:block border border-line rounded-xl overflow-hidden shadow-2xs">
               <div className="grid grid-cols-7 gap-px bg-line">
                 {WEEKDAY_LABELS.map((label, i) => (
-                  <div key={label} className={`bg-bg text-center text-xs font-semibold py-2 ${i === 0 || i === 6 ? 'text-ink/40' : 'text-ink/60'}`}>
+                  <div key={label} className={`bg-bg text-center text-xs font-semibold py-2.5 ${i === 0 || i === 6 ? 'text-ink/40' : 'text-ink/70'}`}>
                     {label}
                   </div>
                 ))}
                 {days.map((day) => {
                   const outside = !inMonth(day);
                   const cards = cardsByDay.get(day) ?? [];
+                  const isToday = day === today;
                   return (
-                    <div key={day} className={`min-h-28 p-1.5 ${outside ? 'bg-bg/70' : 'bg-white'}`}>
+                    <div
+                      key={day}
+                      className={`min-h-28 p-1.5 transition-colors ${
+                        outside ? 'bg-bg/70' : isToday ? 'bg-cobalt/[0.03]' : 'bg-white hover:bg-bg/40'
+                      }`}
+                    >
                       <span
                         className={`inline-flex items-center justify-center w-6 h-6 text-xs rounded-full ${
-                          day === today ? 'bg-cobalt text-white font-bold' : outside ? 'text-ink/30' : 'text-ink/70 font-medium'
+                          isToday
+                            ? 'bg-gradient-to-br from-cobalt to-indigo-600 text-white font-bold shadow-xs shadow-cobalt/30'
+                            : outside
+                              ? 'text-ink/30'
+                              : 'text-ink/75 font-medium'
                         }`}
                       >
                         {dayNumber(day)}
@@ -189,7 +211,7 @@ export default function EventsPage() {
                   return (
                     <div
                       key={day}
-                      className={`flex flex-col items-center rounded-md py-1 ${day === today ? 'bg-cobalt/10' : ''} ${!inMonth(day) ? 'opacity-30' : ''}`}
+                      className={`flex flex-col items-center rounded-lg py-1.5 ${day === today ? 'bg-cobalt/12 text-cobalt' : ''} ${!inMonth(day) ? 'opacity-30' : ''}`}
                     >
                       <span className={`text-xs leading-none ${day === today ? 'font-bold' : 'text-ink/70'}`}>{dayNumber(day)}</span>
                       <span className="flex gap-0.5 mt-1 h-1.5">
@@ -212,7 +234,7 @@ export default function EventsPage() {
                     <p className={`text-sm font-semibold mb-2 ${day === today ? 'text-cobalt' : 'text-ink/60'}`}>
                       {fmtDate(day, { weekday: 'long' })} {day === today && '· วันนี้'}
                     </p>
-                    <div className="space-y-2">{cardsByDay.get(day).map(renderCard)}</div>
+                    <div className="space-y-2.5">{cardsByDay.get(day).map((item, idx) => renderCard(item, idx))}</div>
                   </div>
                 ))}
               </div>
@@ -227,7 +249,7 @@ export default function EventsPage() {
                 />
               </div>
             )}
-          </>
+          </div>
         )}
       </section>
     </div>

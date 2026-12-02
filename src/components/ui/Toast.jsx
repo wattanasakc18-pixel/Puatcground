@@ -15,14 +15,24 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] space-y-2 w-[calc(100%-2rem)] max-w-sm" role="status">
+      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] space-y-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none" role="status">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-start gap-2 rounded-xl px-4 py-3 text-white shadow-lg ${t.type === 'error' ? 'bg-coral' : 'bg-ink'}`}
+            className={`pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-white shadow-xl backdrop-blur-md border animate-toast-in ${
+              t.type === 'error'
+                ? 'bg-coral/95 border-rose-400/30 shadow-coral/25'
+                : 'bg-ink/95 border-white/10 shadow-ink/20'
+            }`}
           >
-            {t.type === 'error' ? <AlertCircle className="w-5 h-5 shrink-0" /> : <CheckCircle2 className="w-5 h-5 shrink-0" />}
-            <p className="text-sm">{t.message}</p>
+            <span className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
+              t.type === 'error' ? 'bg-white/20' : 'bg-leaf/25 text-emerald-400'
+            }`}>
+              {t.type === 'error'
+                ? <AlertCircle className="w-4 h-4" />
+                : <CheckCircle2 className="w-4 h-4" />}
+            </span>
+            <p className="text-sm font-medium leading-snug">{t.message}</p>
           </div>
         ))}
       </div>

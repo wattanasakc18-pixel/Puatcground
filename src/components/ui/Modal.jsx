@@ -12,16 +12,20 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-ink/45 backdrop-blur-xs animate-fade-in" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 border border-line shadow-lg`}
+        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 border border-line/80 shadow-2xl animate-scale-in`}
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="ปิด" className="p-2 rounded-lg hover:bg-line/60">
+          <h2 className="text-lg font-bold text-ink">{title}</h2>
+          <button
+            onClick={onClose}
+            aria-label="ปิด"
+            className="p-2 rounded-xl text-ink/60 hover:text-ink hover:bg-bg btn-press"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>

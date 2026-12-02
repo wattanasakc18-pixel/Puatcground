@@ -652,13 +652,14 @@ export default function EventDetailPage() {
           {/* Gradient background (แสดงเมื่อไม่มีโปสเตอร์) */}
           {!event.poster_url && (
             <>
-              <div className="absolute inset-0 bg-gradient-to-br from-cobalt via-cobalt/80 to-ink/90" />
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 animate-gradient" />
+              <div className="absolute -top-16 -right-12 w-64 h-64 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" />
               <div
-                className="absolute inset-0 opacity-10"
+                className="absolute inset-0 opacity-15"
                 style={{
                   backgroundImage: `radial-gradient(circle at 20% 50%, white 1px, transparent 1px),
                     radial-gradient(circle at 80% 20%, white 1px, transparent 1px)`,
-                  backgroundSize: '60px 60px',
+                  backgroundSize: '48px 48px',
                 }}
               />
             </>
@@ -667,7 +668,7 @@ export default function EventDetailPage() {
           {/* Back button */}
           <Link
             to="/events"
-            className="absolute top-4 left-4 flex items-center gap-1.5 text-white/80 hover:text-white text-sm transition-colors"
+            className="absolute top-4 left-4 inline-flex items-center gap-1 bg-black/25 hover:bg-black/40 backdrop-blur-sm text-white rounded-full px-3 py-1.5 text-sm font-medium transition-all"
           >
             <ChevronLeft className="w-4 h-4" />
             กลับ
@@ -705,22 +706,22 @@ export default function EventDetailPage() {
 
       {/* ── Stats row ─────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div className="bg-white rounded-2xl border border-line px-4 py-3 text-center">
+        <div className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
           <p className="text-2xl font-bold text-cobalt">{rosterCount}</p>
-          <p className="text-xs text-ink/50 mt-0.5">ผู้ลงชื่อทั้งหมด</p>
+          <p className="text-xs text-ink/55 mt-0.5">ผู้ลงชื่อทั้งหมด</p>
         </div>
-        <div className="bg-white rounded-2xl border border-line px-4 py-3 text-center">
-          <p className="text-2xl font-bold text-ink">{event.event_levels?.length ?? 0}</p>
-          <p className="text-xs text-ink/50 mt-0.5">ระดับที่เข้าร่วม</p>
+        <div className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
+          <p className="text-2xl font-bold text-indigo-600">{event.event_levels?.length ?? 0}</p>
+          <p className="text-xs text-ink/55 mt-0.5">ระดับที่เข้าร่วม</p>
         </div>
         {(event.event_levels ?? []).map((l) => {
           const cRow = countsQuery.data?.find((c) => c.event_level_id === l.id);
           const filled = cRow?.registered ?? 0;
           const max = l.max_per_dept;
           return (
-            <div key={l.id} className="bg-white rounded-2xl border border-line px-4 py-3 text-center">
+            <div key={l.id} className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
               <p className="text-2xl font-bold text-ink">{filled}{max ? `/${max}` : ''}</p>
-              <p className="text-xs text-ink/50 mt-0.5">โควตาแผนก {l.level}</p>
+              <p className="text-xs text-ink/55 mt-0.5">โควตาแผนก {l.level}</p>
             </div>
           );
         })}
@@ -730,9 +731,9 @@ export default function EventDetailPage() {
       <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
 
         {/* ── Left: Tabs + content ──────────────────────────────── */}
-        <div className="bg-white rounded-2xl border border-line overflow-hidden">
+        <div className="bg-white rounded-2xl border border-line/85 overflow-hidden shadow-xs">
           <TabBar active={activeTab} onChange={setActiveTab} />
-          <div className="p-5">
+          <div key={activeTab} className="p-5 animate-fade-in">
             {activeTab === 'info' && <InfoTab event={event} />}
             {activeTab === 'participants' && <ParticipantsTab eventId={eventId} rosterQuery={rosterQuery} />}
             {activeTab === 'results' && (

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
-import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Settings, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
+import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { signOut } from '../../api/auth.js';
 import { fullName, fmtDate, todayStr } from '../../lib/format.js';
@@ -26,6 +26,7 @@ const MANAGE_LINKS = [
 export default function AppLayout({ children }) {
   const { profile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -40,33 +41,39 @@ export default function AppLayout({ children }) {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${isActive ? 'text-cobalt' : 'text-ink/60 hover:text-ink'}`;
+    `px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
+      isActive
+        ? 'bg-cobalt/10 text-cobalt font-semibold shadow-2xs'
+        : 'text-ink/65 hover:text-ink hover:bg-ink/[0.04]'
+    }`;
 
   return (
-    <div className="min-h-screen pb-20 md:pb-0">
+    <div className="min-h-screen pb-20 md:pb-6">
       <a
         href="#main"
         className="absolute left-2 top-2 z-[70] -translate-y-20 focus:translate-y-0 transition-transform bg-white border border-cobalt rounded-md px-3 py-2 text-sm font-medium"
       >
         ข้ามไปเนื้อหา
       </a>
-      <header className="sticky top-0 z-40 bg-white border-b border-line">
+      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80 shadow-[0_2px_16px_-6px_rgb(15_23_42/0.07)]">
         <div className="max-w-6xl mx-auto px-4">
-          <div className="flex items-center gap-4 h-14">
+          <div className="flex items-center gap-3 h-15">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2.5 shrink-0">
-              <Crest className="w-9 h-9 shrink-0" />
+            <Link to="/" className="group flex items-center gap-2.5 shrink-0">
+              <Crest className="w-9 h-9 shrink-0 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3" />
               <div className="leading-tight hidden sm:block">
-                <span className="block font-display font-bold text-base">Puatc Ground</span>
+                <span className="block font-display font-bold text-base bg-gradient-to-r from-cobalt to-indigo-600 bg-clip-text text-transparent">
+                  Puatc Ground
+                </span>
                 <span className="block text-[11px] text-ink/50 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัย</span>
               </div>
             </Link>
 
             {/* Divider */}
-            <div className="hidden md:block w-px h-5 bg-line shrink-0" />
+            <div className="hidden md:block w-px h-5 bg-line shrink-0 mx-1" />
 
             {/* Nav links — desktop */}
-            <nav className="hidden md:flex items-center gap-0.5 flex-1 min-w-0" aria-label="เมนูหลัก">
+            <nav className="hidden md:flex items-center gap-1 flex-1 min-w-0" aria-label="เมนูหลัก">
               {MAIN_LINKS.map((l) => (
                 <NavLink key={l.to} to={l.to} end={l.end} className={navLinkClass}>{l.label}</NavLink>
               ))}
@@ -75,22 +82,29 @@ export default function AppLayout({ children }) {
                   <button
                     onClick={() => setManageOpen((v) => !v)}
                     aria-expanded={manageOpen}
-                    className="px-3 py-2 text-sm font-medium text-ink/60 hover:text-ink flex items-center gap-1 whitespace-nowrap"
+                    className={`px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-all ${
+                      manageOpen ? 'bg-cobalt/10 text-cobalt' : 'text-ink/65 hover:text-ink hover:bg-ink/[0.04]'
+                    }`}
                   >
-                    จัดการ <ChevronDown className="w-3.5 h-3.5" />
+                    จัดการ
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${manageOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {manageOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={() => setManageOpen(false)} aria-hidden />
-                      <div className="absolute left-0 top-full mt-1 z-50 bg-white border border-line rounded-xl shadow-lg py-1 min-w-44">
+                      <div className="absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-48 animate-dropdown" style={{ transformOrigin: 'top left' }}>
                         {manageLinks.map((l) => (
                           <NavLink
                             key={l.to}
                             to={l.to}
                             onClick={() => setManageOpen(false)}
-                            className={({ isActive }) => `flex items-center gap-2 px-4 py-2.5 text-sm ${isActive ? 'text-cobalt bg-cobalt/10' : 'text-ink/80 hover:bg-bg'}`}
+                            className={({ isActive }) =>
+                              `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                isActive ? 'text-cobalt bg-cobalt/10' : 'text-ink/80 hover:bg-bg hover:text-ink'
+                              }`
+                            }
                           >
-                            <l.icon className="w-4 h-4" /> {l.label}
+                            <l.icon className="w-4 h-4 shrink-0" /> {l.label}
                           </NavLink>
                         ))}
                       </div>
@@ -101,8 +115,10 @@ export default function AppLayout({ children }) {
             </nav>
 
             {/* Right side */}
-            <div className="ml-auto flex items-center gap-2 shrink-0">
-              <span className="hidden lg:block text-sm text-ink/40">{fmtDate(todayStr())}</span>
+            <div className="ml-auto flex items-center gap-2.5 shrink-0">
+              <span className="hidden lg:inline-flex items-center text-xs font-medium text-ink/55 bg-bg border border-line/80 rounded-full px-3 py-1">
+                {fmtDate(todayStr())}
+              </span>
 
               {/* Desktop Profile Menu */}
               <div className="relative hidden md:block">
@@ -110,24 +126,24 @@ export default function AppLayout({ children }) {
                   onClick={() => setProfileDropdownOpen((v) => !v)}
                   aria-expanded={profileDropdownOpen}
                   aria-label="เมนูโปรไฟล์"
-                  className="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-line/60 transition-colors"
+                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-cobalt/[0.05] border border-transparent hover:border-line/80 transition-all btn-press"
                 >
                   <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-8 h-8 text-xs" />
                   <span className="text-sm font-medium text-ink max-w-[130px] truncate">{fullName(profile)}</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-ink/50" />
+                  <ChevronDown className={`w-3.5 h-3.5 text-ink/50 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {profileDropdownOpen && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setProfileDropdownOpen(false)} aria-hidden />
-                    <div className="absolute right-0 top-full mt-1.5 z-50 bg-white border border-line rounded-2xl shadow-xl py-2 min-w-56 overflow-hidden">
-                      <div className="px-4 py-2 border-b border-line bg-bg/50">
+                    <div className="absolute right-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-2 min-w-58 overflow-hidden animate-dropdown">
+                      <div className="px-4 py-2.5 border-b border-line bg-gradient-to-r from-cobalt/[0.04] to-indigo-500/[0.04]">
                         <p className="font-semibold text-sm text-ink truncate">{fullName(profile)}</p>
                         <p className="text-xs text-ink/60 truncate mt-0.5">
                           {profile?.student_code ? `${profile.student_code} · ` : ''}{profile?.department_name || 'ไม่ระบุแผนก'}
                         </p>
                       </div>
-                      <div className="p-1 space-y-0.5">
+                      <div className="p-1.5 space-y-0.5">
                         <Link
                           to="/profile"
                           onClick={() => setProfileDropdownOpen(false)}
@@ -162,7 +178,7 @@ export default function AppLayout({ children }) {
               <button
                 onClick={() => setMenuOpen(true)}
                 aria-label="เปิดเมนู"
-                className="md:hidden flex items-center gap-1 px-3 min-h-10 rounded-xl hover:bg-line/60 text-sm font-medium"
+                className="md:hidden flex items-center gap-1 px-3 min-h-10 rounded-xl hover:bg-cobalt/8 text-sm font-medium btn-press"
               >
                 <Menu className="w-5 h-5" />
               </button>
@@ -172,47 +188,68 @@ export default function AppLayout({ children }) {
       </header>
 
       <main id="main" className="max-w-6xl mx-auto px-4 py-6 md:py-8">
-        {children ?? <Outlet />}
+        <div key={location.pathname} className="page-enter">
+          {children ?? <Outlet />}
+        </div>
       </main>
 
       {/* แถบเมนูล่างสำหรับมือถือ */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-line" aria-label="เมนูหลัก">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 backdrop-blur-md border-t border-line/80 shadow-[0_-4px_20px_-8px_rgb(15_23_42/0.08)]" aria-label="เมนูหลัก">
         <div className="grid grid-cols-5">
           {MAIN_LINKS.map((l) => (
             <NavLink
               key={l.to}
               to={l.to}
               end={l.end}
-              className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] border-t-2 ${isActive ? 'text-cobalt font-semibold border-cobalt' : 'text-ink/50 border-transparent'}`}
+              className={({ isActive }) =>
+                `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-colors active:scale-95 ${
+                  isActive ? 'text-cobalt font-semibold' : 'text-ink/50'
+                }`
+              }
             >
-              <l.icon className="w-5 h-5" aria-hidden />
-              {l.label === 'กิจกรรมและลงชื่อ' ? 'กิจกรรม' : l.label}
+              {({ isActive }) => (
+                <>
+                  <span className={`px-3 py-1 rounded-full transition-colors ${isActive ? 'bg-cobalt/12 text-cobalt' : ''}`}>
+                    <l.icon className="w-5 h-5" aria-hidden />
+                  </span>
+                  <span>{l.label === 'กิจกรรมและลงชื่อ' ? 'กิจกรรม' : l.label}</span>
+                </>
+              )}
             </NavLink>
           ))}
           {/* โปรไฟล์ — กดที่รูปโปรไฟล์ */}
           <NavLink
             to="/profile"
-            className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 min-h-14 py-1.5 text-[11px] border-t-2 ${isActive ? 'text-cobalt font-semibold border-cobalt' : 'text-ink/50 border-transparent'}`}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-colors active:scale-95 ${
+                isActive ? 'text-cobalt font-semibold' : 'text-ink/50'
+              }`
+            }
           >
-            <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-6 h-6 text-[10px]" />
-            โปรไฟล์
+            {({ isActive }) => (
+              <>
+                <span className={`p-0.5 rounded-full transition-all ${isActive ? 'ring-2 ring-cobalt ring-offset-1' : ''}`}>
+                  <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-6 h-6 text-[10px]" />
+                </span>
+                <span>โปรไฟล์</span>
+              </>
+            )}
           </NavLink>
         </div>
       </nav>
 
       {/* เมนูมือถือ: ข้อมูลผู้ใช้ + เมนูทั้งหมด + เมนูจัดการ + ออกจากระบบ */}
       <Modal open={menuOpen} onClose={() => setMenuOpen(false)} title="เมนู">
-        {/* Profile Card -> Clickable to /profile */}
         <Link
           to="/profile"
           onClick={() => setMenuOpen(false)}
-          className="flex items-center gap-3 p-3 rounded-2xl bg-bg hover:bg-cobalt/5 border border-line transition-colors mb-3 group"
+          className="flex items-center gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-cobalt/[0.06] to-indigo-500/[0.06] hover:from-cobalt/10 hover:to-indigo-500/10 border border-cobalt/15 transition-all mb-4 group"
         >
           <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-12 h-12 text-sm" />
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-ink group-hover:text-cobalt transition-colors truncate">{fullName(profile)}</p>
             <p className="text-xs text-ink/60 truncate">{profile?.department_name || 'ไม่ระบุแผนก'} · {profile?.level || 'ไม่ระบุระดับ'}</p>
-            <span className="text-[11px] text-cobalt font-medium mt-0.5 inline-block">แตะเพื่อดูโปรไฟล์ของคุณ →</span>
+            <span className="text-[11px] text-cobalt font-semibold mt-0.5 inline-block">แตะเพื่อดูโปรไฟล์ของคุณ →</span>
           </div>
         </Link>
 
@@ -227,7 +264,7 @@ export default function AppLayout({ children }) {
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 min-h-11 rounded-xl font-medium transition-colors ${
-                  isActive ? 'text-cobalt bg-cobalt/10' : 'text-ink/80 hover:bg-bg'
+                  isActive ? 'text-cobalt bg-cobalt/10 font-semibold' : 'text-ink/80 hover:bg-bg'
                 }`
               }
             >
@@ -239,7 +276,7 @@ export default function AppLayout({ children }) {
             onClick={() => setMenuOpen(false)}
             className={({ isActive }) =>
               `flex items-center gap-3 px-3 min-h-11 rounded-xl font-medium transition-colors ${
-                isActive ? 'text-cobalt bg-cobalt/10' : 'text-ink/80 hover:bg-bg'
+                isActive ? 'text-cobalt bg-cobalt/10 font-semibold' : 'text-ink/80 hover:bg-bg'
               }`
             }
           >
@@ -258,7 +295,7 @@ export default function AppLayout({ children }) {
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 min-h-11 rounded-xl font-medium transition-colors ${
-                    isActive ? 'text-cobalt bg-cobalt/10' : 'text-ink/80 hover:bg-bg'
+                    isActive ? 'text-cobalt bg-cobalt/10 font-semibold' : 'text-ink/80 hover:bg-bg'
                   }`
                 }
               >

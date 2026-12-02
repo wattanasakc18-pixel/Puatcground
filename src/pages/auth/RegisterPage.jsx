@@ -137,11 +137,11 @@ export default function RegisterPage() {
       </div>
       <main className="flex justify-center p-5 sm:p-10">
         <div className="w-full max-w-lg">
-          <div className="mb-6">
-            <h2 className="text-3xl font-bold">สมัครสมาชิก</h2>
+          <div className="mb-6 animate-fade-up">
+            <h2 className="text-3xl font-bold text-ink">สมัครสมาชิก</h2>
             <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนได้เลย</p>
           </div>
-          <form onSubmit={submit} className="bg-white rounded-2xl border border-line p-5 sm:p-6 space-y-4 shadow-sm">
+          <form onSubmit={submit} className="bg-white rounded-3xl border border-line/85 p-5 sm:p-6 space-y-4 shadow-lg shadow-slate-900/5 animate-fade-up stagger-2">
             {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{submitError}</p>}
 
             <div className="flex items-center gap-4">
