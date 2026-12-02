@@ -55,6 +55,16 @@ export default function AppLayout({ children }) {
       >
         ข้ามไปเนื้อหา
       </a>
+      {(manageOpen || profileDropdownOpen) && (
+        <div
+          className="fixed inset-0 z-30"
+          onClick={() => {
+            setManageOpen(false);
+            setProfileDropdownOpen(false);
+          }}
+          aria-hidden
+        />
+      )}
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80 shadow-[0_4px_20px_-8px_rgb(37_99_235/0.12)]">
         {/* แถบสีไล่ระดับด้านบนสุด */}
         <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 animate-gradient" aria-hidden />
@@ -94,8 +104,6 @@ export default function AppLayout({ children }) {
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${manageOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {manageOpen && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setManageOpen(false)} aria-hidden />
                       <div className="absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-48 animate-dropdown" style={{ transformOrigin: 'top left' }}>
                         {manageLinks.map((l) => (
                           <NavLink
@@ -112,7 +120,6 @@ export default function AppLayout({ children }) {
                           </NavLink>
                         ))}
                       </div>
-                    </>
                   )}
                 </div>
               )}
@@ -138,8 +145,6 @@ export default function AppLayout({ children }) {
                 </button>
 
                 {profileDropdownOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setProfileDropdownOpen(false)} aria-hidden />
                     <div className="absolute right-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-2 min-w-58 overflow-hidden animate-dropdown">
                       <div className="px-4 py-2.5 border-b border-line bg-gradient-to-r from-blue-50 via-indigo-50 to-fuchsia-50">
                         <p className="font-semibold text-sm text-ink truncate">{fullName(profile)}</p>
@@ -174,7 +179,6 @@ export default function AppLayout({ children }) {
                         </button>
                       </div>
                     </div>
-                  </>
                 )}
               </div>
 

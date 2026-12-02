@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export default function Modal({ open, onClose, title, children, wide = false }) {
@@ -10,9 +11,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
-      <div className="absolute inset-0 bg-ink/45 backdrop-blur-xs animate-fade-in" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 bg-ink/45 backdrop-blur-sm animate-fade-in" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
@@ -31,6 +32,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
