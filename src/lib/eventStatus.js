@@ -24,26 +24,42 @@ export const STATUS_REASONS = {
   full: 'แผนกของคุณลงชื่อครบจำนวนสูงสุดแล้ว',
 };
 
-// ── สถานะการดำเนินกิจกรรม (อิงจากวันจัดจริง) ───────────────────────────────
+// ── สถานะการดำเนินกิจกรรม (อิงจากวันและเวลาจัดจริงในเวลาประเทศไทย +07:00) ────
+function normalizeTime(t, fallback) {
+  if (!t) return fallback;
+  const parts = String(t).trim().split(':');
+  const hh = (parts[0] ?? '00').padStart(2, '0');
+  const mm = (parts[1] ?? '00').padStart(2, '0');
+  const ss = (parts[2] ?? '00').slice(0, 2).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
 /**
- * คำนวณจาก event_levels ทั้งหมด
- * - 'ongoing'  : วันนี้อยู่ในช่วงวันจัด (มี level ที่ event_date = วันนี้)
- * - 'completed': ทุก level จัดผ่านไปแล้ว (event_date ทั้งหมดก่อนวันนี้)
- * - null       : ยังไม่ถึงวันจัด
+ * คำนวณจาก event_levels ทั้งหมด (รวมเวลาเริ่ม-สิ้นสุดถ้ามีการตั้งไว้)
+ * - 'ongoing'  : เวลาปัจจุบันอยู่ในช่วงวันและเวลาจัดกิจกรรมของอย่างน้อย 1 ระดับ
+ * - 'completed': ทุกระดับจัดผ่านพ้นเวลาสิ้นสุดไปแล้ว
+ * - null       : ยังไม่ถึงวันและเวลาจัด
  */
 export function eventRunStatus(eventLevels = [], now = new Date()) {
   if (!eventLevels.length) return null;
-  const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }); // YYYY-MM-DD
-  const dates = eventLevels.map((l) => l.event_date).filter(Boolean);
-  if (!dates.length) return null;
+  const nowMs = now.getTime();
+  const ranges = eventLevels
+    .filter((l) => Boolean(l?.event_date))
+    .map((l) => {
+      const startStr = normalizeTime(l.event_start_time, '00:00:00');
+      const endStr = normalizeTime(l.event_end_time, '23:59:59');
+      const startMs = new Date(`${l.event_date}T${startStr}+07:00`).getTime();
+      const endMs = new Date(`${l.event_date}T${endStr}+07:00`).getTime();
+      return { startMs, endMs };
+    })
+    .filter((r) => !Number.isNaN(r.startMs) && !Number.isNaN(r.endMs));
 
-  const hasToday = dates.some((d) => d === today);
-  if (hasToday) return 'ongoing';
+  if (!ranges.length) return null;
 
-  const allPast = dates.every((d) => d < today);
-  if (allPast) return 'completed';
+  if (ranges.some((r) => nowMs >= r.startMs && nowMs <= r.endMs)) return 'ongoing';
+  if (ranges.every((r) => nowMs > r.endMs)) return 'completed';
 
-  return null; // ยังไม่ถึงวันจัด
+  return null; // ยังไม่ถึงวันและเวลาจัด
 }
 
 export const RUN_STATUS_META = {
