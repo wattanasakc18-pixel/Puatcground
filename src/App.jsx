@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from './lib/supabase.js';
 import { useAuth } from './context/AuthContext.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
 import EventsPage from './pages/events/EventsPage.jsx';
 import EventDetailPage from './pages/events/EventDetailPage.jsx';
@@ -75,6 +76,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
         <Route index element={<HomePage />} />

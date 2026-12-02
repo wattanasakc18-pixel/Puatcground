@@ -75,13 +75,17 @@ export default function LoginPage() {
                 </button>
               </div>
             </Field>
+            <div className="flex justify-end -mt-1">
+              <Link to="/forgot-password" className="text-xs font-semibold text-cobalt hover:underline">
+                ลืมรหัสผ่าน?
+              </Link>
+            </div>
             <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">เข้าสู่ระบบ</Button>
           </form>
           <p className="text-sm text-center text-ink/60 mt-5">
             ยังไม่มีบัญชี?{' '}
             <Link to="/register" className="text-cobalt font-semibold hover:underline">สมัครสมาชิก</Link>
           </p>
-          <p className="text-ink/50 text-xs text-center mt-3">ลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบของวิทยาลัย</p>
         </div>
       </main>
     </div>
