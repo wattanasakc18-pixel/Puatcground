@@ -111,7 +111,12 @@ export default function AdminEventsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-xl font-bold">จัดการกิจกรรม</h1>
+        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-cobalt/25">
+            <CalendarCog className="w-5 h-5" aria-hidden />
+          </span>
+          <span>จัดการกิจกรรม</span>
+        </h1>
         <Link to="/admin/events/new"><Button><Plus className="w-4 h-4" /> สร้างกิจกรรม</Button></Link>
       </div>
 
@@ -151,13 +156,19 @@ export default function AdminEventsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {events.data.map((ev) => {
+          {events.data.map((ev, idx) => {
             const pending = ev.approval_status !== 'approved';
             const canEdit = isAdmin || (ev.created_by === user?.id && pending);
             const canCopy = isAdmin || ev.created_by === user?.id;
             const canApprove = isAdmin && pending;
             return (
-              <div key={ev.id} className="bg-white rounded-2xl border border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div
+                key={ev.id}
+                style={{ animationDelay: `${Math.min(idx, 10) * 45}ms` }}
+                className={`bg-white rounded-2xl border border-line/85 border-l-4 ${
+                  pending ? 'border-l-sun' : 'border-l-cobalt'
+                } p-4 flex flex-col sm:flex-row sm:items-center gap-3 shadow-2xs card-hover animate-fade-up`}
+              >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="font-semibold">{ev.title}</h2>

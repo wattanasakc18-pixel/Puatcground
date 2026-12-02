@@ -12,9 +12,9 @@ import EventCard from '../components/EventCard.jsx';
 import Avatar from '../components/Avatar.jsx';
 
 const ACCENTS = {
-  cobalt: 'bg-cobalt/12 text-cobalt border-cobalt/20',
-  amber: 'bg-sun/12 text-sun border-sun/20',
-  leaf: 'bg-leaf/12 text-leaf border-leaf/20',
+  cobalt: 'bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm shadow-blue-500/25',
+  amber: 'bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-sm shadow-amber-500/25',
+  leaf: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm shadow-emerald-500/25',
 };
 
 function Board({ title, count, icon: Icon, accent = 'cobalt', delay = 0, children }) {
@@ -23,14 +23,14 @@ function Board({ title, count, icon: Icon, accent = 'cobalt', delay = 0, childre
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="font-bold text-lg flex items-center gap-2.5 text-ink">
           {Icon && (
-            <span className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${ACCENTS[accent] ?? ACCENTS.cobalt}`}>
+            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${ACCENTS[accent] ?? ACCENTS.cobalt}`}>
               <Icon className="w-4 h-4" aria-hidden />
             </span>
           )}
           <span>{title}</span>
         </h2>
         {count != null && (
-          <span className="text-xs font-semibold bg-white border border-line text-ink/70 px-3 py-1 rounded-full shadow-2xs">
+          <span className="text-xs font-semibold bg-white border border-line text-ink/75 px-3 py-1 rounded-full shadow-2xs">
             {count} รายการ
           </span>
         )}
@@ -80,45 +80,49 @@ export default function HomePage() {
   );
 
   return (
-    <div className="space-y-10">
-      <header className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 animate-gradient p-6 sm:p-10 shadow-xl shadow-cobalt/20">
-        {/* animated ambient orbs */}
-        <div className="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-sky-400/30 blur-3xl animate-float pointer-events-none" aria-hidden />
-        <div className="absolute -bottom-24 -right-12 w-80 h-80 rounded-full bg-fuchsia-400/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+    <div className="space-y-8">
+      {/* ── Aurora Hero Banner ── */}
+      <header className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient p-6 sm:p-10 shadow-xl shadow-indigo-600/25">
+        {/* floating vibrant orbs */}
+        <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
+        <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+        <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
         {/* dot pattern overlay */}
         <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
+          className="absolute inset-0 opacity-20 pointer-events-none"
           style={{
-            backgroundImage: 'radial-gradient(circle at 25% 25%, white 1px, transparent 1px), radial-gradient(circle at 75% 75%, white 1px, transparent 1px)',
-            backgroundSize: '36px 36px',
+            backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px), radial-gradient(circle at 75% 75%, white 1.5px, transparent 1.5px)',
+            backgroundSize: '34px 34px',
           }}
         />
 
         <div className="relative grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 xl:col-span-8 animate-fade-up">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" aria-hidden />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" aria-hidden />
               ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัย
             </span>
-            <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white">
+            <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white drop-shadow-xs">
               ยินดีต้อนรับ,
-              <span className="block mt-1 break-words text-sky-100">{fullName(profile)}</span>
+              <span className="block mt-1 break-words bg-gradient-to-r from-white via-sky-100 to-amber-100 bg-clip-text text-transparent">
+                {fullName(profile)}
+              </span>
             </h1>
-            <p className="text-white/80 mt-3.5 max-w-md text-sm sm:text-base leading-relaxed">
+            <p className="text-white/90 mt-3.5 max-w-md text-sm sm:text-base leading-relaxed">
               {openNow.length > 0
-                ? `มี ${openNow.length} กิจกรรมกำลังเปิดรับสมัคร — ไปลงชื่อเป็นตัวแทนแผนกกันเถอะ`
-                : 'ยังไม่มีกิจกรรมเปิดรับตอนนี้ ลองดูปฏิทินกิจกรรมหรือแวะมาใหม่ภายหลังนะ'}
+                ? `มี ${openNow.length} กิจกรรมกำลังเปิดรับสมัคร — ไปลงชื่อเป็นตัวแทนแผนกกันเถอะ!`
+                : 'ดูปฏิทินกิจกรรมและติดตามรายชื่อตัวแทนได้ง่ายๆ ที่นี่'}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-6">
               <Link to="/events">
-                <button className="group bg-white text-cobalt font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2 text-sm shadow-lg shadow-black/10 hover:bg-sky-50 hover:-translate-y-0.5 btn-press transition-all">
-                  <CalendarDays className="w-4 h-4" />
+                <button className="shine-hover group bg-white text-indigo-700 font-bold px-5 py-2.5 rounded-xl flex items-center gap-2 text-sm shadow-lg shadow-black/15 hover:bg-sky-50 hover:-translate-y-0.5 btn-press transition-all">
+                  <CalendarDays className="w-4 h-4 text-cobalt" />
                   <span>ดูปฏิทินกิจกรรม</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </button>
               </Link>
               <Link to="/roster">
-                <button className="bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm hover:-translate-y-0.5 btn-press transition-all">
+                <button className="bg-white/18 hover:bg-white/28 backdrop-blur-md border border-white/35 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm hover:-translate-y-0.5 btn-press transition-all">
                   <ListChecks className="w-4 h-4" />
                   <span>รายชื่อตัวแทน</span>
                 </button>
@@ -128,28 +132,28 @@ export default function HomePage() {
 
           <div className="lg:col-span-5 xl:col-span-4 animate-fade-up stagger-2">
             <Link to="/profile" aria-label="ดูโปรไฟล์" className="group block max-w-sm mx-auto lg:max-w-none">
-              <div className="bg-white/14 backdrop-blur-md border border-white/25 rounded-2xl p-5 shadow-lg hover:bg-white/20 hover:-translate-y-1 transition-all duration-300">
+              <div className="shine-hover relative bg-white/16 backdrop-blur-lg border border-white/30 rounded-2xl p-5 shadow-xl hover:bg-white/24 hover:-translate-y-1.5 transition-all duration-300">
                 <div className="flex items-center gap-3.5">
-                  <div className="rounded-full ring-2 ring-white/40 p-0.5 shrink-0 transition-transform duration-300 group-hover:scale-105">
+                  <div className="rounded-full ring-2 ring-amber-300/70 p-0.5 shrink-0 transition-transform duration-300 group-hover:scale-105">
                     <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-12 h-12 text-base" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold leading-snug truncate text-white">{fullName(profile)}</p>
-                    <p className="text-xs text-white/70 mt-0.5">{profile?.student_code || 'นักศึกษา'}</p>
+                    <p className="font-bold leading-snug truncate text-white">{fullName(profile)}</p>
+                    <p className="text-xs text-sky-100/90 mt-0.5">{profile?.student_code || 'สมาชิกวิทยาลัย'}</p>
                   </div>
                 </div>
-                <dl className="mt-4 pt-3 border-t border-white/15 space-y-2 text-sm">
+                <dl className="mt-4 pt-3 border-t border-white/20 space-y-2 text-sm">
                   <div className="flex justify-between gap-2">
-                    <dt className="text-white/65">แผนก</dt>
-                    <dd className="font-medium text-right text-white">{profile?.department_name || 'ไม่ระบุ'}</dd>
+                    <dt className="text-white/75">แผนก</dt>
+                    <dd className="font-semibold text-right text-white">{profile?.department_name || 'ไม่ระบุ'}</dd>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <dt className="text-white/65">ระดับ/ห้อง</dt>
-                    <dd className="font-medium text-white">{profile?.level} {profile?.class_room}</dd>
+                    <dt className="text-white/75">ระดับ/ห้อง</dt>
+                    <dd className="font-semibold text-white">{profile?.level} {profile?.class_room}</dd>
                   </div>
                 </dl>
               </div>
-              <p className="text-white/60 group-hover:text-white/90 text-xs text-center mt-2 transition-colors">
+              <p className="text-white/75 group-hover:text-white text-xs text-center mt-2 transition-colors font-medium">
                 แตะบัตรเพื่อดูโปรไฟล์ →
               </p>
             </Link>
@@ -157,13 +161,58 @@ export default function HomePage() {
         </div>
       </header>
 
+      {/* ── Colorful Quick Summary Tiles ── */}
+      {!eventsQuery.isPending && !eventsQuery.isError && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-blue-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-1 shadow-sm">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
+              <Flame className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-2xl font-bold text-cobalt leading-none">{openNow.length}</p>
+              <p className="text-xs text-ink/60 font-medium mt-1 truncate">เปิดรับสมัครตอนนี้</p>
+            </div>
+          </Link>
+
+          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-amber-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-2 shadow-sm">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0">
+              <CalendarDays className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-2xl font-bold text-amber-600 leading-none">{thisWeek.length}</p>
+              <p className="text-xs text-ink/60 font-medium mt-1 truncate">กิจกรรมสัปดาห์นี้</p>
+            </div>
+          </Link>
+
+          <Link to="/profile" className="shine-hover bg-white rounded-2xl border border-emerald-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-3 shadow-sm">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+              <CalendarCheck2 className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-2xl font-bold text-emerald-600 leading-none">{myUpcoming.length}</p>
+              <p className="text-xs text-ink/60 font-medium mt-1 truncate">ฉันลงชื่อไว้แล้ว</p>
+            </div>
+          </Link>
+
+          <Link to="/roster" className="shine-hover bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white rounded-2xl p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-4 shadow-md shadow-fuchsia-500/20">
+            <span className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0">
+              <ListChecks className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold leading-snug">รายชื่อตัวแทน</p>
+              <p className="text-xs text-white/80 mt-0.5 truncate">เช็กผู้ลงชื่อ & แผนก →</p>
+            </div>
+          </Link>
+        </div>
+      )}
+
       {eventsQuery.isPending ? <LoadingState /> : eventsQuery.isError ? (
         <ErrorState message={toThaiError(eventsQuery.error)} onRetry={() => eventsQuery.refetch()} />
       ) : (
         <div className="space-y-10">
 
           {/* กำลังเปิดรับ */}
-          <Board title="กำลังเปิดรับสมัคร และยังไม่ได้ลงชื่อ" count={openNow.length} icon={Flame} accent="cobalt" delay={60}>
+          <Board title="กำลังเปิดรับสมัคร และยังไม่ได้ลงชื่อ" count={openNow.length} icon={Flame} accent="cobalt" delay={120}>
             {openNow.length === 0 ? (
               <EmptyState title="ไม่มีกิจกรรมที่เปิดรับตอนนี้" hint="เมื่อมีกิจกรรมเปิดรับสมัครและคุณยังไม่ได้ลงชื่อ จะแสดงที่นี่" />
             ) : (
@@ -172,7 +221,7 @@ export default function HomePage() {
           </Board>
 
           {/* กิจกรรมสัปดาห์นี้ */}
-          <Board title="กิจกรรมในสัปดาห์นี้" count={thisWeek.length} icon={CalendarDays} accent="amber" delay={120}>
+          <Board title="กิจกรรมในสัปดาห์นี้" count={thisWeek.length} icon={CalendarDays} accent="amber" delay={180}>
             {thisWeek.length === 0 ? (
               <EmptyState title="สัปดาห์นี้ไม่มีกิจกรรม" hint="ดูสัปดาห์อื่นๆ ได้ที่หน้ากิจกรรมและลงชื่อ" />
             ) : (
@@ -181,7 +230,7 @@ export default function HomePage() {
           </Board>
 
           {/* สิ่งที่ฉันลงชื่อไว้ */}
-          <Board title="สิ่งที่ฉันลงชื่อไว้" count={myUpcoming.length} icon={CalendarCheck2} accent="leaf" delay={180}>
+          <Board title="สิ่งที่ฉันลงชื่อไว้" count={myUpcoming.length} icon={CalendarCheck2} accent="leaf" delay={240}>
             {myUpcoming.length === 0 ? (
               <EmptyState
                 title="ยังไม่มีกิจกรรมที่ลงชื่อไว้"

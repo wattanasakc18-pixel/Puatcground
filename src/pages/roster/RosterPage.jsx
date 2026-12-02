@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Users, Search, CheckCircle2 } from 'lucide-react';
+import { Download, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useRoster, useFormFields, useEventCounts, useDepartments } from '../../hooks/useQueries.js';
 import { formatAnswer } from '../../lib/answers.js';
@@ -108,7 +108,12 @@ export default function RosterPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h1 className="text-xl font-bold">รายชื่อตัวแทน</h1>
+        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white flex items-center justify-center shadow-sm shadow-fuchsia-500/25">
+            <ListChecks className="w-5 h-5" aria-hidden />
+          </span>
+          <span>รายชื่อตัวแทน</span>
+        </h1>
         {canExport && event && rows.length > 0 && (
           <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })}>
             <Download className="w-4 h-4" /> ส่งออก CSV
@@ -116,7 +121,7 @@ export default function RosterPage() {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-line p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bg-white/95 rounded-2xl border border-line/85 p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 shadow-sm">
         <Field label="ค้นหากิจกรรม">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-3.5 text-ink/40" aria-hidden />
@@ -156,13 +161,17 @@ export default function RosterPage() {
       ) : (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex gap-1 bg-white border border-line rounded-xl p-1 w-fit" role="group" aria-label="กรองตามระดับ">
+            <div className="flex gap-1 bg-white border border-line/85 rounded-xl p-1 w-fit shadow-2xs" role="group" aria-label="กรองตามระดับ">
               {[['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])].map(([value, label]) => (
                 <button
                   key={value}
                   onClick={() => setLevel(value)}
                   aria-pressed={level === value}
-                  className={`px-3 min-h-9 rounded-lg text-sm font-medium ${level === value ? 'bg-cobalt text-white' : 'text-ink/60 hover:bg-bg'}`}
+                  className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${
+                    level === value
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xs'
+                      : 'text-ink/60 hover:bg-cobalt/8 hover:text-cobalt'
+                  }`}
                 >
                   {label}
                 </button>
@@ -190,7 +199,7 @@ export default function RosterPage() {
 
           {/* กล่องแสดงแผนกที่ยังไม่ได้ลงชื่อ เมื่อเปิด Switch */}
           {showMissingDepts && (
-            <div className="bg-coral/5 border border-coral/25 rounded-2xl p-4 sm:p-5 space-y-3 transition-all">
+            <div className="bg-gradient-to-br from-rose-50/90 to-orange-50/70 border border-coral/25 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs animate-scale-in">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-coral shrink-0" />

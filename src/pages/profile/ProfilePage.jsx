@@ -193,9 +193,11 @@ export default function ProfilePage() {
     <div className="space-y-4 max-w-4xl mx-auto">
 
       {/* ── Hero Profile Card ── */}
-      <section className="bg-gradient-to-br from-cobalt to-cobalt/80 rounded-2xl p-4 sm:p-6 text-white">
-        <div className="flex items-center gap-3 sm:gap-5">
-          <div className="relative shrink-0">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-600/20 animate-fade-up">
+        <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-cyan-300/30 blur-3xl animate-float pointer-events-none" aria-hidden />
+        <div className="absolute -bottom-16 -left-12 w-56 h-56 rounded-full bg-amber-300/20 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+        <div className="relative flex items-center gap-3 sm:gap-5">
+          <div className="relative shrink-0 rounded-full ring-2 ring-white/50 p-0.5">
             <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-14 h-14 sm:w-20 sm:h-20 text-lg sm:text-2xl" />
           </div>
           <div className="min-w-0 flex-1">

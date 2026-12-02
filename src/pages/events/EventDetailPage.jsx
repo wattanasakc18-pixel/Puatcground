@@ -594,7 +594,7 @@ export default function EventDetailPage() {
             eventTitle: event.title,
             eventDate: fmtDate(effectiveLevel.event_date),
             level: effectiveLevel.level,
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
       invalidate();

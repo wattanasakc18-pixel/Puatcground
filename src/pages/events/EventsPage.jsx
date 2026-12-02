@@ -118,11 +118,10 @@ export default function EventsPage() {
               key={value}
               onClick={() => setFilter(value)}
               aria-pressed={filter === value}
-              className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${
-                filter === value
+              className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${filter === value
                   ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-xs'
                   : 'text-ink/60 hover:text-ink hover:bg-bg'
-              }`}
+                }`}
             >
               {label}
             </button>
@@ -144,7 +143,7 @@ export default function EventsPage() {
       )}
 
       <section className="bg-white rounded-2xl border border-line/85 p-4 sm:p-5 shadow-sm" aria-label="ปฏิทินรายเดือน">
-        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-1.5">
             <Button variant="ghost" onClick={() => setMonth((m) => addMonths(m, -1))} aria-label="เดือนก่อนหน้า">
               <ChevronLeft className="w-5 h-5" />
@@ -154,7 +153,15 @@ export default function EventsPage() {
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
-          <p className="font-display font-bold text-lg text-ink">{fmtMonth(month)}</p>
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-medium text-ink/65 bg-bg px-3 py-1.5 rounded-full border border-line/80">
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cobalt" />เปิดรับ</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sun" />ยังไม่เปิด</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-coral" />เต็ม</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-leaf" />ลงชื่อแล้ว</span>
+            </div>
+            <p className="font-display font-bold text-lg text-ink">{fmtMonth(month)}</p>
+          </div>
         </div>
 
         {eventsQuery.isPending ? <LoadingState /> : eventsQuery.isError ? (
@@ -176,18 +183,16 @@ export default function EventsPage() {
                   return (
                     <div
                       key={day}
-                      className={`min-h-28 p-1.5 transition-colors ${
-                        outside ? 'bg-bg/70' : isToday ? 'bg-cobalt/[0.03]' : 'bg-white hover:bg-bg/40'
-                      }`}
+                      className={`min-h-28 p-1.5 transition-colors ${outside ? 'bg-bg/70' : isToday ? 'bg-cobalt/[0.03]' : 'bg-white hover:bg-bg/40'
+                        }`}
                     >
                       <span
-                        className={`inline-flex items-center justify-center w-6 h-6 text-xs rounded-full ${
-                          isToday
+                        className={`inline-flex items-center justify-center w-6 h-6 text-xs rounded-full ${isToday
                             ? 'bg-gradient-to-br from-cobalt to-indigo-600 text-white font-bold shadow-xs shadow-cobalt/30'
                             : outside
                               ? 'text-ink/30'
                               : 'text-ink/75 font-medium'
-                        }`}
+                          }`}
                       >
                         {dayNumber(day)}
                       </span>
@@ -218,9 +223,8 @@ export default function EventsPage() {
                         {cards.slice(0, 3).map(({ event, levels }) => (
                           <span
                             key={`${event.id}-${levels[0]?.event_date}`}
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              statusOf(event) === 'open' ? 'bg-cobalt' : statusOf(event) === 'full' ? 'bg-coral' : statusOf(event) === 'not-open' ? 'bg-sun' : 'bg-ink/30'
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full ${statusOf(event) === 'open' ? 'bg-cobalt' : statusOf(event) === 'full' ? 'bg-coral' : statusOf(event) === 'not-open' ? 'bg-sun' : 'bg-ink/30'
+                              }`}
                           />
                         ))}
                       </span>
