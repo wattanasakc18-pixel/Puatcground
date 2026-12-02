@@ -25,9 +25,24 @@ export async function updateProfile(userId, patch) {
   return withDeptName(data);
 }
 
-// สำหรับ Admin
-export async function listUsers({ search = '', departmentId = '', level = '', role = '' } = {}) {
-  let q = supabase.from('profiles').select('*, departments(name)').order('created_at', { ascending: false });
+// สำหรับ Admin — รองรับ pagination ฝั่งเซิร์ฟเวอร์ (ไม่ติดลิมิต 1,000 แถวของ Supabase)
+export async function listUsers({
+  search = '',
+  departmentId = '',
+  level = '',
+  role = '',
+  page = 1,
+  pageSize = 30,
+} = {}) {
+  const safePage = Math.max(1, page);
+  const from = (safePage - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  let q = supabase
+    .from('profiles')
+    .select('*, departments(name)', { count: 'exact' })
+    .order('created_at', { ascending: false });
+
   if (search.trim()) {
     const s = search.trim().replace(/[,()%]/g, ' ');
     q = q.or(`student_code.ilike.%${s}%,first_name.ilike.%${s}%,last_name.ilike.%${s}%`);
@@ -35,9 +50,15 @@ export async function listUsers({ search = '', departmentId = '', level = '', ro
   if (departmentId) q = q.eq('department_id', departmentId);
   if (level) q = q.eq('level', level);
   if (role) q = q.eq('role', role);
-  const { data, error } = await q;
+
+  const { data, count, error } = await q.range(from, to);
   if (error) throw error;
-  return data.map(withDeptName);
+  return {
+    items: (data ?? []).map(withDeptName),
+    total: count ?? 0,
+    page: safePage,
+    pageSize,
+  };
 }
 
 export async function setUserRole(userId, role) {

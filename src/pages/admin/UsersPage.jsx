@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search, Users, CalendarCheck, KeyRound, Trash2 } from 'lucide-react';
+import { Search, Users, CalendarCheck, KeyRound, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useUsers, useDepartments, useEvents, useOrganizerLevels } from '../../hooks/useQueries.js';
 import { setUserRole, resetUserPassword, deleteUser } from '../../api/profiles.js';
@@ -102,13 +102,30 @@ function OrganizerModal({ target, onClose }) {
   );
 }
 
+const PAGE_SIZE = 30;
+
 export default function UsersPage() {
   const { user, refreshProfile } = useAuth();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [level, setLevel] = useState('');
   const [role, setRole] = useState('');
-  const users = useUsers({ search, departmentId, level, role });
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, departmentId, level, role]);
+
+  const users = useUsers({ search: debouncedSearch, departmentId, level, role, page, pageSize: PAGE_SIZE });
+  const userItems = users.data?.items ?? [];
+  const totalUsers = users.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
   const departments = useDepartments();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -191,7 +208,19 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">ผู้ใช้</h1>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-ink">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-cobalt/25 shrink-0">
+            <Users className="w-5 h-5" aria-hidden />
+          </span>
+          <span>ผู้ใช้</span>
+        </h1>
+        {!users.isLoading && !users.isError && (
+          <span className="text-xs font-semibold text-ink/65 bg-white border border-line/85 rounded-full px-3 py-1 shadow-2xs tabular-nums">
+            ทั้งหมด {totalUsers.toLocaleString()} คน
+          </span>
+        )}
+      </div>
 
       <div className="bg-white rounded-2xl border border-line p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="ค้นหา (รหัส/ชื่อ)" htmlFor="u-search">
@@ -222,11 +251,11 @@ export default function UsersPage() {
 
       {users.isLoading ? <LoadingState /> : users.isError ? (
         <ErrorState message={toThaiError(users.error)} onRetry={users.refetch} />
-      ) : users.data.length === 0 ? (
+      ) : userItems.length === 0 ? (
         <EmptyState icon={Users} title="ไม่พบผู้ใช้" hint="ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรือนักศึกษายังไม่ได้สมัครสมาชิก" />
       ) : (
-        <div className="space-y-2">
-          {users.data.map((u) => (
+        <div className={`space-y-2 transition-opacity ${users.isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
+          {userItems.map((u) => (
             <div key={u.id} className="bg-white rounded-2xl border border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <Avatar url={u.avatar_url} name={fullName(u)} />
@@ -267,6 +296,35 @@ export default function UsersPage() {
               </div>
             </div>
           ))}
+
+          {totalPages > 1 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 px-1">
+              <p className="text-xs text-ink/60 tabular-nums">
+                แสดง {((page - 1) * PAGE_SIZE + 1).toLocaleString()}–{Math.min(page * PAGE_SIZE, totalUsers).toLocaleString()} จากทั้งหมด {totalUsers.toLocaleString()} คน
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page <= 1 || users.isFetching}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
+                </Button>
+                <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
+                  หน้า {page} / {totalPages}
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page >= totalPages || users.isFetching}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  ถัดไป <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

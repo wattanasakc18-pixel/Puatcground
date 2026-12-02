@@ -86,16 +86,23 @@ export async function notifyEventApproved(eventId) {
     }
   }
 
-  // 2. ดึงรายชื่อนักศึกษาทุกคนที่มีอีเมล
-  const { data: students, error: studentErr } = await supabase
-    .from('profiles')
-    .select('first_name, last_name, email')
-    .eq('role', 'student')
-    .neq('email', '');
+  // 2. ดึงรายชื่อนักศึกษาทุกคนที่มีอีเมล (แบ่งหน้าทีละ 1,000 แถวเพื่อรองรับผู้ใช้ 1,500–2,500+ คน)
+  const students = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: chunk, error: studentErr } = await supabase
+      .from('profiles')
+      .select('first_name, last_name, email')
+      .eq('role', 'student')
+      .neq('email', '')
+      .range(from, from + 999);
 
-  if (studentErr) {
-    console.warn('Failed to fetch students for event notification:', studentErr);
-    throw studentErr;
+    if (studentErr) {
+      console.warn('Failed to fetch students for event notification:', studentErr);
+      throw studentErr;
+    }
+    if (!chunk || chunk.length === 0) break;
+    students.push(...chunk);
+    if (chunk.length < 1000) break;
   }
 
   // กรองเฉพาะคนที่มีอีเมล ไม่ซ้ำกัน และไม่ซ้ำกับอีเมลผู้จัด
