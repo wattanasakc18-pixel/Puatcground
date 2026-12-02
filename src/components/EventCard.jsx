@@ -1,85 +1,83 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Clock, User2 } from 'lucide-react';
+import { Clock, CalendarDays } from 'lucide-react';
 import { StatusBadge, LevelBadge, RegisteredBadge } from './Badges.jsx';
 import { fmtDate } from '../lib/format.js';
 
 export default function EventCard({ event, levels = [], status, registered }) {
-  // วันจัดกิจกรรม (เร็วสุด)
   const date = levels.map((l) => l.event_date).filter(Boolean).sort()[0];
   const d = date ? new Date(`${date}T00:00:00+07:00`) : null;
   const day = d ? d.toLocaleDateString('th-TH', { day: 'numeric' }) : '';
   const month = d ? d.toLocaleDateString('th-TH', { month: 'short' }) : '';
   const year = d ? String((d.getFullYear() + 543) % 100).padStart(2, '0') : '';
-
-  // ช่วงเวลาเปิดรับสมัคร (เร็วสุด)
   const openAt = levels.map((l) => l.reg_open_at).filter(Boolean).sort()[0];
-
-  // แผนกผู้จัด
-  const deptName = event.profiles?.departments?.name;
+  const hasPoster = Boolean(event.poster_url);
 
   return (
     <Link
       to={`/events/${event.id}`}
-      className="group block bg-white border border-line rounded-2xl overflow-hidden shadow-sm hover:border-cobalt/40 hover:shadow-md transition-all"
+      className="group block bg-white border border-line rounded-2xl overflow-hidden shadow-sm hover:border-cobalt/30 hover:shadow-lg card-hover"
     >
-      {/* ── Header: ตรา + ชื่อกิจกรรม + วันที่ ── */}
-      <div className="bg-gradient-to-r from-cobalt/8 to-cobalt/3 px-4 py-3 flex items-center gap-3">
-        {/* ตราวิทยาลัย */}
-        <img
-          src="/logo.png"
-          alt="ตรา"
-          className="w-9 h-9 object-contain shrink-0"
-        />
-        {/* ชื่อกิจกรรม + category */}
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-base leading-snug group-hover:text-cobalt transition-colors line-clamp-2">
+      {/* ── Poster / Header ── */}
+      <div className="relative h-32 overflow-hidden">
+        {hasPoster ? (
+          <>
+            <img
+              src={event.poster_url}
+              alt=""
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          </>
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-cobalt via-cobalt/80 to-indigo-700 relative overflow-hidden">
+            {/* pattern */}
+            <div className="absolute inset-0 opacity-20"
+              style={{
+                backgroundImage: `radial-gradient(circle at 20% 50%, white 1px, transparent 1px), radial-gradient(circle at 80% 20%, white 1px, transparent 1px)`,
+                backgroundSize: '32px 32px',
+              }}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+          </div>
+        )}
+
+        {/* ชื่อกิจกรรม overlay */}
+        <div className="absolute inset-x-0 bottom-0 px-4 pb-3">
+          <p className="font-bold text-white text-sm leading-snug line-clamp-2 drop-shadow">
             {event.title}
           </p>
           {event.event_categories?.name && (
-            <p className="text-[11px] text-ink/40 mt-0.5">{event.event_categories.name}</p>
+            <p className="text-[11px] text-white/70 mt-0.5">{event.event_categories.name}</p>
           )}
         </div>
-        {/* วันที่ */}
+
+        {/* วันที่ — มุมขวาบน */}
         {d && (
-          <div className="shrink-0 text-center bg-white border border-line rounded-xl px-2.5 py-1.5 shadow-sm">
-            <span className="block font-bold text-xl leading-none text-cobalt">{day}</span>
-            <span className="block text-[10px] text-ink/50 mt-0.5 whitespace-nowrap">{month} {year}</span>
+          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm rounded-xl px-2.5 py-1.5 text-center shadow-sm">
+            <span className="block font-bold text-lg leading-none text-cobalt">{day}</span>
+            <span className="block text-[10px] text-ink/50 mt-0.5 whitespace-nowrap">{month} '{year}</span>
+          </div>
+        )}
+
+        {/* registered badge — มุมซ้ายบน */}
+        {registered && (
+          <div className="absolute top-3 left-3">
+            <RegisteredBadge />
           </div>
         )}
       </div>
 
-      {/* ── Divider ── */}
-      <div className="h-px bg-line mx-4" />
-
-      {/* ── Body: meta info + badges ── */}
-      <div className="px-4 py-2.5 space-y-1">
-        {/* ผู้จัด */}
-        {deptName && (
-          <div className="flex items-center gap-2 text-xs text-ink/60">
-            <User2 className="w-3.5 h-3.5 shrink-0 text-cobalt/60" />
-            <span className="truncate">{deptName}</span>
-          </div>
-        )}
-        {/* เปิดรับสมัคร */}
+      {/* ── Body ── */}
+      <div className="px-4 py-3 space-y-2">
         {openAt && (
-          <div className="flex items-center gap-2 text-xs text-ink/60">
-            <Clock className="w-3.5 h-3.5 shrink-0 text-cobalt/60" />
+          <div className="flex items-center gap-1.5 text-xs text-ink/50">
+            <Clock className="w-3.5 h-3.5 shrink-0" />
             <span>เปิดรับ {fmtDate(openAt)}</span>
           </div>
         )}
-        {/* สถานที่จัด */}
-        {event.location && (
-          <div className="flex items-center gap-2 text-xs text-ink/60">
-            <MapPin className="w-3.5 h-3.5 shrink-0 text-cobalt/60" />
-            <span className="truncate">{event.location}</span>
-          </div>
-        )}
-
-        {/* badges */}
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap gap-1.5">
           {levels.map((l) => <LevelBadge key={l.id} level={l.level} />)}
           <StatusBadge status={status} />
-          {registered && <RegisteredBadge />}
         </div>
       </div>
     </Link>

@@ -6,44 +6,25 @@ import { useEvents, useMyRegistrations, useDeptCounts } from '../hooks/useQuerie
 import { todayStr, startOfWeek, addDays, fullName } from '../lib/format.js';
 import { registrationStatus } from '../lib/eventStatus.js';
 import { toThaiError } from '../lib/errors.js';
-import Button from '../components/ui/Button.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/States.jsx';
 import EventCard from '../components/EventCard.jsx';
 import Avatar from '../components/Avatar.jsx';
 
 function Board({ title, count, children }) {
   return (
-    <section>
-      <div className="flex items-baseline justify-between gap-3 mb-4">
-        <h2 className="font-semibold text-lg">{title}</h2>
-        {count != null && <span className="text-sm text-ink/50 whitespace-nowrap">{count} รายการ</span>}
+    <section style={{ animation: 'fade-up 0.4s cubic-bezier(0.16,1,0.3,1) both' }}>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h2 className="font-bold text-lg flex items-center gap-2">
+          {title}
+        </h2>
+        {count != null && (
+          <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-1 rounded-full">
+            {count} รายการ
+          </span>
+        )}
       </div>
       {children}
     </section>
-  );
-}
-
-function IdCard({ profile }) {
-  return (
-    <div className="bg-white border border-line rounded-xl p-5 shadow-sm transition-colors group-hover:border-cobalt/40">
-      <div className="flex items-center gap-3">
-        <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-12 h-12 text-base" />
-        <div className="min-w-0">
-          <p className="font-semibold leading-snug truncate">{fullName(profile)}</p>
-          <p className="text-xs text-ink/50 mt-0.5">{profile?.student_code}</p>
-        </div>
-      </div>
-      <dl className="mt-4 space-y-2 text-sm">
-        <div className="flex justify-between gap-2">
-          <dt className="text-ink/50">แผนก</dt>
-          <dd className="font-medium text-right">{profile?.department_name}</dd>
-        </div>
-        <div className="flex justify-between gap-2">
-          <dt className="text-ink/50">ระดับ/ห้อง</dt>
-          <dd className="font-medium">{profile?.level} {profile?.class_room}</dd>
-        </div>
-      </dl>
-    </div>
   );
 }
 
@@ -87,31 +68,65 @@ export default function HomePage() {
 
   return (
     <div className="space-y-10">
-      <header className="grid lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 xl:col-span-8">
-          <p className="text-sm font-medium text-ink/50">กระดานกิจกรรม · วิทยาลัย</p>
-          <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight mt-2">
-            ยินดีต้อนรับ,
-            <span className="block mt-1 break-words">{fullName(profile)}</span>
-          </h1>
-          <p className="text-ink/60 mt-4 max-w-md">
-            {openNow.length > 0
-              ? `มี ${openNow.length} กิจกรรมกำลังเปิดรับสมัคร — ไปลงชื่อเป็นตัวแทนกันเถอะ`
-              : 'ยังไม่มีกิจกรรมเปิดรับตอนนี้ ลองดูปฏิทินหรือแวะมาใหม่ภายหลังนะ'}
-          </p>
-          <Link to="/events" className="inline-block mt-6">
-            <Button variant="primary"><CalendarDays className="w-4 h-4" /> ดูปฏิทินกิจกรรม</Button>
-          </Link>
-        </div>
-        <div className="lg:col-span-5 xl:col-span-4">
-          <Link to="/profile" aria-label="ดูโปรไฟล์" className="group block max-w-sm mx-auto lg:max-w-none">
-            <IdCard profile={profile} />
-          </Link>
-          <p className="text-ink/50 text-xs text-center mt-2">แตะบัตรเพื่อดูโปรไฟล์</p>
+      <header className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-cobalt via-cobalt/90 to-indigo-800 p-6 sm:p-10 shadow-lg"
+        style={{
+          backgroundImage: `radial-gradient(circle at 10% 20%, rgb(99 102 241 / 0.3) 0%, transparent 50%),
+                            radial-gradient(circle at 90% 80%, rgb(37 99 235 / 0.4) 0%, transparent 50%)`,
+        }}
+      >
+        {/* pattern overlay */}
+        <div className="absolute inset-0 opacity-10 pointer-events-none"
+          style={{
+            backgroundImage: `radial-gradient(circle at 25% 25%, white 1px, transparent 1px),
+                              radial-gradient(circle at 75% 75%, white 1px, transparent 1px)`,
+            backgroundSize: '40px 40px',
+          }}
+        />
+
+        <div className="relative grid lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 xl:col-span-8" style={{ animation: 'fade-up 0.5s cubic-bezier(0.16,1,0.3,1) both' }}>
+            <p className="text-xs font-semibold text-white/60 uppercase tracking-widest mb-2">ระบบลงชื่อตัวแทนกิจกรรม</p>
+            <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white">
+              ยินดีต้อนรับ,
+              <span className="block mt-1 break-words text-white/90">{fullName(profile)}</span>
+            </h1>
+            <p className="text-white/70 mt-4 max-w-md text-sm sm:text-base">
+              {openNow.length > 0
+                ? `มี ${openNow.length} กิจกรรมกำลังเปิดรับสมัคร — ไปลงชื่อเป็นตัวแทนกันเถอะ`
+                : 'ยังไม่มีกิจกรรมเปิดรับตอนนี้ ลองดูปฏิทินหรือแวะมาใหม่ภายหลังนะ'}
+            </p>
+            <Link to="/events" className="inline-block mt-6">
+              <button className="bg-white text-cobalt font-semibold px-5 py-2.5 rounded-xl flex items-center gap-2 text-sm shadow hover:bg-white/90 hover:-translate-y-0.5 transition-all">
+                <CalendarDays className="w-4 h-4" /> ดูปฏิทินกิจกรรม
+              </button>
+            </Link>
+          </div>
+          <div className="lg:col-span-5 xl:col-span-4" style={{ animation: 'fade-up 0.5s 0.1s cubic-bezier(0.16,1,0.3,1) both' }}>
+            <Link to="/profile" aria-label="ดูโปรไฟล์" className="group block max-w-sm mx-auto lg:max-w-none">
+              <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-5 hover:bg-white/15 transition-colors">
+                <div className="flex items-center gap-3">
+                  <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-12 h-12 text-base" />
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug truncate text-white">{fullName(profile)}</p>
+                    <p className="text-xs text-white/50 mt-0.5">{profile?.student_code}</p>
+                  </div>
+                </div>
+                <dl className="mt-4 space-y-2 text-sm">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-white/50">แผนก</dt>
+                    <dd className="font-medium text-right text-white/90">{profile?.department_name}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-white/50">ระดับ/ห้อง</dt>
+                    <dd className="font-medium text-white/90">{profile?.level} {profile?.class_room}</dd>
+                  </div>
+                </dl>
+              </div>
+              <p className="text-white/40 text-xs text-center mt-2">แตะบัตรเพื่อดูโปรไฟล์</p>
+            </Link>
+          </div>
         </div>
       </header>
-
-      <hr className="border-line" />
 
       {eventsQuery.isPending ? <LoadingState /> : eventsQuery.isError ? (
         <ErrorState message={toThaiError(eventsQuery.error)} onRetry={() => eventsQuery.refetch()} />
