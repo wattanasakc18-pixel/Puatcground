@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { MessageSquareWarning, MailOpen, Mail } from 'lucide-react';
+import { MessageSquareText, MessageSquareWarning, MailOpen, Mail, Clock, Building2 } from 'lucide-react';
 import { useFeedbacks } from '../../hooks/useQueries.js';
 import { setFeedbackRead } from '../../api/feedbacks.js';
 import { fullName, fmtDateTime } from '../../lib/format.js';
 import { toThaiError } from '../../lib/errors.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Avatar from '../../components/Avatar.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
 
 export default function FeedbacksPage() {
@@ -30,13 +31,48 @@ export default function FeedbacksPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-xl font-bold">คำติชม</h1>
-        <label className="flex items-center gap-2 min-h-11 cursor-pointer text-sm">
-          <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} className="w-5 h-5 accent-cobalt" />
-          เฉพาะที่ยังไม่อ่าน
-        </label>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-ink">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm shadow-indigo-500/25 shrink-0">
+              <MessageSquareText className="w-5 h-5" aria-hidden />
+            </span>
+            <span>คำติชม</span>
+          </h1>
+          {!feedbacks.isLoading && !feedbacks.isError && (
+            <span className="text-xs font-semibold text-ink/60 bg-white border border-line/85 rounded-full px-2.5 py-0.5 shadow-2xs whitespace-nowrap">
+              {feedbacks.data.length} รายการ
+            </span>
+          )}
+        </div>
+
+        {/* Segmented filter pill */}
+        <div className="inline-flex items-center bg-white border border-line/85 rounded-xl p-1 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setUnreadOnly(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              !unreadOnly
+                ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-xs'
+                : 'text-ink/60 hover:text-ink hover:bg-surface'
+            }`}
+          >
+            ทั้งหมด
+          </button>
+          <button
+            type="button"
+            onClick={() => setUnreadOnly(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              unreadOnly
+                ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-xs'
+                : 'text-ink/60 hover:text-ink hover:bg-surface'
+            }`}
+          >
+            เฉพาะที่ยังไม่อ่าน
+          </button>
+        </div>
       </div>
 
       {feedbacks.isLoading ? <LoadingState /> : feedbacks.isError ? (
@@ -45,29 +81,68 @@ export default function FeedbacksPage() {
         <EmptyState
           icon={MessageSquareWarning}
           title={unreadOnly ? 'ไม่มีคำติชมที่ยังไม่อ่าน' : 'ยังไม่มีคำติชม'}
-          hint={unreadOnly ? 'ยกเลิกตัวกรองเพื่อดูคำติชมทั้งหมด' : 'คำติชมที่นักศึกษาส่งจากหน้า เกี่ยวกับเรา จะแสดงที่นี่'}
+          hint={unreadOnly ? 'สลับไปดู "ทั้งหมด" เพื่อดูคำติชมที่อ่านแล้ว' : 'คำติชมที่นักศึกษาส่งจากหน้า เกี่ยวกับเรา จะแสดงที่นี่'}
         />
       ) : (
-        <div className="space-y-2">
-          {feedbacks.data.map((f) => (
-            <div key={f.id} className={`bg-white rounded-2xl border p-4 ${f.is_read ? 'border-line opacity-70' : 'border-cobalt/40'}`}>
+        <div className="space-y-3">
+          {feedbacks.data.map((f, idx) => (
+            <article
+              key={f.id}
+              style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
+              className={`bg-white rounded-2xl border p-4 sm:p-5 transition-all animate-fade-up card-hover ${
+                f.is_read
+                  ? 'border-line/80 bg-white/85'
+                  : 'border-cobalt/25 border-l-4 border-l-cobalt shadow-sm shadow-cobalt/5'
+              }`}
+            >
               <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="min-w-0">
-                  <p className="font-medium text-sm">
-                    {fullName(f.profiles)}
-                    <span className="font-normal text-ink/60"> · {f.profiles?.departments?.name ?? 'ไม่ระบุแผนก'}</span>
-                  </p>
-                  <p className="text-xs text-ink/50 mt-0.5">{fmtDateTime(f.created_at)}</p>
+                <div className="flex items-start gap-3 min-w-0">
+                  <Avatar profile={f.profiles} size="md" className="shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-sm sm:text-base text-ink leading-snug">
+                        {fullName(f.profiles)}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-ink/65 bg-surface border border-line/70 rounded-full px-2.5 py-0.5">
+                        <Building2 className="w-3 h-3 text-cobalt/70" aria-hidden />
+                        {f.profiles?.departments?.name ?? 'ไม่ระบุแผนก'}
+                      </span>
+                    </div>
+                    <p className="inline-flex items-center gap-1 text-xs text-ink/45 mt-1">
+                      <Clock className="w-3 h-3" aria-hidden />
+                      {fmtDateTime(f.created_at)}
+                    </p>
+                  </div>
                 </div>
+
                 <div className="flex items-center gap-2 shrink-0">
-                  {!f.is_read && <span className="text-xs font-medium bg-cobalt/10 text-cobalt rounded-full px-2.5 py-0.5">ใหม่</span>}
-                  <Button variant="ghost" onClick={() => toggleRead(f)} loading={busyId === f.id} className="text-sm">
-                    {f.is_read ? <><Mail className="w-4 h-4" /> ยังไม่อ่าน</> : <><MailOpen className="w-4 h-4" /> อ่านแล้ว</>}
+                  {!f.is_read && (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-gradient-to-r from-blue-50 to-indigo-50 text-cobalt border border-cobalt/20 rounded-full px-2.5 py-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cobalt" aria-hidden />
+                      ใหม่
+                    </span>
+                  )}
+                  <Button
+                    variant={f.is_read ? 'ghost' : 'secondary'}
+                    size="sm"
+                    onClick={() => toggleRead(f)}
+                    loading={busyId === f.id}
+                  >
+                    {f.is_read
+                      ? <><Mail className="w-4 h-4" /> ยังไม่อ่าน</>
+                      : <><MailOpen className="w-4 h-4" /> อ่านแล้ว</>}
                   </Button>
                 </div>
               </div>
-              <p className="text-sm text-ink/80 mt-2 whitespace-pre-line">{f.message}</p>
-            </div>
+
+              <div className={`mt-3.5 rounded-xl border px-4 py-3 text-sm whitespace-pre-line leading-relaxed ${
+                f.is_read
+                  ? 'bg-surface/50 border-line/50 text-ink/70'
+                  : 'bg-gradient-to-br from-surface/80 to-blue-50/35 border-line/65 text-ink/90'
+              }`}>
+                {f.message}
+              </div>
+            </article>
           ))}
         </div>
       )}

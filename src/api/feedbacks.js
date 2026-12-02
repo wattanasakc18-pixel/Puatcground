@@ -8,7 +8,7 @@ export async function sendFeedback(userId, message) {
 export async function listFeedbacks({ unreadOnly = false } = {}) {
   let q = supabase
     .from('feedbacks')
-    .select('*, profiles(title, first_name, last_name, departments(name))')
+    .select('*, profiles(title, first_name, last_name, avatar_url, departments(name))')
     .order('created_at', { ascending: false });
   if (unreadOnly) q = q.eq('is_read', false);
   const { data, error } = await q;
