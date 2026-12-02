@@ -24,15 +24,15 @@ export function AuthTransitionProvider({ children }) {
 
   useEffect(() => () => clearAll(), []);
 
-  // เมื่อวงกลมขยายเต็มจอและ auth โหลดโปรไฟล์เสร็จแล้ว ค่อย fade ออกเข้าหน้า Home
+  // เมื่อวงกลมขยายเต็มจอและ auth โหลดโปรไฟล์เสร็จแล้ว ค่อย fade ออกเข้าหน้า Home ทันที
   useEffect(() => {
     if (waitingForAuthRef.current && !authLoading && state?.phase === 'expand') {
       waitingForAuthRef.current = false;
       const tFade = setTimeout(() => {
         setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 700);
+        const tDone = setTimeout(() => setState(null), 800);
         timersRef.current.push(tDone);
-      }, 260);
+      }, 200);
       timersRef.current.push(tFade);
     }
   }, [authLoading, state?.phase]);
@@ -60,7 +60,7 @@ export function AuthTransitionProvider({ children }) {
     // Phase 0: เริ่มจากตำแหน่งและขนาดจริงของปุ่มที่กด
     setState({ phase: 'init', rect, x, y, scale });
 
-    // Phase 1 (เฟรมถัดไป): ปุ่มหดเป็นวงกลมและเด้งขึ้นตรงจุดที่ปุ่มอยู่
+    // Phase 1: ปุ่มหดเป็นวงกลมและเด้งขึ้นตรงตำแหน่งปุ่ม (450ms)
     const r1 = requestAnimationFrame(() => {
       const r2 = requestAnimationFrame(() => {
         setState((prev) => (prev ? { ...prev, phase: 'pop' } : null));
@@ -69,26 +69,26 @@ export function AuthTransitionProvider({ children }) {
     });
     rafRef.current.push(r1);
 
-    // Phase 2: วงกลมขยายออกเต็มหน้าจอจากจุดที่ปุ่มอยู่
+    // หน่วงเวลา 450ms หลังปุ่มเป็นวงกลม แล้วค่อยระเบิดขยายออกช้าๆ เต็มจอ (1100ms)
     const tExpand = setTimeout(() => {
       setState((prev) => (prev ? { ...prev, phase: 'expand' } : null));
-    }, 480);
+    }, 900);
 
-    // สลับเส้นทางไปหน้า Home ระหว่างที่วงกลมบังเต็มจอแล้ว
+    // สลับไปหน้า Home ระหว่างที่วงกลมขยายครอบหน้าจอแล้ว
     const tNav = setTimeout(() => {
       onNavigate?.();
       waitingForAuthRef.current = true;
-    }, 1300);
+    }, 1850);
 
-    // Fallback กรณี authLoading เป็น false อยู่แล้วตอนที่ tNav รัน
+    // Fallback fade เข้าหน้า Home ช้าๆ นุ่มๆ (750ms)
     const tFadeCheck = setTimeout(() => {
       if (waitingForAuthRef.current) {
         waitingForAuthRef.current = false;
         setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 700);
+        const tDone = setTimeout(() => setState(null), 800);
         timersRef.current.push(tDone);
       }
-    }, 1600);
+    }, 2100);
 
     timersRef.current.push(tExpand, tNav, tFadeCheck);
   }, []);
@@ -115,7 +115,7 @@ export function AuthTransitionProvider({ children }) {
         width: `${CIRCLE_SIZE}px`,
         height: `${CIRCLE_SIZE}px`,
         borderRadius: '9999px',
-        transform: 'scale(1.18)',
+        transform: 'scale(1.16)',
         transition: 'left 450ms cubic-bezier(0.34, 1.56, 0.64, 1), top 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1), height 450ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 360ms ease, transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1)',
       };
     }
@@ -126,7 +126,7 @@ export function AuthTransitionProvider({ children }) {
       height: `${CIRCLE_SIZE}px`,
       borderRadius: '9999px',
       transform: `scale(${state.scale})`,
-      transition: 'transform 950ms cubic-bezier(0.22, 1, 0.36, 1)',
+      transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
     };
   })();
 
@@ -136,42 +136,30 @@ export function AuthTransitionProvider({ children }) {
       {state && createPortal(
         <div
           aria-hidden
-          className={`fixed inset-0 z-[120] pointer-events-none overflow-hidden transition-opacity duration-700 ease-out ${
+          className={`fixed inset-0 z-[120] pointer-events-none overflow-hidden transition-opacity duration-750 ease-out ${
             state.phase === 'fade' ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          {/* ปุ่มที่เด้งเป็นวงกลมแล้วขยายออกจากตำแหน่งเดิมจนเต็มจอ */}
+          {/* วงกลมที่หดจากปุ่ม หน่วงจังหวะ แล้วขยายออกเต็มจอจากตำแหน่งเดิม */}
           <div
             className="absolute bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 shadow-2xl shadow-indigo-600/40 will-change-transform"
             style={circleStyle}
           />
 
-          {/* ไอคอนติ๊กถูกสีขาวกลางวงกลมตอนเด้งขึ้น */}
-          <div
-            className={`absolute flex items-center justify-center text-white transition-all duration-200 ${
-              state.phase === 'pop' ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
-            }`}
-            style={{
-              width: `${CIRCLE_SIZE}px`,
-              height: `${CIRCLE_SIZE}px`,
-              left: `${state.x - CIRCLE_SIZE / 2}px`,
-              top: `${state.y - CIRCLE_SIZE / 2}px`,
-            }}
-          >
-            <Check className="w-7 h-7 stroke-[2.75]" />
-          </div>
-
-          {/* โลโก้กลางจอจางๆ ระหว่างวงกลมขยายเต็มจอ */}
-          <div
-            className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-300 ${
-              state.phase === 'expand' ? 'opacity-100 scale-100 delay-150' : 'opacity-0 scale-95'
-            }`}
-          >
-            <div className="w-16 h-16 rounded-2xl bg-white/18 backdrop-blur-md border border-white/30 p-2 shadow-xl flex items-center justify-center">
-              <img src="/logo.png" alt="" className="w-full h-full object-contain drop-shadow-sm" />
+          {/* ไอคอนติ๊กถูกสีขาวเฉพาะตอนเป็นวงกลมก่อนระเบิด พอระเบิดขยายออกก็หายไปทันที */}
+          {state.phase === 'pop' && (
+            <div
+              className="absolute flex items-center justify-center text-white animate-scale-in"
+              style={{
+                width: `${CIRCLE_SIZE}px`,
+                height: `${CIRCLE_SIZE}px`,
+                left: `${state.x - CIRCLE_SIZE / 2}px`,
+                top: `${state.y - CIRCLE_SIZE / 2}px`,
+              }}
+            >
+              <Check className="w-7 h-7 stroke-[2.75]" />
             </div>
-            <p className="mt-3 text-white font-bold text-lg tracking-wide drop-shadow-xs">Puatc Ground</p>
-          </div>
+          )}
         </div>,
         document.body,
       )}
