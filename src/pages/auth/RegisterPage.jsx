@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ImagePlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signUp } from '../../api/auth.js';
 import { updateProfile } from '../../api/profiles.js';
 import { uploadAvatar } from '../../api/storage.js';
@@ -22,7 +23,9 @@ const initial = {
 
 export default function RegisterPage() {
   const { session, loading, refreshProfile } = useAuth();
+  const { triggerAuthTransition, isTransitioning } = useAuthTransition();
   const navigate = useNavigate();
+  const submitBtnRef = useRef(null);
   const toast = useToast();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -50,8 +53,8 @@ export default function RegisterPage() {
 
   useEffect(() => () => { if (avatarPreview) URL.revokeObjectURL(avatarPreview); }, [avatarPreview]);
 
-  if (loading && !completing) return <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
-  if (session && !completing) return <Navigate to="/" replace />;
+  if (loading && !completing && !isTransitioning) return <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
+  if (session && !completing && !isTransitioning) return <Navigate to="/" replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -118,7 +121,7 @@ export default function RegisterPage() {
           }
         }
         await refreshProfile(data.session.user.id);
-        navigate('/', { replace: true });
+        triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
       } else {
         toast('สมัครสำเร็จ กรุณาเข้าสู่ระบบ');
         navigate('/login', { replace: true });
@@ -248,7 +251,9 @@ export default function RegisterPage() {
               <Input id="confirm" type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
             </Field>
 
-            <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">สมัครสมาชิก</Button>
+            <div ref={submitBtnRef}>
+              <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">สมัครสมาชิก</Button>
+            </div>
             <p className="text-sm text-center text-ink/60">
               มีบัญชีแล้ว?{' '}
               <Link to="/login" className="text-cobalt font-semibold">เข้าสู่ระบบ</Link>

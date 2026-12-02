@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { ShieldX } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { useAuth } from './context/AuthContext.jsx';
+import { useAuthTransition } from './context/AuthTransitionContext.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
@@ -39,7 +40,8 @@ function ConfigNotice() {
 
 function RequireAuth({ children }) {
   const { session, profile, loading, refreshProfile } = useAuth();
-  if (loading) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
+  const { isTransitioning } = useAuthTransition();
+  if (loading) return isTransitioning ? null : <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
   if (!session) return <Navigate to="/login" replace />;
   if (!profile) {
     return (

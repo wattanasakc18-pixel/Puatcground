@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signIn } from '../../api/auth.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
@@ -10,15 +11,18 @@ import AuthPanel from '../../components/auth/AuthPanel.jsx';
 
 export default function LoginPage() {
   const { session, loading } = useAuth();
+  const { triggerAuthTransition, isTransitioning } = useAuthTransition();
   const navigate = useNavigate();
+  const submitBtnRef = useRef(null);
   const [studentCode, setStudentCode] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [completing, setCompleting] = useState(false);
 
-  if (loading) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
-  if (session) return <Navigate to="/" replace />;
+  if (loading && !completing && !isTransitioning) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
+  if (session && !completing && !isTransitioning) return <Navigate to="/" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -28,11 +32,13 @@ export default function LoginPage() {
       return;
     }
     setSubmitting(true);
+    setCompleting(true);
     try {
       await signIn(studentCode, password);
-      navigate('/', { replace: true });
+      triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
     } catch (err) {
       setError(toThaiError(err));
+      setCompleting(false);
       setSubmitting(false);
     }
   };
@@ -80,7 +86,9 @@ export default function LoginPage() {
                 ลืมรหัสผ่าน?
               </Link>
             </div>
-            <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">เข้าสู่ระบบ</Button>
+            <div ref={submitBtnRef}>
+              <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">เข้าสู่ระบบ</Button>
+            </div>
           </form>
           <p className="text-sm text-center text-ink/60 mt-5">
             ยังไม่มีบัญชี?{' '}
