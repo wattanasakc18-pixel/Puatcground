@@ -122,7 +122,7 @@ export default function HomePage() {
               ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัย
             </span>
             <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white drop-shadow-xs">
-              ยินดีต้อนรับ,
+              ยินดีต้อนรับ
               <span className="block mt-1 break-words bg-gradient-to-r from-white via-sky-100 to-amber-100 bg-clip-text text-transparent">
                 {fullName(profile)}
               </span>
