@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { fmtDate, todayStr, startOfMonth, addMonths, monthGrid } from '../../lib/format.js';
 
 const BASE = 'w-full min-h-11 px-3.5 rounded-xl border border-line bg-white text-ink transition-all hover:border-cobalt/40 focus:border-cobalt focus:ring-3 focus:ring-cobalt/12 focus:outline-none shadow-2xs disabled:opacity-55 disabled:hover:border-line';
@@ -8,6 +8,10 @@ const BASE = 'w-full min-h-11 px-3.5 rounded-xl border border-line bg-white text
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
   'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม',
+];
+const THAI_SHORT_MONTHS = [
+  'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+  'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
 ];
 const SHORT_WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
 
@@ -35,46 +39,28 @@ export function Textarea({ className = '', ...rest }) {
   return <textarea className={`${BASE} py-2.5 min-h-24 ${className}`} {...rest} />;
 }
 
-/**
- * ปฏิทินเลือกวันที่ดีไซน์สวยงาม แสดงปี พ.ศ. ไทย (คืนค่า 'YYYY-MM-DD')
- */
-export function DateInput({ value = '', onChange, id, disabled = false, placeholder = 'เลือกวันที่ (วว/ดด/พ.ศ.)' }) {
-  const today = todayStr();
-  const [open, setOpen] = useState(false);
-  const [viewMonth, setViewMonth] = useState(() => startOfMonth(value || today));
+function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, popHeight) {
   const [pos, setPos] = useState({ top: 0, left: 0, flipUp: false });
-  const triggerRef = useRef(null);
-  const popoverRef = useRef(null);
-
-  useEffect(() => {
-    if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      setViewMonth(startOfMonth(value));
-    }
-  }, [value]);
-
-  const updatePosition = () => {
-    const el = triggerRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const popWidth = 308;
-    const popHeight = 350;
-    const flipUp = rect.bottom + popHeight > window.innerHeight && rect.top > popHeight;
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12));
-    const top = flipUp ? rect.top - 8 : rect.bottom + 6;
-    setPos({ top, left, flipUp });
-  };
 
   useLayoutEffect(() => {
     if (!open) return undefined;
-    updatePosition();
-    const onScrollOrResize = () => updatePosition();
-    window.addEventListener('scroll', onScrollOrResize, true);
-    window.addEventListener('resize', onScrollOrResize);
-    return () => {
-      window.removeEventListener('scroll', onScrollOrResize, true);
-      window.removeEventListener('resize', onScrollOrResize);
+    const updatePosition = () => {
+      const el = triggerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const flipUp = rect.bottom + popHeight > window.innerHeight && rect.top > popHeight;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12));
+      const top = flipUp ? rect.top - 8 : rect.bottom + 6;
+      setPos({ top, left, flipUp });
     };
-  }, [open]);
+    updatePosition();
+    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', updatePosition);
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [open, popWidth, popHeight, triggerRef]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -93,17 +79,37 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onDown);
     };
-  }, [open]);
+  }, [open, setOpen, triggerRef, popoverRef]);
+
+  return pos;
+}
+
+/**
+ * ปฏิทินเลือกวันที่ดีไซน์สวยงาม แสดงปี พ.ศ. ไทย ไม่มี native select ของเบราว์เซอร์
+ */
+export function DateInput({ value = '', onChange, id, disabled = false, placeholder = 'เลือกวันที่ (วว/ดด/พ.ศ.)' }) {
+  const today = todayStr();
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState('days'); // 'days' | 'months'
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(value || today));
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
+  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 308, 355);
+
+  useEffect(() => {
+    if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      setViewMonth(startOfMonth(value));
+    }
+  }, [value]);
 
   const viewYearCE = Number(viewMonth.slice(0, 4));
   const viewMonthIdx = Number(viewMonth.slice(5, 7)) - 1;
-  const currentYearCE = Number(today.slice(0, 4));
-  const yearOptions = Array.from({ length: 11 }, (_, i) => currentYearCE - 3 + i);
   const days = monthGrid(viewMonth);
 
   const pickDate = (dayStr) => {
     onChange(dayStr);
     setOpen(false);
+    setMode('days');
   };
 
   const displayLabel = value
@@ -120,7 +126,11 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => !disabled && setOpen((v) => !v)}
+          onClick={() => {
+            if (disabled) return;
+            setMode('days');
+            setOpen((v) => !v);
+          }}
           className={`flex-1 min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center gap-2.5 transition-all shadow-2xs disabled:opacity-55 ${
             open
               ? 'border-cobalt ring-3 ring-cobalt/12'
@@ -133,6 +143,7 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
           <span className={`text-sm flex-1 truncate ${displayLabel ? 'font-medium text-ink' : 'text-ink/40'}`}>
             {displayLabel || placeholder}
           </span>
+          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${open ? 'rotate-180 text-cobalt' : ''}`} />
         </button>
         {value && !disabled && (
           <button
@@ -165,94 +176,119 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
           <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-3 py-2.5 flex items-center justify-between gap-1 text-white">
             <button
               type="button"
-              onClick={() => setViewMonth((m) => addMonths(m, -1))}
-              aria-label="เดือนก่อนหน้า"
+              onClick={() => {
+                if (mode === 'months') {
+                  const mm = String(viewMonthIdx + 1).padStart(2, '0');
+                  setViewMonth(`${viewYearCE - 1}-${mm}-01`);
+                } else {
+                  setViewMonth((m) => addMonths(m, -1));
+                }
+              }}
+              aria-label="ย้อนกลับ"
               className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors btn-press shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-1.5">
-              <select
-                value={viewMonthIdx}
-                onChange={(e) => {
-                  const mm = String(Number(e.target.value) + 1).padStart(2, '0');
-                  setViewMonth(`${viewYearCE}-${mm}-01`);
-                }}
-                aria-label="เลือกเดือน"
-                className="bg-white/15 hover:bg-white/25 text-white font-semibold text-xs rounded-lg px-2 py-1 border border-white/20 focus:outline-none cursor-pointer"
-              >
-                {THAI_MONTHS.map((mName, idx) => (
-                  <option key={mName} value={idx} className="text-ink bg-white">{mName}</option>
-                ))}
-              </select>
-              <select
-                value={viewYearCE}
-                onChange={(e) => {
-                  const mm = String(viewMonthIdx + 1).padStart(2, '0');
-                  setViewMonth(`${e.target.value}-${mm}-01`);
-                }}
-                aria-label="เลือกปี พ.ศ."
-                className="bg-white/15 hover:bg-white/25 text-white font-semibold text-xs rounded-lg px-2 py-1 border border-white/20 focus:outline-none cursor-pointer"
-              >
-                {yearOptions.map((yr) => (
-                  <option key={yr} value={yr} className="text-ink bg-white">{yr + 543}</option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === 'days' ? 'months' : 'days'))}
+              className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 rounded-xl px-3 py-1 text-xs font-bold border border-white/20 transition-colors btn-press"
+            >
+              <span>
+                {mode === 'days'
+                  ? `${THAI_MONTHS[viewMonthIdx]} ${viewYearCE + 543}`
+                  : `พ.ศ. ${viewYearCE + 543}`}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${mode === 'months' ? 'rotate-180' : ''}`} />
+            </button>
 
             <button
               type="button"
-              onClick={() => setViewMonth((m) => addMonths(m, 1))}
-              aria-label="เดือนถัดไป"
+              onClick={() => {
+                if (mode === 'months') {
+                  const mm = String(viewMonthIdx + 1).padStart(2, '0');
+                  setViewMonth(`${viewYearCE + 1}-${mm}-01`);
+                } else {
+                  setViewMonth((m) => addMonths(m, 1));
+                }
+              }}
+              aria-label="ถัดไป"
               className="p-1.5 rounded-lg hover:bg-white/20 text-white transition-colors btn-press shrink-0"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          {/* ตารางวัน */}
           <div className="p-3">
-            <div className="grid grid-cols-7 gap-1 mb-1.5">
-              {SHORT_WEEKDAYS.map((wd, idx) => (
-                <div
-                  key={wd}
-                  className={`text-center text-[11px] font-bold py-1 ${
-                    idx === 0 ? 'text-coral/80' : idx === 6 ? 'text-indigo-500/80' : 'text-ink/45'
-                  }`}
-                >
-                  {wd}
+            {mode === 'months' ? (
+              <div className="grid grid-cols-3 gap-2 py-2 animate-fade-in">
+                {THAI_SHORT_MONTHS.map((mLabel, idx) => {
+                  const active = idx === viewMonthIdx;
+                  return (
+                    <button
+                      key={mLabel}
+                      type="button"
+                      onClick={() => {
+                        const mm = String(idx + 1).padStart(2, '0');
+                        setViewMonth(`${viewYearCE}-${mm}-01`);
+                        setMode('days');
+                      }}
+                      className={`h-11 rounded-xl text-xs font-semibold transition-all btn-press ${
+                        active
+                          ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-cobalt/25'
+                          : 'bg-bg/70 text-ink hover:bg-cobalt/10 hover:text-cobalt'
+                      }`}
+                    >
+                      {mLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="animate-fade-in">
+                <div className="grid grid-cols-7 gap-1 mb-1.5">
+                  {SHORT_WEEKDAYS.map((wd, idx) => (
+                    <div
+                      key={wd}
+                      className={`text-center text-[11px] font-bold py-1 ${
+                        idx === 0 ? 'text-coral/80' : idx === 6 ? 'text-indigo-500/80' : 'text-ink/45'
+                      }`}
+                    >
+                      {wd}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
 
-            <div className="grid grid-cols-7 gap-1">
-              {days.map((dayStr) => {
-                const inMonth = dayStr.slice(0, 7) === viewMonth.slice(0, 7);
-                const isSelected = dayStr === value;
-                const isToday = dayStr === today;
-                const dayNum = Number(dayStr.slice(8, 10));
+                <div className="grid grid-cols-7 gap-1">
+                  {days.map((dayStr) => {
+                    const inMonth = dayStr.slice(0, 7) === viewMonth.slice(0, 7);
+                    const isSelected = dayStr === value;
+                    const isToday = dayStr === today;
+                    const dayNum = Number(dayStr.slice(8, 10));
 
-                return (
-                  <button
-                    key={dayStr}
-                    type="button"
-                    onClick={() => pickDate(dayStr)}
-                    className={`h-9 rounded-xl text-xs font-semibold transition-all btn-press flex items-center justify-center ${
-                      isSelected
-                        ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-cobalt/30 scale-105'
-                        : isToday
-                          ? 'bg-cobalt/12 text-cobalt ring-1 ring-cobalt/35 font-bold'
-                          : inMonth
-                            ? 'text-ink hover:bg-cobalt/10 hover:text-cobalt'
-                            : 'text-ink/25 hover:bg-bg hover:text-ink/55'
-                    }`}
-                  >
-                    {dayNum}
-                  </button>
-                );
-              })}
-            </div>
+                    return (
+                      <button
+                        key={dayStr}
+                        type="button"
+                        onClick={() => pickDate(dayStr)}
+                        className={`h-9 rounded-xl text-xs font-semibold transition-all btn-press flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-cobalt/30 scale-105'
+                            : isToday
+                              ? 'bg-cobalt/12 text-cobalt ring-1 ring-cobalt/35 font-bold'
+                              : inMonth
+                                ? 'text-ink hover:bg-cobalt/10 hover:text-cobalt'
+                                : 'text-ink/25 hover:bg-bg hover:text-ink/55'
+                        }`}
+                      >
+                        {dayNum}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Footer ล้างค่า / วันนี้ */}
             <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-line/70">
@@ -283,72 +319,210 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
 }
 
 /**
- * ตัวเลือกเวลาแบบไทย 24 ชั่วโมง (00:00 - 23:59 น.)
+ * ตัวเลือกเวลาแบบไทย 24 ชั่วโมง (00:00 - 23:59 น.) ดีไซน์ป๊อปอัปสวยงาม ไม่มี native select
  */
-export function TimeInput({ value = '', onChange, id }) {
+export function TimeInput({ value = '', onChange, id, disabled = false, placeholder = 'เลือกเวลา (ชม. : นาที)' }) {
   const normalized = value ? value.slice(0, 5) : '';
   const [h, m] = normalized.includes(':') ? normalized.split(':') : ['', ''];
 
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
+  const hourListRef = useRef(null);
+  const minListRef = useRef(null);
+  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 272, 340);
+
   const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+  const quickMinutes = ['00', '15', '30', '45'];
 
-  const handleHour = (newH) => {
-    if (!newH) {
-      onChange('');
-      return;
-    }
+  // เลื่อนไปยังชั่วโมง/นาทีที่เลือกไว้ตอนเปิดป๊อปอัป
+  useEffect(() => {
+    if (!open) return;
+    requestAnimationFrame(() => {
+      const activeHourEl = hourListRef.current?.querySelector('[data-active="true"]');
+      if (activeHourEl) activeHourEl.scrollIntoView({ block: 'center' });
+      const activeMinEl = minListRef.current?.querySelector('[data-active="true"]');
+      if (activeMinEl) activeMinEl.scrollIntoView({ block: 'center' });
+    });
+  }, [open]);
+
+  const selectHour = (newH) => {
     const minute = m || '00';
     onChange(`${newH}:${minute}`);
   };
 
-  const handleMinute = (newM) => {
+  const selectMinute = (newM, closeAfter = false) => {
     const hour = h || '08';
-    onChange(`${hour}:${newM || '00'}`);
+    onChange(`${hour}:${newM}`);
+    if (closeAfter) setOpen(false);
   };
 
   return (
-    <div className="flex items-center gap-1.5">
-      <div className="inline-flex items-center gap-1.5 bg-white border border-line hover:border-cobalt/45 focus-within:border-cobalt focus-within:ring-3 focus-within:ring-cobalt/12 rounded-xl px-2.5 min-h-11 shadow-2xs transition-all">
-        <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50 border border-cobalt/15 text-cobalt flex items-center justify-center shrink-0">
-          <Clock className="w-3.5 h-3.5" aria-hidden />
-        </span>
-        <select
-          id={id}
-          value={h}
-          onChange={(e) => handleHour(e.target.value)}
-          aria-label="ชั่วโมง (24 ชม.)"
-          className="w-16 min-h-9 bg-transparent text-sm text-center font-semibold text-ink focus:outline-none cursor-pointer"
-        >
-          <option value="">ชม.</option>
-          {hours.map((hour) => (
-            <option key={hour} value={hour}>{hour}</option>
-          ))}
-        </select>
-        <span className="text-ink/35 font-bold">:</span>
-        <select
-          value={m}
-          onChange={(e) => handleMinute(e.target.value)}
-          disabled={!h}
-          aria-label="นาที"
-          className="w-16 min-h-9 bg-transparent text-sm text-center font-semibold text-ink focus:outline-none disabled:opacity-40 cursor-pointer"
-        >
-          <option value="">นาที</option>
-          {minutes.map((minute) => (
-            <option key={minute} value={minute}>{minute}</option>
-          ))}
-        </select>
-        <span className="text-xs font-semibold text-ink/55 pr-1 shrink-0">น.</span>
-      </div>
-      {normalized && (
+    <div className="relative">
+      <div className="flex items-center gap-1.5">
         <button
+          ref={triggerRef}
+          id={id}
           type="button"
-          onClick={() => onChange('')}
-          title="ล้างเวลา"
-          aria-label="ล้างเวลา"
-          className="p-2.5 text-ink/40 hover:text-coral hover:bg-coral/10 rounded-xl transition-colors shrink-0"
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => !disabled && setOpen((v) => !v)}
+          className={`flex-1 min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center gap-2.5 transition-all shadow-2xs disabled:opacity-55 ${
+            open
+              ? 'border-cobalt ring-3 ring-cobalt/12'
+              : 'border-line hover:border-cobalt/45'
+          }`}
         >
-          <X className="w-4 h-4" />
+          <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-50 to-indigo-50 border border-cobalt/15 text-cobalt flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4" aria-hidden />
+          </span>
+          {normalized ? (
+            <span className="text-sm font-semibold text-ink flex-1 tracking-wide">
+              {h} : {m} <span className="text-xs font-medium text-ink/55">น.</span>
+            </span>
+          ) : (
+            <span className="text-sm text-ink/40 flex-1 truncate">{placeholder}</span>
+          )}
+          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${open ? 'rotate-180 text-cobalt' : ''}`} />
         </button>
+
+        {normalized && !disabled && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            title="ล้างเวลา"
+            aria-label="ล้างเวลา"
+            className="p-2.5 text-ink/40 hover:text-coral hover:bg-coral/10 rounded-xl transition-colors shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {open && createPortal(
+        <div
+          ref={popoverRef}
+          role="dialog"
+          aria-label="เลือกเวลา 24 ชั่วโมง"
+          style={{
+            position: 'fixed',
+            top: `${pos.top}px`,
+            left: `${pos.left}px`,
+            transform: pos.flipUp ? 'translateY(-100%)' : undefined,
+            width: '272px',
+          }}
+          className="z-[70] bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 overflow-hidden animate-scale-in"
+        >
+          {/* Header แสดงเวลาที่เลือก */}
+          <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-2.5 flex items-center justify-between text-white">
+            <span className="text-xs font-medium text-white/85">เวลาแบบไทย (24 ชม.)</span>
+            <span className="text-sm font-bold bg-white/20 border border-white/25 rounded-lg px-2.5 py-0.5 tracking-wider">
+              {normalized ? `${h}:${m} น.` : '--:-- น.'}
+            </span>
+          </div>
+
+          <div className="p-3 space-y-2.5">
+            {/* ปุ่มลัดนาทียอดนิยม */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-ink/45 shrink-0">นาทีด่วน:</span>
+              <div className="grid grid-cols-4 gap-1 flex-1">
+                {quickMinutes.map((qm) => (
+                  <button
+                    key={qm}
+                    type="button"
+                    onClick={() => selectMinute(qm, Boolean(h))}
+                    className={`py-1 rounded-lg text-xs font-semibold transition-all btn-press ${
+                      m === qm
+                        ? 'bg-cobalt text-white shadow-xs'
+                        : 'bg-bg text-ink/70 hover:bg-cobalt/10 hover:text-cobalt'
+                    }`}
+                  >
+                    :{qm}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2 คอลัมน์ ชั่วโมง / นาที */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="border border-line/80 rounded-xl overflow-hidden bg-bg/35">
+                <div className="text-center text-[11px] font-bold text-ink/50 py-1.5 border-b border-line/70 bg-white">
+                  ชั่วโมง
+                </div>
+                <div ref={hourListRef} className="max-h-44 overflow-y-auto p-1.5 space-y-1">
+                  {hours.map((hour) => {
+                    const active = h === hour;
+                    return (
+                      <button
+                        key={hour}
+                        type="button"
+                        data-active={active}
+                        onClick={() => selectHour(hour)}
+                        className={`w-full py-1.5 rounded-lg text-xs font-semibold transition-all btn-press ${
+                          active
+                            ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-cobalt/25'
+                            : 'text-ink/80 hover:bg-cobalt/10 hover:text-cobalt'
+                        }`}
+                      >
+                        {hour}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="border border-line/80 rounded-xl overflow-hidden bg-bg/35">
+                <div className="text-center text-[11px] font-bold text-ink/50 py-1.5 border-b border-line/70 bg-white">
+                  นาที
+                </div>
+                <div ref={minListRef} className="max-h-44 overflow-y-auto p-1.5 space-y-1">
+                  {minutes.map((minute) => {
+                    const active = m === minute;
+                    return (
+                      <button
+                        key={minute}
+                        type="button"
+                        data-active={active}
+                        onClick={() => selectMinute(minute, false)}
+                        className={`w-full py-1.5 rounded-lg text-xs font-semibold transition-all btn-press ${
+                          active
+                            ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-cobalt/25'
+                            : 'text-ink/80 hover:bg-cobalt/10 hover:text-cobalt'
+                        }`}
+                      >
+                        {minute}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between pt-2 border-t border-line/70">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange('');
+                  setOpen(false);
+                }}
+                className="text-xs font-semibold text-coral hover:bg-coral/10 rounded-lg px-2.5 py-1.5 transition-colors"
+              >
+                ล้างค่า
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-105 rounded-lg px-4 py-1.5 shadow-xs btn-press"
+              >
+                ตกลง
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
