@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Info, Target, Eye, Phone, Sparkles } from 'lucide-react';
+import { Send, Info, Target, Eye, Phone, Sparkles, MessageSquarePlus, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
 import { about } from '../content/about.js';
@@ -78,31 +78,54 @@ function Content() {
       </div>
 
       {/* Feedback */}
-      <div className="bg-white rounded-2xl border border-line/85 p-6 shadow-sm animate-fade-up stagger-5">
-        <h2 className="font-semibold text-base mb-1">ส่งคำติชมถึงผู้ดูแลระบบ</h2>
-        <p className="text-sm text-ink/55 mb-4">มีอะไรอยากแนะนำหรือรายงานปัญหา บอกเราได้เลย</p>
-        {!session ? (
-          <div className="text-sm text-ink/60">
-            <p>ต้องเข้าสู่ระบบก่อนส่งคำติชม</p>
-            <Link to="/login" className="inline-block mt-2">
-              <Button variant="secondary">เข้าสู่ระบบ</Button>
-            </Link>
+      <div className="relative bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden animate-fade-up stagger-5">
+        <div className="h-1.5 bg-gradient-to-r from-cobalt via-indigo-500 to-fuchsia-500" aria-hidden />
+        <div className="p-6 sm:p-8 space-y-5">
+          <div className="flex items-start gap-3.5">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 flex items-center justify-center shrink-0">
+              <MessageSquarePlus className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-bold text-lg text-ink leading-snug">ส่งคำติชมถึงผู้ดูแลระบบ</h2>
+              <p className="text-sm text-ink/60 mt-0.5 leading-relaxed">
+                มีอะไรอยากแนะนำหรือรายงานปัญหา บอกเราได้เลย
+              </p>
+            </div>
           </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-3 max-w-xl">
-            <Field label="ข้อความ" required error={error}>
-              <Textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="บอกเราได้ว่าอยากให้มีอะไรปรับปรุง"
-                maxLength={2000}
-              />
-            </Field>
-            <Button type="submit" loading={sending}>
-              <Send className="w-4 h-4" /> ส่งคำติชม
-            </Button>
-          </form>
-        )}
+
+          {!session ? (
+            <div className="rounded-2xl bg-gradient-to-r from-blue-50/80 via-indigo-50/70 to-fuchsia-50/60 border border-indigo-200/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm text-ink/75 font-medium">
+                กรุณาเข้าสู่ระบบก่อนส่งคำติชมถึงผู้ดูแลระบบ
+              </p>
+              <Link to="/login" className="shrink-0">
+                <Button variant="primary" size="sm">
+                  <LogIn className="w-4 h-4" /> เข้าสู่ระบบ
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="space-y-4">
+              <Field label="ข้อความ" required error={error}>
+                <Textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="บอกเราได้ว่าอยากให้มีอะไรปรับปรุง หรือพบปัญหาตรงไหน..."
+                  maxLength={2000}
+                  className="min-h-32 bg-surface/60 focus:bg-white transition-colors"
+                />
+              </Field>
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <span className="text-xs text-ink/45 tabular-nums">
+                  {message.length.toLocaleString()} / 2,000 ตัวอักษร
+                </span>
+                <Button type="submit" loading={sending} className="w-full sm:w-auto">
+                  <Send className="w-4 h-4" /> ส่งคำติชม
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
 
     </div>

@@ -119,7 +119,7 @@ export default function HomePage() {
         <div className="relative grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 xl:col-span-8 animate-fade-up">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" aria-hidden />
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" aria-hidden />
               ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัย
             </span>
             <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white drop-shadow-xs">

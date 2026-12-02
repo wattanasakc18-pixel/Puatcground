@@ -18,7 +18,7 @@ export function ToastProvider({ children }) {
       {children}
       {toasts.length > 0 && createPortal(
         <div
-          className="fixed inset-0 p-4 flex flex-col items-center justify-center md:inset-auto md:bottom-6 md:right-6 md:p-0 md:items-end z-[80] gap-2.5 pointer-events-none"
+          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-[80] flex flex-col items-end gap-2.5 max-w-[calc(100vw-2rem)] md:max-w-md pointer-events-none"
           role="status"
         >
           {toasts.map((t) => (
