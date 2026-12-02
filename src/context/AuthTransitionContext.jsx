@@ -30,9 +30,9 @@ export function AuthTransitionProvider({ children }) {
       waitingForAuthRef.current = false;
       const tFade = setTimeout(() => {
         setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 440);
+        const tDone = setTimeout(() => setState(null), 700);
         timersRef.current.push(tDone);
-      }, 120);
+      }, 260);
       timersRef.current.push(tFade);
     }
   }, [authLoading, state?.phase]);
@@ -72,23 +72,23 @@ export function AuthTransitionProvider({ children }) {
     // Phase 2: วงกลมขยายออกเต็มหน้าจอจากจุดที่ปุ่มอยู่
     const tExpand = setTimeout(() => {
       setState((prev) => (prev ? { ...prev, phase: 'expand' } : null));
-    }, 280);
+    }, 480);
 
     // สลับเส้นทางไปหน้า Home ระหว่างที่วงกลมบังเต็มจอแล้ว
     const tNav = setTimeout(() => {
       onNavigate?.();
       waitingForAuthRef.current = true;
-    }, 760);
+    }, 1300);
 
     // Fallback กรณี authLoading เป็น false อยู่แล้วตอนที่ tNav รัน
     const tFadeCheck = setTimeout(() => {
       if (waitingForAuthRef.current) {
         waitingForAuthRef.current = false;
         setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 440);
+        const tDone = setTimeout(() => setState(null), 700);
         timersRef.current.push(tDone);
       }
-    }, 920);
+    }, 1600);
 
     timersRef.current.push(tExpand, tNav, tFadeCheck);
   }, []);
@@ -116,7 +116,7 @@ export function AuthTransitionProvider({ children }) {
         height: `${CIRCLE_SIZE}px`,
         borderRadius: '9999px',
         transform: 'scale(1.18)',
-        transition: 'left 260ms cubic-bezier(0.34, 1.56, 0.64, 1), top 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1), height 260ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 220ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+        transition: 'left 450ms cubic-bezier(0.34, 1.56, 0.64, 1), top 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1), height 450ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 360ms ease, transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1)',
       };
     }
     return {
@@ -126,7 +126,7 @@ export function AuthTransitionProvider({ children }) {
       height: `${CIRCLE_SIZE}px`,
       borderRadius: '9999px',
       transform: `scale(${state.scale})`,
-      transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)',
+      transition: 'transform 950ms cubic-bezier(0.22, 1, 0.36, 1)',
     };
   })();
 
@@ -136,7 +136,7 @@ export function AuthTransitionProvider({ children }) {
       {state && createPortal(
         <div
           aria-hidden
-          className={`fixed inset-0 z-[120] pointer-events-none overflow-hidden transition-opacity duration-400 ease-out ${
+          className={`fixed inset-0 z-[120] pointer-events-none overflow-hidden transition-opacity duration-700 ease-out ${
             state.phase === 'fade' ? 'opacity-0' : 'opacity-100'
           }`}
         >
