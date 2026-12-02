@@ -1,19 +1,38 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
 import { useAuth } from './AuthContext.jsx';
 
 const AuthTransitionContext = createContext(null);
 
-const CIRCLE_SIZE = 60;
+// แถบสี 3 ชั้นโทน Aurora ของเว็บ กวาดจากขวาไปซ้ายแบบ Canva "กวาดสี"
+const BANDS = [
+  {
+    id: 'sky',
+    bg: 'linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)',
+    enterDelay: 0,
+    exitDelay: 140,
+  },
+  {
+    id: 'indigo',
+    bg: 'linear-gradient(135deg, #2563eb 0%, #6366f1 100%)',
+    enterDelay: 70,
+    exitDelay: 70,
+  },
+  {
+    id: 'aurora',
+    bg: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 52%, #c026d3 100%)',
+    enterDelay: 140,
+    exitDelay: 0,
+  },
+];
 
 export function AuthTransitionProvider({ children }) {
   const { loading: authLoading } = useAuth();
-  // phase: 'init' -> 'pop' -> 'expand' -> 'fade'
-  const [state, setState] = useState(null);
+  // phase: 'init' -> 'enter' -> 'exit'
+  const [phase, setPhase] = useState(null);
   const timersRef = useRef([]);
   const rafRef = useRef([]);
-  const waitingForAuthRef = useRef(false);
+  const readyToExitRef = useRef(false);
 
   const clearAll = () => {
     timersRef.current.forEach(clearTimeout);
@@ -24,142 +43,76 @@ export function AuthTransitionProvider({ children }) {
 
   useEffect(() => () => clearAll(), []);
 
-  // เมื่อวงกลมขยายเต็มจอและ auth โหลดโปรไฟล์เสร็จแล้ว ค่อย fade ออกเข้าหน้า Home ทันที
+  // หลังหน่วงครบ 500ms และโปรไฟล์โหลดเสร็จแล้ว ค่อยกวาดสีออกไปทางซ้ายเผยหน้า Home
   useEffect(() => {
-    if (waitingForAuthRef.current && !authLoading && state?.phase === 'expand') {
-      waitingForAuthRef.current = false;
-      const tFade = setTimeout(() => {
-        setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 800);
-        timersRef.current.push(tDone);
-      }, 200);
-      timersRef.current.push(tFade);
+    if (readyToExitRef.current && !authLoading && phase === 'enter') {
+      readyToExitRef.current = false;
+      setPhase('exit');
+      const tDone = setTimeout(() => setPhase(null), 760);
+      timersRef.current.push(tDone);
     }
-  }, [authLoading, state?.phase]);
+  }, [authLoading, phase]);
 
-  const triggerAuthTransition = useCallback((el, onNavigate) => {
+  const triggerAuthTransition = useCallback((_el, onNavigate) => {
     clearAll();
-    waitingForAuthRef.current = false;
+    readyToExitRef.current = false;
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    let rect = { left: vw / 2 - 140, top: vh / 2 - 24, width: 280, height: 48 };
+    // 1. วางแผ่นสีไว้นอกจอฝั่งขวา
+    setPhase('init');
 
-    if (el && typeof el.getBoundingClientRect === 'function') {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        rect = { left: r.left, top: r.top, width: r.width, height: r.height };
-      }
-    }
-
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) * 1.1;
-    const scale = Math.max(1, (maxRadius * 2) / CIRCLE_SIZE);
-
-    // Phase 0: เริ่มจากตำแหน่งและขนาดจริงของปุ่มที่กด
-    setState({ phase: 'init', rect, x, y, scale });
-
-    // Phase 1: ปุ่มหดเป็นวงกลมและเด้งขึ้นตรงตำแหน่งปุ่ม (450ms)
+    // 2. กวาดสีเข้าเต็มจอจากขวา → ซ้าย (520ms + stagger 140ms = 660ms)
     const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => {
-        setState((prev) => (prev ? { ...prev, phase: 'pop' } : null));
-      });
+      const r2 = requestAnimationFrame(() => setPhase('enter'));
       rafRef.current.push(r2);
     });
     rafRef.current.push(r1);
 
-    // หน่วงเวลา 450ms หลังปุ่มเป็นวงกลม แล้วค่อยระเบิดขยายออกช้าๆ เต็มจอ (1100ms)
-    const tExpand = setTimeout(() => {
-      setState((prev) => (prev ? { ...prev, phase: 'expand' } : null));
-    }, 900);
-
-    // สลับไปหน้า Home ระหว่างที่วงกลมขยายครอบหน้าจอแล้ว
+    // 3. เมื่อกวาดบังเต็มจอแล้ว สลับไปหน้า Home ด้านหลัง
     const tNav = setTimeout(() => {
       onNavigate?.();
-      waitingForAuthRef.current = true;
-    }, 1850);
+    }, 660);
 
-    // Fallback fade เข้าหน้า Home ช้าๆ นุ่มๆ (750ms)
-    const tFadeCheck = setTimeout(() => {
-      if (waitingForAuthRef.current) {
-        waitingForAuthRef.current = false;
-        setState((prev) => (prev ? { ...prev, phase: 'fade' } : null));
-        const tDone = setTimeout(() => setState(null), 800);
-        timersRef.current.push(tDone);
-      }
-    }, 2100);
+    // 4. หน่วงเวลา 500ms แล้วกวาดสีออกไปทางซ้ายเผยหน้า Home
+    const tExit = setTimeout(() => {
+      readyToExitRef.current = true;
+      setPhase((current) => {
+        if (current === 'enter') {
+          readyToExitRef.current = false;
+          const tDone = setTimeout(() => setPhase(null), 760);
+          timersRef.current.push(tDone);
+          return 'exit';
+        }
+        return current;
+      });
+    }, 1160); // 660ms (กวาดเข้าเต็มจอ) + 500ms (หน่วงเวลา)
 
-    timersRef.current.push(tExpand, tNav, tFadeCheck);
+    timersRef.current.push(tNav, tExit);
   }, []);
 
-  const isTransitioning = Boolean(state);
-
-  const circleStyle = (() => {
-    if (!state) return {};
-    if (state.phase === 'init') {
-      return {
-        left: `${state.rect.left}px`,
-        top: `${state.rect.top}px`,
-        width: `${state.rect.width}px`,
-        height: `${state.rect.height}px`,
-        borderRadius: '12px',
-        transform: 'scale(1)',
-        transition: 'none',
-      };
-    }
-    if (state.phase === 'pop') {
-      return {
-        left: `${state.x - CIRCLE_SIZE / 2}px`,
-        top: `${state.y - CIRCLE_SIZE / 2}px`,
-        width: `${CIRCLE_SIZE}px`,
-        height: `${CIRCLE_SIZE}px`,
-        borderRadius: '9999px',
-        transform: 'scale(1.16)',
-        transition: 'left 450ms cubic-bezier(0.34, 1.56, 0.64, 1), top 450ms cubic-bezier(0.34, 1.56, 0.64, 1), width 450ms cubic-bezier(0.34, 1.56, 0.64, 1), height 450ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 360ms ease, transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-      };
-    }
-    return {
-      left: `${state.x - CIRCLE_SIZE / 2}px`,
-      top: `${state.y - CIRCLE_SIZE / 2}px`,
-      width: `${CIRCLE_SIZE}px`,
-      height: `${CIRCLE_SIZE}px`,
-      borderRadius: '9999px',
-      transform: `scale(${state.scale})`,
-      transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
-    };
-  })();
+  const isTransitioning = Boolean(phase);
 
   return (
     <AuthTransitionContext.Provider value={{ triggerAuthTransition, isTransitioning }}>
       {children}
-      {state && createPortal(
-        <div
-          aria-hidden
-          className={`fixed inset-0 z-[120] pointer-events-none overflow-hidden transition-opacity duration-750 ease-out ${
-            state.phase === 'fade' ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          {/* วงกลมที่หดจากปุ่ม หน่วงจังหวะ แล้วขยายออกเต็มจอจากตำแหน่งเดิม */}
-          <div
-            className="absolute bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 shadow-2xl shadow-indigo-600/40 will-change-transform"
-            style={circleStyle}
-          />
-
-          {/* ไอคอนติ๊กถูกสีขาวเฉพาะตอนเป็นวงกลมก่อนระเบิด พอระเบิดขยายออกก็หายไปทันที */}
-          {state.phase === 'pop' && (
-            <div
-              className="absolute flex items-center justify-center text-white animate-scale-in"
-              style={{
-                width: `${CIRCLE_SIZE}px`,
-                height: `${CIRCLE_SIZE}px`,
-                left: `${state.x - CIRCLE_SIZE / 2}px`,
-                top: `${state.y - CIRCLE_SIZE / 2}px`,
-              }}
-            >
-              <Check className="w-7 h-7 stroke-[2.75]" />
-            </div>
-          )}
+      {phase && createPortal(
+        <div aria-hidden className="fixed inset-0 z-[120] pointer-events-none overflow-hidden">
+          {BANDS.map((band) => {
+            const tx = phase === 'init' ? '100%' : phase === 'enter' ? '0%' : '-100%';
+            const delay = phase === 'enter' ? band.enterDelay : phase === 'exit' ? band.exitDelay : 0;
+            return (
+              <div
+                key={band.id}
+                className="absolute inset-0 will-change-transform"
+                style={{
+                  background: band.bg,
+                  transform: `translate3d(${tx}, 0, 0)`,
+                  transition: phase === 'init'
+                    ? 'none'
+                    : `transform 540ms cubic-bezier(0.76, 0, 0.24, 1) ${delay}ms`,
+                }}
+              />
+            );
+          })}
         </div>,
         document.body,
       )}

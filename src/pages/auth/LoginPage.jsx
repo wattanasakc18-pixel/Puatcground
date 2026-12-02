@@ -86,7 +86,7 @@ export default function LoginPage() {
                 ลืมรหัสผ่าน?
               </Link>
             </div>
-            <div ref={submitBtnRef} className={isTransitioning ? 'opacity-0' : ''}>
+            <div ref={submitBtnRef}>
               <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">เข้าสู่ระบบ</Button>
             </div>
           </form>

@@ -251,7 +251,7 @@ export default function RegisterPage() {
               <Input id="confirm" type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={set('confirm')} autoComplete="new-password" />
             </Field>
 
-            <div ref={submitBtnRef} className={isTransitioning ? 'opacity-0' : ''}>
+            <div ref={submitBtnRef}>
               <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">สมัครสมาชิก</Button>
             </div>
             <p className="text-sm text-center text-ink/60">
