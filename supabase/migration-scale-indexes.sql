@@ -41,8 +41,8 @@ create index if not exists idx_registrations_team_id
 create index if not exists idx_event_levels_event_level
   on public.event_levels (event_id, level);
 
-create index if not exists idx_events_approved_year_created
-  on public.events (is_approved, academic_year, created_at desc);
+create index if not exists idx_events_approval_year_created
+  on public.events (approval_status, academic_year, created_at desc);
 
 -- 4. คำติชมสำหรับผู้ดูแลระบบ
 create index if not exists idx_feedbacks_read_created
