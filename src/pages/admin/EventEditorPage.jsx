@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Check, Copy, ImagePlus, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Crop, ImagePlus, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useCategories, useEventCounts } from '../../hooks/useQueries.js';
 import {
@@ -14,6 +14,7 @@ import { toDatetimeLocal, localToTimestamptz, todayStr } from '../../lib/format.
 import { toThaiError } from '../../lib/errors.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
+import ImageCropperModal from '../../components/ui/ImageCropperModal.jsx';
 import { Field, Input, Select, Textarea, DateInput, TimeInput } from '../../components/ui/Field.jsx';
 import { LoadingState, ErrorState } from '../../components/ui/States.jsx';
 import { ApprovalBadge } from '../../components/Badges.jsx';
@@ -316,27 +317,39 @@ function PosterTab({ event }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [preview, setPreview] = useState(event?.poster_url || null);
+  const [cropSrc, setCropSrc] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState(false);
   const fileInputRef = useRef(null);
 
-  const handleFile = async (file) => {
+  useEffect(() => () => {
+    if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
+  }, [cropSrc]);
+
+  const handleSelectFile = (file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       toast('กรุณาเลือกไฟล์รูปภาพเท่านั้น', 'error');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast('ขนาดไฟล์ต้องไม่เกิน 5 MB', 'error');
+    if (file.size > 12 * 1024 * 1024) {
+      toast('ขนาดไฟล์ต้นฉบับต้องไม่เกิน 12 MB', 'error');
       return;
     }
+    if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
+    setCropSrc(URL.createObjectURL(file));
+  };
+
+  const handleUploadCropped = async (croppedFile) => {
     setUploading(true);
     try {
-      const url = await uploadEventPoster(event.id, file);
+      const url = await uploadEventPoster(event.id, croppedFile);
       await updateEvent(event.id, { poster_url: url });
       queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       setPreview(url);
+      if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
+      setCropSrc(null);
       toast('อัปโหลดโปสเตอร์แล้ว');
     } catch (err) {
       toast(toThaiError(err, 'อัปโหลดไม่สำเร็จ'), 'error');
@@ -363,12 +376,11 @@ function PosterTab({ event }) {
   return (
     <div className="max-w-2xl mx-auto space-y-4">
       <p className="text-sm text-ink/60">
-        โปสเตอร์จะแสดงเป็นพื้นหลังของหน้ากิจกรรม รองรับ JPG, PNG, WEBP ขนาดไม่เกิน 5 MB
-        แนะนำสัดส่วน 16:9 หรือ 3:1 (แนวนอน)
+        โปสเตอร์จะแสดงเป็นพื้นหลังของหน้ากิจกรรมและบนการ์ด รองรับ JPG, PNG, WEBP สามารถลากจัดตำแหน่งและซูมครอปรูปได้
       </p>
 
       {/* Preview */}
-      <div className="relative w-full aspect-[3/1] rounded-2xl overflow-hidden border border-line bg-bg">
+      <div className="relative w-full aspect-[3/1] rounded-2xl overflow-hidden border border-line bg-bg shadow-xs">
         {preview ? (
           <>
             <img
@@ -386,10 +398,14 @@ function PosterTab({ event }) {
             </button>
           </>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-ink/40">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full h-full flex flex-col items-center justify-center gap-2 text-ink/40 hover:text-cobalt hover:bg-cobalt/[0.03] transition-colors"
+          >
             <ImagePlus className="w-10 h-10" />
-            <p className="text-sm">ยังไม่มีโปสเตอร์</p>
-          </div>
+            <p className="text-sm font-medium">ยังไม่มีโปสเตอร์ · คลิกเพื่ออัปโหลดและครอปรูป</p>
+          </button>
         )}
       </div>
 
@@ -399,15 +415,42 @@ function PosterTab({ event }) {
         type="file"
         accept="image/*"
         className="sr-only"
-        onChange={(e) => handleFile(e.target.files?.[0])}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          handleSelectFile(file);
+        }}
         disabled={uploading}
       />
 
-      {/* Upload button */}
-      <Button onClick={() => fileInputRef.current?.click()} loading={uploading}>
-        <ImagePlus className="w-4 h-4" />
-        {preview ? 'เปลี่ยนโปสเตอร์' : 'อัปโหลดโปสเตอร์'}
-      </Button>
+      {/* Action buttons */}
+      <div className="flex flex-wrap gap-2.5">
+        <Button onClick={() => fileInputRef.current?.click()} loading={uploading}>
+          <ImagePlus className="w-4 h-4" />
+          {preview ? 'เปลี่ยนโปสเตอร์' : 'อัปโหลดโปสเตอร์'}
+        </Button>
+        {preview && (
+          <Button
+            variant="secondary"
+            disabled={uploading}
+            onClick={() => setCropSrc(preview)}
+          >
+            <Crop className="w-4 h-4" />
+            ครอป / จัดตำแหน่งรูปเดิม
+          </Button>
+        )}
+      </div>
+
+      <ImageCropperModal
+        open={Boolean(cropSrc)}
+        imageSrc={cropSrc}
+        loading={uploading}
+        onClose={() => {
+          if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
+          setCropSrc(null);
+        }}
+        onConfirm={handleUploadCropped}
+      />
     </div>
   );
 }
