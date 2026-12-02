@@ -110,40 +110,62 @@ export default function AdminEventsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-cobalt/25">
-            <CalendarCog className="w-5 h-5" aria-hidden />
-          </span>
-          <span>จัดการกิจกรรม</span>
-        </h1>
-        <Link to="/admin/events/new"><Button><Plus className="w-4 h-4" /> สร้างกิจกรรม</Button></Link>
-      </div>
+      {/* Unified Header + Action + Filter Card */}
+      <section className="bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden animate-fade-up">
+        <div className="h-1.5 bg-gradient-to-r from-cobalt via-indigo-500 to-fuchsia-500" aria-hidden />
+
+        <div className="p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+              <CalendarCog className="w-5 h-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight">จัดการกิจกรรม</h1>
+                {!events.isLoading && !events.isError && (
+                  <span className="text-xs font-semibold text-ink/65 bg-surface border border-line/80 rounded-full px-2.5 py-0.5 whitespace-nowrap tabular-nums">
+                    {events.data.length} รายการ
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-ink/60 mt-0.5">
+                สร้าง แก้ไข คัดลอก และจัดการกิจกรรมทั้งหมดของวิทยาลัยเทคนิคปัว
+              </p>
+            </div>
+          </div>
+
+          <Link to="/admin/events/new" className="w-full sm:w-auto shrink-0">
+            <Button className="w-full sm:w-auto">
+              <Plus className="w-4 h-4" /> สร้างกิจกรรม
+            </Button>
+          </Link>
+        </div>
+
+        <div className="px-4 sm:px-6 py-4 bg-surface/55 border-t border-line/70 grid gap-3 sm:grid-cols-3">
+          <Field label="ค้นหาชื่อกิจกรรม" htmlFor="ev-search">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/45" aria-hidden />
+              <Input id="ev-search" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="พิมพ์ชื่อกิจกรรม" />
+            </div>
+          </Field>
+          <Field label="ปีการศึกษา" htmlFor="ev-year">
+            <Input id="ev-year" value={year} onChange={(e) => setYear(e.target.value)} placeholder="เช่น 2569 (เว้นว่าง = ทุกปี)" inputMode="numeric" />
+          </Field>
+          <Field label="หมวดกิจกรรม" htmlFor="ev-cat">
+            <Select id="ev-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              <option value="">ทุกหมวด</option>
+              {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+        </div>
+      </section>
 
       {!isAdmin && (
-        <p className="text-sm text-ink/60 bg-sun/5 border border-sun/20 rounded-xl px-4 py-3">
+        <p className="text-sm text-ink/70 bg-sun/8 border border-sun/25 rounded-2xl px-4 py-3">
           กิจกรรมที่คุณสร้างจะอยู่ในสถานะ <strong>รออนุมัติ</strong> จนกว่าผู้ดูแลระบบจะอนุมัติ นักเรียนจึงจะเห็นและลงชื่อได้
           {' · '}แก้ไขหรือลบได้เฉพาะกิจกรรมที่ยังรออนุมัติเท่านั้น
         </p>
       )}
-
-      <div className="bg-white rounded-2xl border border-line p-4 grid gap-3 sm:grid-cols-3">
-        <Field label="ค้นหาชื่อกิจกรรม" htmlFor="ev-search">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
-            <Input id="ev-search" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="พิมพ์ชื่อกิจกรรม" />
-          </div>
-        </Field>
-        <Field label="ปีการศึกษา" htmlFor="ev-year">
-          <Input id="ev-year" value={year} onChange={(e) => setYear(e.target.value)} placeholder="เช่น 2569 (เว้นว่าง = ทุกปี)" inputMode="numeric" />
-        </Field>
-        <Field label="หมวดกิจกรรม" htmlFor="ev-cat">
-          <Select id="ev-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">ทุกหมวด</option>
-            {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
-        </Field>
-      </div>
 
       {events.isLoading ? <LoadingState /> : events.isError ? (
         <ErrorState message={toThaiError(events.error)} onRetry={events.refetch} />
