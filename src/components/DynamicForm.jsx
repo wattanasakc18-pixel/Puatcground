@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ImagePlus, X, Loader2 } from 'lucide-react';
-import { Field, Input, Select, Textarea } from './ui/Field.jsx';
+import { Field, Input, Select, Textarea, DateInput } from './ui/Field.jsx';
 import { uploadFormImage } from '../api/storage.js';
 import { MAX_FORM_IMAGE_SIZE } from '../lib/constants.js';
 import { toThaiError } from '../lib/errors.js';
@@ -121,7 +121,7 @@ export default function DynamicForm({ fields, value = {}, onChange, errors = {},
           case 'date':
             return (
               <Field key={f.id} label={f.label} required={f.required} error={error}>
-                <Input type="date" value={v ?? ''} onChange={(e) => set(f.id, e.target.value)} disabled={disabled} />
+                <DateInput value={v ?? ''} onChange={(val) => set(f.id, val)} disabled={disabled} />
               </Field>
             );
           case 'image':

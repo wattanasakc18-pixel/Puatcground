@@ -14,7 +14,7 @@ import { toDatetimeLocal, localToTimestamptz, todayStr } from '../../lib/format.
 import { toThaiError } from '../../lib/errors.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Field, Input, Select, Textarea, TimeInput } from '../../components/ui/Field.jsx';
+import { Field, Input, Select, Textarea, DateInput, TimeInput } from '../../components/ui/Field.jsx';
 import { LoadingState, ErrorState } from '../../components/ui/States.jsx';
 import { ApprovalBadge } from '../../components/Badges.jsx';
 import FormBuilder from './FormBuilder.jsx';
@@ -271,8 +271,7 @@ function LevelsTab({ event, rows, setRows }) {
             {r.enabled && (
               <div className="grid sm:grid-cols-2 gap-4 mt-3">
                 <Field label="วันจัดกิจกรรม" required error={e.event_date} htmlFor={`date-${r.level}`}>
-                  <Input id={`date-${r.level}`} type="date" value={r.event_date} onChange={(ev) => setRow(r.level, { event_date: ev.target.value })} />
-                  {r.event_date && <p className="text-xs text-ink/50 mt-1 truncate">{new Date(`${r.event_date}T00:00:00+07:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' })}</p>}
+                  <DateInput id={`date-${r.level}`} value={r.event_date} onChange={(val) => setRow(r.level, { event_date: val })} />
                 </Field>
                 <div className="hidden sm:block" />
                 <Field label="เวลาเริ่มกิจกรรม" htmlFor={`start-${r.level}`}>
@@ -290,12 +289,10 @@ function LevelsTab({ event, rows, setRows }) {
                   />
                 </Field>
                 <Field label="เปิดรับสมัคร" required error={e.reg_open_at} htmlFor={`open-${r.level}`}>
-                  <Input id={`open-${r.level}`} type="date" value={r.reg_open_at} onChange={(ev) => setRow(r.level, { reg_open_at: ev.target.value })} />
-                  {r.reg_open_at && <p className="text-xs text-ink/50 mt-1 truncate">{new Date(`${r.reg_open_at}T00:00:00+07:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' })}</p>}
+                  <DateInput id={`open-${r.level}`} value={r.reg_open_at} onChange={(val) => setRow(r.level, { reg_open_at: val })} />
                 </Field>
                 <Field label="ปิดรับสมัคร" required error={e.reg_close_at} htmlFor={`close-${r.level}`}>
-                  <Input id={`close-${r.level}`} type="date" value={r.reg_close_at} onChange={(ev) => setRow(r.level, { reg_close_at: ev.target.value })} />
-                  {r.reg_close_at && <p className="text-xs text-ink/50 mt-1 truncate">{new Date(`${r.reg_close_at}T00:00:00+07:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok' })}</p>}
+                  <DateInput id={`close-${r.level}`} value={r.reg_close_at} onChange={(val) => setRow(r.level, { reg_close_at: val })} />
                 </Field>
                 <Field label="ขั้นต่ำต่อแผนก (เว้นว่าง = ไม่กำหนด)" error={e.min_per_dept} htmlFor={`min-${r.level}`}>
                   <Input id={`min-${r.level}`} type="number" min="0" value={r.min_per_dept} onChange={(ev) => setRow(r.level, { min_per_dept: ev.target.value })} />
