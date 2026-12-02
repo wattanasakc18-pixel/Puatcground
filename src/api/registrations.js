@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase.js';
 
-const REG_SELECT = '*, event_levels(*, events(*, event_categories(name)))';
+const REG_SELECT = '*, event_levels(*, events(*, event_categories(name), profiles(department_id, departments(name))))';
 
 export async function myRegistrations(userId, { activeOnly = false } = {}) {
   let q = supabase

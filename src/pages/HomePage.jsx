@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Sparkles, Flame, CalendarCheck2, ListChecks, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { useEvents, useMyRegistrations, useDeptCounts } from '../hooks/useQueries.js';
+import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../hooks/useQueries.js';
 import { todayStr, startOfWeek, addDays, fullName } from '../lib/format.js';
 import { registrationStatus } from '../lib/eventStatus.js';
 import { toThaiError } from '../lib/errors.js';
@@ -45,6 +45,7 @@ export default function HomePage() {
   const eventsQuery = useEvents();
   const regsQuery = useMyRegistrations(true);
   const countsQuery = useDeptCounts();
+  const allCountsQuery = useAllCounts();
 
   const registeredLevelIds = useMemo(
     () => new Set((regsQuery.data ?? []).map((r) => r.event_level_id)),
@@ -54,9 +55,17 @@ export default function HomePage() {
     () => new Map((countsQuery.data ?? []).map((c) => [c.event_level_id, c])),
     [countsQuery.data],
   );
+  const totalByEvent = useMemo(() => {
+    const map = new Map();
+    for (const c of allCountsQuery.data ?? []) {
+      map.set(c.event_id, (map.get(c.event_id) ?? 0) + (c.registered ?? 0));
+    }
+    return map;
+  }, [allCountsQuery.data]);
 
+  const levelOfUser = (event) => (event.event_levels ?? []).find((l) => l.level === profile?.level);
   const statusOf = (event) => {
-    const el = (event.event_levels ?? []).find((l) => l.level === profile?.level);
+    const el = levelOfUser(event);
     return registrationStatus(el, countMap.get(el?.id));
   };
   const registeredIn = (event) => (event.event_levels ?? []).some((l) => registeredLevelIds.has(l.id));
@@ -68,16 +77,21 @@ export default function HomePage() {
   const thisWeek = events.filter((e) => (e.event_levels ?? []).some((l) => l.event_date >= weekStart && l.event_date <= weekEnd));
   const myUpcoming = (regsQuery.data ?? []).filter((r) => r.event_levels?.event_date >= todayStr());
 
-  const card = (event, idx) => (
-    <EventCard
-      key={event.id}
-      event={event}
-      levels={event.event_levels}
-      status={statusOf(event)}
-      registered={registeredIn(event)}
-      index={idx}
-    />
-  );
+  const card = (event, idx) => {
+    const el = levelOfUser(event);
+    return (
+      <EventCard
+        key={event.id}
+        event={event}
+        levels={event.event_levels}
+        status={statusOf(event)}
+        registered={registeredIn(event)}
+        deptCount={el ? countMap.get(el.id) ?? { registered: 0, max_per_dept: el.max_per_dept } : null}
+        totalRegistered={allCountsQuery.data ? (totalByEvent.get(event.id) ?? 0) : null}
+        index={idx}
+      />
+    );
+  };
 
   return (
     <div className="space-y-8">
@@ -253,6 +267,8 @@ export default function HomePage() {
                       levels={fakeLevels}
                       status={regStatus}
                       registered={true}
+                      deptCount={countMap.get(el?.id) ?? { registered: 0, max_per_dept: el.max_per_dept }}
+                      totalRegistered={allCountsQuery.data ? (totalByEvent.get(ev.id) ?? 0) : null}
                       index={idx}
                     />
                   );

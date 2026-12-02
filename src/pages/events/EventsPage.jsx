@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useEvents, useMyRegistrations, useDeptCounts } from '../../hooks/useQueries.js';
+import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../../hooks/useQueries.js';
 import { todayStr, startOfMonth, addMonths, monthGrid, fmtDate, fmtMonth, WEEKDAY_LABELS } from '../../lib/format.js';
 import { registrationStatus } from '../../lib/eventStatus.js';
 import { LEVELS } from '../../lib/constants.js';
@@ -26,6 +26,7 @@ export default function EventsPage() {
   const eventsQuery = useEvents();
   const regsQuery = useMyRegistrations(true);
   const countsQuery = useDeptCounts();
+  const allCountsQuery = useAllCounts();
 
   const registeredLevelIds = useMemo(
     () => new Set((regsQuery.data ?? []).map((r) => r.event_level_id)),
@@ -35,10 +36,18 @@ export default function EventsPage() {
     () => new Map((countsQuery.data ?? []).map((c) => [c.event_level_id, c])),
     [countsQuery.data],
   );
+  const totalByEvent = useMemo(() => {
+    const map = new Map();
+    for (const c of allCountsQuery.data ?? []) {
+      map.set(c.event_id, (map.get(c.event_id) ?? 0) + (c.registered ?? 0));
+    }
+    return map;
+  }, [allCountsQuery.data]);
 
   // สถานะของกิจกรรม คำนวณจากระดับของผู้ใช้เอง
+  const levelOfUser = (event) => (event.event_levels ?? []).find((l) => l.level === profile?.level);
   const statusOf = (event) => {
-    const el = (event.event_levels ?? []).find((l) => l.level === profile?.level);
+    const el = levelOfUser(event);
     return registrationStatus(el, countMap.get(el?.id));
   };
   const registeredIn = (event) =>
@@ -71,16 +80,21 @@ export default function EventsPage() {
   const totalCards = monthDayList.reduce((sum, d) => sum + (cardsByDay.get(d)?.length ?? 0), 0);
   const daysWithCards = monthDayList.filter((d) => (cardsByDay.get(d)?.length ?? 0) > 0);
 
-  const renderCard = ({ event, levels }, idx = 0) => (
-    <EventCard
-      key={`${event.id}-${levels[0]?.event_date}`}
-      event={event}
-      levels={levels}
-      status={statusOf(event)}
-      registered={registeredIn(event)}
-      index={idx}
-    />
-  );
+  const renderCard = ({ event, levels }, idx = 0) => {
+    const el = levelOfUser(event);
+    return (
+      <EventCard
+        key={`${event.id}-${levels[0]?.event_date}`}
+        event={event}
+        levels={levels}
+        status={statusOf(event)}
+        registered={registeredIn(event)}
+        deptCount={el ? countMap.get(el.id) ?? { registered: 0, max_per_dept: el.max_per_dept } : null}
+        totalRegistered={allCountsQuery.data ? (totalByEvent.get(event.id) ?? 0) : null}
+        index={idx}
+      />
+    );
+  };
 
   // ป้ายกิจกรรมย่อในช่องปฏิทินเดือน กดแล้วไปหน้ารายละเอียดกิจกรรม
   const renderChip = ({ event, levels }) => {
