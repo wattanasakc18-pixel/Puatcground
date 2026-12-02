@@ -166,11 +166,17 @@ export default function FormBuilder({ event, hasRegistrations }) {
 
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
-      <div className="space-y-3">
+      <div className="bg-white rounded-2xl border border-line/85 p-4 sm:p-5 shadow-xs space-y-3.5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">ช่องในฟอร์มลงชื่อ</h2>
-          <Button onClick={openAdd}><Plus className="w-4 h-4" /> เพิ่มช่อง</Button>
+          <div>
+            <h2 className="font-semibold text-ink">ช่องในฟอร์มลงชื่อ</h2>
+            <p className="text-xs text-ink/50 mt-0.5">จัดลำดับและกำหนดคำถามที่ต้องการให้ผู้ลงชื่อกรอก</p>
+          </div>
+          <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-1 rounded-full shrink-0">
+            {active.length} ช่อง
+          </span>
         </div>
+
         {hasRegistrations && (
           <p className="text-sm bg-sun/5 border border-sun/20 rounded-xl px-3 py-2">
             กิจกรรมนี้มีผู้ลงชื่อแล้ว การเปลี่ยนชนิดช่องหรือลบช่องจะเตือนก่อนเสมอ
@@ -183,28 +189,42 @@ export default function FormBuilder({ event, hasRegistrations }) {
           <EmptyState
             icon={ClipboardList}
             title="ยังไม่มีช่องในฟอร์ม"
-            hint="กด เพิ่มช่อง เพื่อสร้างคำถาม เช่น ชื่อบูธ สินค้าที่ขาย เบอร์ติดต่อ ผู้ลงชื่อจะเห็นฟอร์มนี้ตอนลงชื่อ"
+            hint="สร้างคำถาม เช่น ชื่อบูธ สินค้าที่ขาย เบอร์ติดต่อ ผู้ลงชื่อจะเห็นฟอร์มนี้ตอนลงชื่อ"
+            action={
+              <Button onClick={openAdd}>
+                <Plus className="w-4 h-4" /> เพิ่มช่องคำถามแรก
+              </Button>
+            }
           />
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {active.map((f, i) => (
-              <div key={f.id} className="bg-white rounded-2xl border border-line p-3 flex items-center gap-2">
+              <div key={f.id} className="bg-bg/45 hover:bg-cobalt/[0.03] rounded-xl border border-line p-3 flex items-center gap-2.5 transition-colors">
                 <div className="flex flex-col">
-                  <button onClick={() => move(i, -1)} disabled={i === 0 || busy} aria-label="เลื่อนขึ้น" className="p-1.5 rounded hover:bg-line/60 disabled:opacity-30"><ArrowUp className="w-4 h-4" /></button>
-                  <button onClick={() => move(i, 1)} disabled={i === active.length - 1 || busy} aria-label="เลื่อนลง" className="p-1.5 rounded hover:bg-line/60 disabled:opacity-30"><ArrowDown className="w-4 h-4" /></button>
+                  <button onClick={() => move(i, -1)} disabled={i === 0 || busy} aria-label="เลื่อนขึ้น" className="p-1 rounded-lg hover:bg-white text-ink/60 hover:text-cobalt disabled:opacity-25"><ArrowUp className="w-4 h-4" /></button>
+                  <button onClick={() => move(i, 1)} disabled={i === active.length - 1 || busy} aria-label="เลื่อนลง" className="p-1 rounded-lg hover:bg-white text-ink/60 hover:text-cobalt disabled:opacity-25"><ArrowDown className="w-4 h-4" /></button>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm">{f.label} {f.required && <span className="text-coral">*</span>}</p>
-                  <p className="text-xs text-ink/60">
+                  <p className="font-semibold text-sm text-ink">{f.label} {f.required && <span className="text-coral">*</span>}</p>
+                  <p className="text-xs text-ink/55 mt-0.5">
                     {TYPE_LABELS[f.field_type]} · {f.applies_to_level ? `เฉพาะ ${f.applies_to_level}` : 'ทุกระดับ'}
                   </p>
                 </div>
-                <button onClick={() => openEdit(f)} aria-label={`แก้ไข ${f.label}`} className="p-2 rounded-lg hover:bg-line/60"><Pencil className="w-4 h-4" /></button>
-                <button onClick={() => setDeleteTarget(f)} aria-label={`ลบ ${f.label}`} className="p-2 rounded-lg hover:bg-coral/10 text-coral"><Trash2 className="w-4 h-4" /></button>
+                <button onClick={() => openEdit(f)} aria-label={`แก้ไข ${f.label}`} className="p-2 rounded-xl hover:bg-white text-ink/65 hover:text-cobalt transition-colors"><Pencil className="w-4 h-4" /></button>
+                <button onClick={() => setDeleteTarget(f)} aria-label={`ลบ ${f.label}`} className="p-2 rounded-xl hover:bg-coral/10 text-coral transition-colors"><Trash2 className="w-4 h-4" /></button>
               </div>
             ))}
+
+            <button
+              type="button"
+              onClick={openAdd}
+              className="w-full min-h-12 rounded-xl border-2 border-dashed border-cobalt/30 bg-cobalt/[0.03] hover:bg-cobalt/[0.08] hover:border-cobalt/60 text-cobalt font-semibold text-sm flex items-center justify-center gap-2 transition-all btn-press"
+            >
+              <Plus className="w-4 h-4" /> เพิ่มช่องคำถามใหม่
+            </button>
+
             {inactive.map((f) => (
-              <div key={f.id} className="bg-white rounded-2xl border border-line p-3 flex items-center gap-2 opacity-50">
+              <div key={f.id} className="bg-bg/30 rounded-xl border border-line p-3 flex items-center gap-2 opacity-55">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm">{f.label} <span className="text-xs text-coral">(ลบแล้ว)</span></p>
                   <p className="text-xs text-ink/60">{TYPE_LABELS[f.field_type]}</p>
@@ -218,7 +238,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-line p-4 sm:p-5 lg:sticky lg:top-4">
+      <div className="bg-white rounded-2xl border border-line/85 p-4 sm:p-5 shadow-xs lg:sticky lg:top-20">
         <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
           <h2 className="font-semibold">ตัวอย่างฟอร์ม</h2>
           {eventLevels.length > 1 && (
