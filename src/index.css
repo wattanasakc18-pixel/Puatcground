@@ -242,6 +242,15 @@ a, button {
 .stagger-11 { animation-delay: 0.55s; }
 .stagger-12 { animation-delay: 0.60s; }
 
+/* Hide horizontal scrollbar on mobile swipe rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Skeleton loading shimmer */
 .skeleton {
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);

@@ -1,5 +1,6 @@
+import { Children, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, ArrowRight, Sparkles, MapPin, Building2, Users, Timer } from 'lucide-react';
+import { Clock, ArrowRight, Sparkles, MapPin, Building2, Users, Timer, ChevronLeft, ChevronRight } from 'lucide-react';
 import { StatusBadge, LevelBadge, RegisteredBadge } from './Badges.jsx';
 import { eventRunStatus, RUN_STATUS_META } from '../lib/eventStatus.js';
 import { fmtDate } from '../lib/format.js';
@@ -224,5 +225,99 @@ export default function EventCard({
         </div>
       </div>
     </Link>
+  );
+}
+
+/**
+ * บนจอมือถือ: ถ้ามี 2 กิจกรรมขึ้นไป จะแสดงเป็นแถบปัดซ้าย–ขวา (Carousel) พร้อมจุดบอกตำแหน่ง
+ * บนแท็บเล็ต/คอมพิวเตอร์ (sm ขึ้นไป) หรือมีแค่ 1 กิจกรรม: แสดงเป็นตาราง Grid ปกติ
+ */
+export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-cols-3' }) {
+  const items = Children.toArray(children).filter(Boolean);
+  const railRef = useRef(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+
+  if (items.length <= 1) {
+    return <div className={`grid ${colsClass} gap-5`}>{items}</div>;
+  }
+
+  const handleScroll = () => {
+    const el = railRef.current;
+    if (!el) return;
+    const firstCard = el.firstElementChild;
+    const step = firstCard ? firstCard.clientWidth + 14 : el.clientWidth * 0.85;
+    if (step > 0) {
+      const idx = Math.round(el.scrollLeft / step);
+      setActiveIdx(Math.max(0, Math.min(items.length - 1, idx)));
+    }
+  };
+
+  const scrollToIndex = (idx) => {
+    const el = railRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(items.length - 1, idx));
+    const targetChild = el.children[clamped];
+    if (targetChild) {
+      el.scrollTo({ left: targetChild.offsetLeft - 16, behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <div>
+      <div
+        ref={railRef}
+        onScroll={handleScroll}
+        className={`-mx-4 px-4 pb-2 flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid ${colsClass} sm:gap-5 sm:overflow-visible`}
+      >
+        {items.map((child, idx) => (
+          <div
+            key={child.key ?? idx}
+            className="w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink flex [&>*]:w-full"
+          >
+            {child}
+          </div>
+        ))}
+      </div>
+
+      {/* แถบปัดและจุดบอกตำแหน่งบนมือถือ */}
+      <div className="sm:hidden flex items-center justify-between gap-2 pt-2 px-1">
+        <div className="flex items-center gap-1.5">
+          {items.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => scrollToIndex(idx)}
+              aria-label={`ดูกิจกรรมที่ ${idx + 1}`}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                idx === activeIdx ? 'w-6 bg-cobalt' : 'w-2 bg-ink/20'
+              }`}
+            />
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-medium text-ink/50 mr-1">
+            {activeIdx + 1} / {items.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx - 1)}
+            disabled={activeIdx <= 0}
+            aria-label="ก่อนหน้า"
+            className="w-7 h-7 rounded-lg bg-white border border-line flex items-center justify-center text-ink/70 disabled:opacity-35 btn-press"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToIndex(activeIdx + 1)}
+            disabled={activeIdx >= items.length - 1}
+            aria-label="ถัดไป"
+            className="w-7 h-7 rounded-lg bg-white border border-line flex items-center justify-center text-ink/70 disabled:opacity-35 btn-press"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

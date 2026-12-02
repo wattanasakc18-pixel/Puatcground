@@ -8,7 +8,7 @@ import { registrationStatus } from '../lib/eventStatus.js';
 import { toThaiError } from '../lib/errors.js';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/States.jsx';
 import Button from '../components/ui/Button.jsx';
-import EventCard from '../components/EventCard.jsx';
+import EventCard, { EventCardRail } from '../components/EventCard.jsx';
 import Avatar from '../components/Avatar.jsx';
 
 const ACCENTS = {
@@ -236,7 +236,7 @@ export default function HomePage() {
             {openNow.length === 0 ? (
               <EmptyState title="ไม่มีกิจกรรมที่เปิดรับตอนนี้" hint="เมื่อมีกิจกรรมเปิดรับสมัครและคุณยังไม่ได้ลงชื่อ จะแสดงที่นี่" />
             ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{openNow.map(card)}</div>
+              <EventCardRail>{openNow.map(card)}</EventCardRail>
             )}
           </Board>
 
@@ -245,7 +245,7 @@ export default function HomePage() {
             {thisWeek.length === 0 ? (
               <EmptyState title="สัปดาห์นี้ไม่มีกิจกรรม" hint="ดูสัปดาห์อื่นๆ ได้ที่หน้ากิจกรรมและลงชื่อ" />
             ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{thisWeek.map(card)}</div>
+              <EventCardRail>{thisWeek.map(card)}</EventCardRail>
             )}
           </Board>
 
@@ -258,7 +258,7 @@ export default function HomePage() {
                 action={<Link to="/events"><Button variant="secondary">ดูกิจกรรมที่เปิดรับ</Button></Link>}
               />
             ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              <EventCardRail>
                 {myUpcoming.map((r, idx) => {
                   const ev = r.event_levels?.events;
                   const el = r.event_levels;
@@ -279,7 +279,7 @@ export default function HomePage() {
                     />
                   );
                 })}
-              </div>
+              </EventCardRail>
             )}
           </Board>
 

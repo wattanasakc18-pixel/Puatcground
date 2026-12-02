@@ -8,7 +8,7 @@ import { registrationStatus } from '../../lib/eventStatus.js';
 import { LEVELS } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
-import EventCard from '../../components/EventCard.jsx';
+import EventCard, { EventCardRail } from '../../components/EventCard.jsx';
 import { toThaiError } from '../../lib/errors.js';
 
 const CHIP_STYLES = {
@@ -150,9 +150,9 @@ export default function EventsPage() {
             <span>กำลังเปิดรับสมัคร</span>
             <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-0.5 rounded-full">{openNow.length}</span>
           </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <EventCardRail colsClass="sm:grid-cols-2 lg:grid-cols-3">
             {openNow.map((event, idx) => renderCard({ event, levels: event.event_levels }, idx))}
-          </div>
+          </EventCardRail>
         </section>
       )}
 
@@ -252,7 +252,9 @@ export default function EventsPage() {
                     <p className={`text-sm font-semibold mb-2 ${day === today ? 'text-cobalt' : 'text-ink/60'}`}>
                       {fmtDate(day, { weekday: 'long' })} {day === today && '· วันนี้'}
                     </p>
-                    <div className="space-y-2.5">{cardsByDay.get(day).map((item, idx) => renderCard(item, idx))}</div>
+                    <EventCardRail>
+                      {cardsByDay.get(day).map((item, idx) => renderCard(item, idx))}
+                    </EventCardRail>
                   </div>
                 ))}
               </div>
