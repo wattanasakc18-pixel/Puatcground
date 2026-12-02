@@ -48,7 +48,7 @@ function Content() {
         <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
         <div className="relative">
           <span className="inline-flex items-center text-xs font-semibold text-white/90 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 mb-3">
-            Puatc Ground · วิทยาลัย
+            Puatc Ground · วิทยาลัยเทคนิคปัว
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold">เกี่ยวกับเรา</h1>
           <p className="text-sky-100/85 mt-2 text-sm max-w-lg leading-relaxed">

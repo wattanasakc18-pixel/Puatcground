@@ -119,7 +119,7 @@ export default function HomePage() {
         <div className="relative grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 xl:col-span-8 animate-fade-up">
             <span className="inline-flex items-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
-              ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัย
+              ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัยเทคนิคปัว
             </span>
             <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white drop-shadow-xs">
               ยินดีต้อนรับ
@@ -158,7 +158,7 @@ export default function HomePage() {
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold leading-snug truncate text-white">{fullName(profile)}</p>
-                    <p className="text-xs text-sky-100/90 mt-0.5">{profile?.student_code || 'สมาชิกวิทยาลัย'}</p>
+                    <p className="text-xs text-sky-100/90 mt-0.5">{profile?.student_code || 'สมาชิกวิทยาลัยเทคนิคปัว'}</p>
                   </div>
                 </div>
                 <dl className="mt-4 pt-3 border-t border-white/20 space-y-2 text-sm">

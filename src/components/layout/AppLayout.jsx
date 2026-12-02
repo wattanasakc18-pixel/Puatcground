@@ -77,7 +77,7 @@ export default function AppLayout({ children }) {
                 <span className="block font-display font-bold text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
                   Puatc Ground
                 </span>
-                <span className="block text-[11px] text-ink/55 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัย</span>
+                <span className="block text-[11px] text-ink/55 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัยเทคนิคปัว</span>
               </div>
             </Link>
 

@@ -22,7 +22,7 @@ export default function AuthPanel({ note }) {
         <div className="p-1.5 rounded-xl bg-white/95 shadow-md">
           <Crest className="w-8 h-8 shrink-0" />
         </div>
-        <span className="text-sm font-medium text-white/85">ระบบตัวแทนกิจกรรมของวิทยาลัย</span>
+        <span className="text-sm font-medium text-white/85">ระบบตัวแทนกิจกรรมของวิทยาลัยเทคนิคปัว</span>
       </div>
 
       <div className="relative animate-fade-up stagger-2">
@@ -30,7 +30,7 @@ export default function AuthPanel({ note }) {
           Puatc Ground
         </h1>
         <p className="mt-4 text-sky-100/90 text-sm sm:text-[15px] leading-relaxed">
-          ลงชื่อตัวแทนกิจกรรมและดูปฏิทินของวิทยาลัยในที่เดียว ง่าย ครบ จบในคลิกเดียว
+          ลงชื่อตัวแทนกิจกรรมและดูปฏิทินของวิทยาลัยเทคนิคปัวในที่เดียว ง่าย ครบ จบในคลิกเดียว
         </p>
       </div>
 
