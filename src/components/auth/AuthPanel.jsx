@@ -29,7 +29,7 @@ export default function AuthPanel({ note }) {
         <h1 className="font-bold tracking-tight text-4xl sm:text-5xl lg:text-6xl text-white drop-shadow-sm">
           Puatc Ground
         </h1>
-        <p className="mt-4 max-w-md text-sky-100/85 text-base sm:text-lg leading-relaxed">
+        <p className="mt-4 text-sky-100/90 text-sm sm:text-[15px] leading-relaxed">
           ลงชื่อตัวแทนกิจกรรมและดูปฏิทินของวิทยาลัยในที่เดียว ง่าย ครบ จบในคลิกเดียว
         </p>
       </div>
