@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useEventCounts } from '../../hooks/useQueries.js';
-import { register, cancelRegistration, updateAnswers } from '../../api/registrations.js';
+import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
 import { updateEvent } from '../../api/events.js';
 import { emailRegistered } from '../../api/email.js';
 import { fieldsForLevel, validateAnswers } from '../../lib/answers.js';
@@ -20,6 +20,7 @@ import { LevelBadge, RegisteredBadge } from '../../components/Badges.jsx';
 import DynamicForm from '../../components/DynamicForm.jsx';
 import AnswersSummary from '../../components/AnswersSummary.jsx';
 import Avatar from '../../components/Avatar.jsx';
+import TeamMemberPicker from '../../components/TeamMemberPicker.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 
 // ── แถบ Tab ──────────────────────────────────────────────────────────────────
@@ -53,7 +54,7 @@ function TabBar({ active, onChange }) {
 // ── การ์ดสถานะลงชื่อ (sidebar) ───────────────────────────────────────────────
 function RegistrationCard({
   event, effectiveLevel, status, canSubmit, canModify,
-  isAdmin, profile, myRegs, fields,
+  isAdmin, profile, currentUserId, myRegs, roster = [], fields,
   onOpenCreate, onOpenEdit, onCancelRequest,
   adminLevelId, setAdminLevelId,
 }) {
@@ -63,7 +64,7 @@ function RegistrationCard({
   const statusMeta = status ? STATUS_META[status] : null;
 
   return (
-    <div className="bg-white rounded-2xl border border-line p-5 space-y-4">
+    <div className="bg-white rounded-2xl border border-line p-5 space-y-4 shadow-xs">
       {/* สถานะลงชื่อ */}
       {effectiveLevel && statusMeta && (
         <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm ${statusMeta.className}`}>
@@ -102,7 +103,7 @@ function RegistrationCard({
               <Button variant="secondary" className="flex-1 text-sm" onClick={() => onOpenEdit(individualReg)}>
                 <Pencil className="w-3.5 h-3.5" /> แก้ไข
               </Button>
-              <Button variant="danger" className="flex-1 text-sm" onClick={() => onCancelRequest(individualReg)}>
+              <Button variant="danger" className="flex-1 text-sm" onClick={() => onCancelRequest({ reg: individualReg, cancelWholeTeam: false })}>
                 <Trash2 className="w-3.5 h-3.5" /> ยกเลิก
               </Button>
             </div>
@@ -111,28 +112,78 @@ function RegistrationCard({
           )}
         </div>
       ) : (
-        /* ยังไม่ลงชื่อ */
+        /* รายทีม / เปิดบูธ */
         <div className="space-y-3">
           {isBooth && myRegs.length > 0 && (
-            <div className="space-y-2">
-              {myRegs.map((reg, i) => (
-                <div key={reg.id} className="border border-line rounded-xl p-3">
-                  <p className="text-sm font-medium mb-1">บูธที่ {i + 1}</p>
-                  <AnswersSummary fields={fields} answers={reg.answers} />
-                  {canModify ? (
-                    <div className="flex gap-2 mt-2">
-                      <Button variant="secondary" className="text-xs flex-1" onClick={() => onOpenEdit(reg)}>
-                        <Pencil className="w-3 h-3" /> แก้ไข
-                      </Button>
-                      <Button variant="danger" className="text-xs flex-1" onClick={() => onCancelRequest(reg)}>
-                        <Trash2 className="w-3 h-3" /> ยกเลิก
-                      </Button>
+            <div className="space-y-2.5">
+              {myRegs.map((reg, i) => {
+                const members = reg.team_id
+                  ? roster.filter((r) => r.team_id === reg.team_id)
+                  : [];
+                const leaderId = reg.registered_by || reg.user_id;
+                const isLeader = isAdmin || !reg.registered_by || reg.registered_by === currentUserId;
+                return (
+                  <div key={reg.id} className="border border-line rounded-xl p-3.5 space-y-2.5 bg-bg/30">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">ทีม/บูธที่ {i + 1}</p>
+                      <span className="text-[11px] font-semibold bg-cobalt/10 text-cobalt px-2 py-0.5 rounded-full">
+                        {members.length > 0 ? `${members.length} คน` : '1 คน'}
+                      </span>
                     </div>
-                  ) : (
-                    <p className="text-xs text-ink/50 mt-1">ปิดรับสมัครแล้ว</p>
-                  )}
-                </div>
-              ))}
+
+                    {members.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        {members.map((m) => {
+                          const isMe = m.user_id === currentUserId;
+                          const mIsLeader = m.user_id === leaderId;
+                          return (
+                            <div key={m.id} className="flex items-center gap-2 bg-white border border-line/80 rounded-lg px-2.5 py-1.5">
+                              <Avatar url={m.avatar_url} name={fullName(m)} size="w-6 h-6 text-[10px]" />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-ink truncate">
+                                  {fullName(m)} {isMe && <span className="text-cobalt">(คุณ)</span>}
+                                </p>
+                              </div>
+                              {mIsLeader && (
+                                <span className="text-[10px] font-semibold text-cobalt bg-cobalt/10 px-1.5 py-0.5 rounded-full shrink-0">
+                                  หัวหน้า
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <AnswersSummary fields={fields} answers={reg.answers} />
+
+                    {canModify ? (
+                      <div className="flex gap-2 pt-1">
+                        {isLeader && (
+                          <Button variant="secondary" className="text-xs flex-1 !min-h-9" onClick={() => onOpenEdit(reg)}>
+                            <Pencil className="w-3 h-3" /> แก้ไข / เพิ่มเพื่อน
+                          </Button>
+                        )}
+                        <Button
+                          variant="danger"
+                          className="text-xs flex-1 !min-h-9"
+                          onClick={() =>
+                            onCancelRequest({
+                              reg,
+                              cancelWholeTeam: isLeader && members.length > 1,
+                              memberCount: members.length,
+                            })
+                          }
+                        >
+                          <Trash2 className="w-3 h-3" /> {isLeader && members.length > 1 ? 'ยกเลิกทีม' : 'ยกเลิก'}
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-ink/50 mt-1">ปิดรับสมัครแล้ว</p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -142,11 +193,11 @@ function RegistrationCard({
 
           <Button className="w-full" onClick={onOpenCreate} disabled={!canSubmit}>
             <Plus className="w-4 h-4" />
-            {isBooth ? (myRegs.length ? 'เพิ่มบูธ' : 'ลงชื่อเปิดบูธ') : 'ลงชื่อเป็นตัวแทน'}
+            {isBooth ? (myRegs.length ? 'สร้างทีม / บูธเพิ่ม' : 'ลงชื่อแบบทีม / เปิดบูธ') : 'ลงชื่อเป็นตัวแทน'}
           </Button>
 
           {isBooth && myRegs.length === 0 && canSubmit && (
-            <p className="text-xs text-ink/50 text-center">ลงชื่อได้หลายคน</p>
+            <p className="text-xs text-ink/55 text-center">ลงชื่อ 1 คน แล้วเพิ่มเพื่อนที่สมัครสมาชิกแล้วเข้าทีมได้</p>
           )}
         </div>
       )}
@@ -267,7 +318,14 @@ function ParticipantsTab({ eventId, rosterQuery }) {
           <li key={r.id} className="flex items-center gap-3 px-4 py-3">
             <Avatar url={r.avatar_url} name={fullName(r)} size="w-9 h-9 text-xs" />
             <div className="min-w-0 flex-1">
-              <p className="font-medium truncate text-sm">{fullName(r)}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="font-medium truncate text-sm">{fullName(r)}</p>
+                {r.team_id && (
+                  <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5 shrink-0">
+                    {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-ink/50">{r.department_name} · {r.level} · ห้อง {r.class_room}</p>
             </div>
             <LevelBadge level={r.level} />
@@ -524,6 +582,8 @@ export default function EventDetailPage() {
   const [cancelling, setCancelling] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [adminLevelId, setAdminLevelId] = useState('');
+  const [selectedMembers, setSelectedMembers] = useState([]);
+  const [editingLeader, setEditingLeader] = useState(null);
 
   const event = eventQuery.data;
   const isAdmin = profile?.role === 'admin';
@@ -551,6 +611,7 @@ export default function EventDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
     queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
     queryClient.invalidateQueries({ queryKey: ['event-counts', eventId] });
+    queryClient.invalidateQueries({ queryKey: ['all-counts'] });
     queryClient.invalidateQueries({ queryKey: ['roster', eventId] });
   };
 
@@ -561,6 +622,8 @@ export default function EventDetailPage() {
     setAnswers({});
     setFormErrors({});
     setFormError('');
+    setSelectedMembers([]);
+    setEditingLeader(profile);
     setEditing(null);
     setFormOpen(true);
   };
@@ -569,6 +632,20 @@ export default function EventDetailPage() {
     setAnswers({ ...reg.answers });
     setFormErrors({});
     setFormError('');
+    if (event?.registration_type === 'booth' && reg.team_id) {
+      const teamRoster = (rosterQuery.data ?? []).filter((r) => r.team_id === reg.team_id);
+      const leaderId = reg.registered_by || reg.user_id;
+      const leaderRow = teamRoster.find((r) => r.user_id === leaderId);
+      setEditingLeader(leaderRow ? { ...leaderRow, id: leaderRow.user_id } : profile);
+      setSelectedMembers(
+        teamRoster
+          .filter((r) => r.user_id && r.user_id !== leaderId)
+          .map((r) => ({ ...r, id: r.user_id })),
+      );
+    } else {
+      setEditingLeader(profile);
+      setSelectedMembers([]);
+    }
     setEditing(reg);
     setFormOpen(true);
   };
@@ -581,11 +658,40 @@ export default function EventDetailPage() {
     setFormError('');
     try {
       if (editing) {
-        await updateAnswers(editing.id, answers);
-        toast('แก้ไขคำตอบแล้ว');
+        if (isBooth) {
+          try {
+            await updateTeamRegistration(editing.id, answers, selectedMembers.map((m) => m.id));
+          } catch (rpcErr) {
+            const isMissingRpc = rpcErr?.code === 'PGRST202' || rpcErr?.code === '42883';
+            if (isMissingRpc && selectedMembers.length === 0) {
+              await updateAnswers(editing.id, answers);
+            } else {
+              throw rpcErr;
+            }
+          }
+          toast('บันทึกข้อมูลทีมแล้ว');
+        } else {
+          await updateAnswers(editing.id, answers);
+          toast('แก้ไขคำตอบแล้ว');
+        }
       } else {
-        await register(effectiveLevel.id, user.id, answers);
-        toast('ลงชื่อเป็นตัวแทนสำเร็จ');
+        if (isBooth) {
+          try {
+            await registerTeam(effectiveLevel.id, answers, selectedMembers.map((m) => m.id));
+          } catch (rpcErr) {
+            const isMissingRpc = rpcErr?.code === 'PGRST202' || rpcErr?.code === '42883';
+            if (isMissingRpc && selectedMembers.length === 0) {
+              await register(effectiveLevel.id, user.id, answers);
+            } else {
+              throw rpcErr;
+            }
+          }
+          const totalCount = 1 + selectedMembers.length;
+          toast(totalCount > 1 ? `ลงชื่อแบบทีมสำเร็จ (${totalCount} คน)` : 'ลงชื่อเป็นตัวแทนสำเร็จ');
+        } else {
+          await register(effectiveLevel.id, user.id, answers);
+          toast('ลงชื่อเป็นตัวแทนสำเร็จ');
+        }
         // ส่งอีเมลยืนยันการลงชื่อ
         if (profile?.email) {
           emailRegistered({
@@ -609,8 +715,13 @@ export default function EventDetailPage() {
   const confirmCancel = async () => {
     setCancelLoading(true);
     try {
-      await cancelRegistration(cancelling.id);
-      toast('ยกเลิกรายการลงชื่อแล้ว');
+      if (cancelling?.cancelWholeTeam && cancelling?.reg?.team_id) {
+        await cancelTeamRegistration(cancelling.reg.team_id);
+        toast('ยกเลิกการลงชื่อทั้งทีมแล้ว');
+      } else {
+        await cancelRegistration(cancelling?.reg?.id ?? cancelling?.id);
+        toast('ยกเลิกรายการลงชื่อแล้ว');
+      }
       invalidate();
       setCancelling(null);
     } catch (err) {
@@ -757,7 +868,9 @@ export default function EventDetailPage() {
             canModify={canModify}
             isAdmin={isAdmin}
             profile={profile}
+            currentUserId={user?.id}
             myRegs={myRegs}
+            roster={rosterQuery.data ?? []}
             fields={fields}
             onOpenCreate={openCreate}
             onOpenEdit={openEdit}
@@ -787,11 +900,11 @@ export default function EventDetailPage() {
       <Modal
         open={formOpen}
         onClose={() => !submitting && setFormOpen(false)}
-        title={editing ? 'แก้ไขคำตอบ' : (isBooth ? 'ลงชื่อเปิดบูธ' : 'ลงชื่อเป็นตัวแทน')}
+        title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : (isBooth ? 'ลงชื่อแบบทีม / เปิดบูธ' : 'ลงชื่อเป็นตัวแทน')}
       >
         {fieldsQuery.isPending ? <LoadingState text="กำลังโหลดฟอร์ม..." /> : (
           <div className="space-y-4">
-            {fields.length === 0 && (
+            {fields.length === 0 && !isBooth && (
               <p className="text-sm text-ink/50">กิจกรรมนี้ไม่มีช่องกรอกเพิ่มเติม กดยืนยันเพื่อลงชื่อได้เลย</p>
             )}
             <DynamicForm
@@ -802,13 +915,24 @@ export default function EventDetailPage() {
               disabled={submitting}
               userId={user?.id}
             />
+            {isBooth && effectiveLevel && (
+              <TeamMemberPicker
+                eventLevelId={effectiveLevel.id}
+                targetLevel={effectiveLevel.level}
+                isAdmin={isAdmin}
+                leader={editingLeader ?? profile}
+                selectedMembers={selectedMembers}
+                onChange={setSelectedMembers}
+                disabled={submitting}
+              />
+            )}
             {formError && (
               <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{formError}</p>
             )}
             <div className="flex gap-2 justify-end">
               <Button variant="secondary" onClick={() => setFormOpen(false)} disabled={submitting}>ยกเลิก</Button>
               <Button onClick={submitForm} loading={submitting}>
-                {editing ? 'บันทึกการแก้ไข' : 'ยืนยันลงชื่อ'}
+                {editing ? 'บันทึกการแก้ไข' : (isBooth && selectedMembers.length > 0 ? `ยืนยันลงชื่อ (${1 + selectedMembers.length} คน)` : 'ยืนยันลงชื่อ')}
               </Button>
             </div>
           </div>
@@ -817,8 +941,12 @@ export default function EventDetailPage() {
 
       <ConfirmDialog
         open={Boolean(cancelling)}
-        title="ยกเลิกการลงชื่อ"
-        message="ต้องการยกเลิกรายการลงชื่อนี้ใช่หรือไม่? รายการนี้จะถูกนำออกจากรายชื่อตัวแทน"
+        title={cancelling?.cancelWholeTeam ? 'ยกเลิกการลงชื่อทั้งทีม' : 'ยกเลิกการลงชื่อ'}
+        message={
+          cancelling?.cancelWholeTeam
+            ? `ต้องการยกเลิกการลงชื่อของทีมนี้ทั้ง ${cancelling.memberCount} คนใช่หรือไม่? ทุกคนในทีมจะถูกนำออกจากรายชื่อตัวแทน`
+            : 'ต้องการยกเลิกรายการลงชื่อนี้ใช่หรือไม่? รายการนี้จะถูกนำออกจากรายชื่อตัวแทน'
+        }
         confirmLabel="ยืนยันยกเลิก"
         danger
         loading={cancelLoading}

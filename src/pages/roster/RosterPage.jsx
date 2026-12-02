@@ -307,6 +307,11 @@ export default function RosterPage() {
                             <span className="flex items-center gap-2">
                               <Avatar url={r.avatar_url} name={fullName(r)} size="w-8 h-8 text-xs" />
                               <span className="font-medium whitespace-nowrap">{fullName(r)}</span>
+                              {r.team_id && (
+                                <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5 whitespace-nowrap">
+                                  {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
+                                </span>
+                              )}
                             </span>
                           </td>
                           <td className="px-3 py-2.5">{r.student_code}</td>
@@ -326,7 +331,14 @@ export default function RosterPage() {
                       <div className="flex items-center gap-3">
                         <Avatar url={r.avatar_url} name={fullName(r)} />
                         <div className="min-w-0">
-                          <p className="font-medium">{i + 1}. {fullName(r)}</p>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-medium">{i + 1}. {fullName(r)}</p>
+                            {r.team_id && (
+                              <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5">
+                                {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-sm text-ink/50">{r.student_code} · {r.department_name} · {r.level} · ห้อง {r.class_room}</p>
                         </div>
                       </div>

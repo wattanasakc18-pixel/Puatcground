@@ -27,6 +27,40 @@ export async function register(eventLevelId, userId, answers) {
   }
 }
 
+export async function searchMembers(query = '', eventLevelId = null) {
+  const { data, error } = await supabase.rpc('search_members', {
+    p_query: query,
+    p_event_level_id: eventLevelId || null,
+  });
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function registerTeam(eventLevelId, answers, memberIds = []) {
+  const { data, error } = await supabase.rpc('register_team', {
+    p_event_level_id: eventLevelId,
+    p_answers: answers,
+    p_member_ids: memberIds,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateTeamRegistration(registrationId, answers, memberIds = []) {
+  const { data, error } = await supabase.rpc('update_team_registration', {
+    p_registration_id: registrationId,
+    p_answers: answers,
+    p_member_ids: memberIds,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelTeamRegistration(teamId) {
+  const { error } = await supabase.rpc('cancel_team_registration', { p_team_id: teamId });
+  if (error) throw error;
+}
+
 export async function cancelRegistration(id) {
   const { error } = await supabase.rpc('cancel_registration', { p_id: id });
   if (error) throw error;

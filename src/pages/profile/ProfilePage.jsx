@@ -274,6 +274,11 @@ export default function ProfilePage() {
                         <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-ink/60">
                           <LevelBadge level={el?.level} />
                           <span>จัด {fmtDate(el?.event_date)}</span>
+                          {reg.team_id && (
+                            <span className="rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200/70 px-2 py-0.5 font-medium">
+                              {reg.registered_by && reg.registered_by !== user?.id ? 'ถูกเพิ่มเข้าทีม' : 'หัวหน้าทีม'}
+                            </span>
+                          )}
                           {cancelled && <span className="rounded-full bg-ink/10 px-2 py-0.5">ยกเลิกแล้ว</span>}
                         </div>
                       </div>
