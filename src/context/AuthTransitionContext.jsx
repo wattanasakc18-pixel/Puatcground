@@ -5,22 +5,26 @@ import { useAuth } from './AuthContext.jsx';
 
 const AuthTransitionContext = createContext(null);
 
-const BASE_SIZE = 56;
+const CIRCLE_SIZE = 60;
 
 export function AuthTransitionProvider({ children }) {
   const { loading: authLoading } = useAuth();
-  const [state, setState] = useState(null); // { phase: 'pop' | 'expand' | 'fade', x, y, scale }
+  // phase: 'init' -> 'pop' -> 'expand' -> 'fade'
+  const [state, setState] = useState(null);
   const timersRef = useRef([]);
+  const rafRef = useRef([]);
   const waitingForAuthRef = useRef(false);
 
-  const clearTimers = () => {
+  const clearAll = () => {
     timersRef.current.forEach(clearTimeout);
     timersRef.current = [];
+    rafRef.current.forEach(cancelAnimationFrame);
+    rafRef.current = [];
   };
 
-  useEffect(() => () => clearTimers(), []);
+  useEffect(() => () => clearAll(), []);
 
-  // เมื่อขยายเต็มจอและ auth โหลดโปรไฟล์เสร็จแล้ว ค่อย fade ออกเข้าหน้า Home
+  // เมื่อวงกลมขยายเต็มจอและ auth โหลดโปรไฟล์เสร็จแล้ว ค่อย fade ออกเข้าหน้า Home
   useEffect(() => {
     if (waitingForAuthRef.current && !authLoading && state?.phase === 'expand') {
       waitingForAuthRef.current = false;
@@ -34,36 +38,47 @@ export function AuthTransitionProvider({ children }) {
   }, [authLoading, state?.phase]);
 
   const triggerAuthTransition = useCallback((el, onNavigate) => {
-    clearTimers();
+    clearAll();
     waitingForAuthRef.current = false;
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    let x = vw / 2;
-    let y = vh / 2;
+    let rect = { left: vw / 2 - 140, top: vh / 2 - 24, width: 280, height: 48 };
 
     if (el && typeof el.getBoundingClientRect === 'function') {
-      const rect = el.getBoundingClientRect();
-      x = rect.left + rect.width / 2;
-      y = rect.top + rect.height / 2;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      }
     }
 
-    const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) * 1.08;
-    const scale = Math.max(1, (maxRadius * 2) / BASE_SIZE);
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) * 1.1;
+    const scale = Math.max(1, (maxRadius * 2) / CIRCLE_SIZE);
 
-    // Phase 1: ปุ่มเด้งขึ้นเป็นวงกลม
-    setState({ phase: 'pop', x, y, scale });
+    // Phase 0: เริ่มจากตำแหน่งและขนาดจริงของปุ่มที่กด
+    setState({ phase: 'init', rect, x, y, scale });
 
-    // Phase 2: ขยายออกเป็นวงกลมเต็มจอ
+    // Phase 1 (เฟรมถัดไป): ปุ่มหดเป็นวงกลมและเด้งขึ้นตรงจุดที่ปุ่มอยู่
+    const r1 = requestAnimationFrame(() => {
+      const r2 = requestAnimationFrame(() => {
+        setState((prev) => (prev ? { ...prev, phase: 'pop' } : null));
+      });
+      rafRef.current.push(r2);
+    });
+    rafRef.current.push(r1);
+
+    // Phase 2: วงกลมขยายออกเต็มหน้าจอจากจุดที่ปุ่มอยู่
     const tExpand = setTimeout(() => {
       setState((prev) => (prev ? { ...prev, phase: 'expand' } : null));
-    }, 220);
+    }, 280);
 
-    // นำทางไปหน้า Home ระหว่างที่วงกลมบังเต็มจอแล้ว
+    // สลับเส้นทางไปหน้า Home ระหว่างที่วงกลมบังเต็มจอแล้ว
     const tNav = setTimeout(() => {
       onNavigate?.();
       waitingForAuthRef.current = true;
-    }, 640);
+    }, 760);
 
     // Fallback กรณี authLoading เป็น false อยู่แล้วตอนที่ tNav รัน
     const tFadeCheck = setTimeout(() => {
@@ -73,12 +88,47 @@ export function AuthTransitionProvider({ children }) {
         const tDone = setTimeout(() => setState(null), 440);
         timersRef.current.push(tDone);
       }
-    }, 820);
+    }, 920);
 
     timersRef.current.push(tExpand, tNav, tFadeCheck);
   }, []);
 
   const isTransitioning = Boolean(state);
+
+  const circleStyle = (() => {
+    if (!state) return {};
+    if (state.phase === 'init') {
+      return {
+        left: `${state.rect.left}px`,
+        top: `${state.rect.top}px`,
+        width: `${state.rect.width}px`,
+        height: `${state.rect.height}px`,
+        borderRadius: '12px',
+        transform: 'scale(1)',
+        transition: 'none',
+      };
+    }
+    if (state.phase === 'pop') {
+      return {
+        left: `${state.x - CIRCLE_SIZE / 2}px`,
+        top: `${state.y - CIRCLE_SIZE / 2}px`,
+        width: `${CIRCLE_SIZE}px`,
+        height: `${CIRCLE_SIZE}px`,
+        borderRadius: '9999px',
+        transform: 'scale(1.18)',
+        transition: 'left 260ms cubic-bezier(0.34, 1.56, 0.64, 1), top 260ms cubic-bezier(0.34, 1.56, 0.64, 1), width 260ms cubic-bezier(0.34, 1.56, 0.64, 1), height 260ms cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 220ms ease, transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+      };
+    }
+    return {
+      left: `${state.x - CIRCLE_SIZE / 2}px`,
+      top: `${state.y - CIRCLE_SIZE / 2}px`,
+      width: `${CIRCLE_SIZE}px`,
+      height: `${CIRCLE_SIZE}px`,
+      borderRadius: '9999px',
+      transform: `scale(${state.scale})`,
+      transition: 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)',
+    };
+  })();
 
   return (
     <AuthTransitionContext.Provider value={{ triggerAuthTransition, isTransitioning }}>
@@ -90,33 +140,22 @@ export function AuthTransitionProvider({ children }) {
             state.phase === 'fade' ? 'opacity-0' : 'opacity-100'
           }`}
         >
-          {/* วงกลมที่เด้งขึ้นจากปุ่มแล้วขยายเต็มจอ */}
+          {/* ปุ่มที่เด้งเป็นวงกลมแล้วขยายออกจากตำแหน่งเดิมจนเต็มจอ */}
           <div
-            className={`absolute rounded-full bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 shadow-2xl shadow-indigo-600/40 will-change-transform ${
-              state.phase === 'pop' ? 'animate-auth-pop' : ''
-            }`}
-            style={{
-              width: `${BASE_SIZE}px`,
-              height: `${BASE_SIZE}px`,
-              left: `${state.x - BASE_SIZE / 2}px`,
-              top: `${state.y - BASE_SIZE / 2}px`,
-              transform: state.phase === 'pop' ? 'scale(1)' : `scale(${state.scale})`,
-              transition: state.phase === 'pop'
-                ? 'none'
-                : 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
+            className="absolute bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 shadow-2xl shadow-indigo-600/40 will-change-transform"
+            style={circleStyle}
           />
 
-          {/* ไอคอนติ๊กถูกสีขาวตอนปุ่มเด้งขึ้น */}
+          {/* ไอคอนติ๊กถูกสีขาวกลางวงกลมตอนเด้งขึ้น */}
           <div
-            className={`absolute flex items-center justify-center text-white transition-all duration-300 ${
-              state.phase === 'pop' ? 'opacity-100 scale-100' : 'opacity-0 scale-150'
+            className={`absolute flex items-center justify-center text-white transition-all duration-200 ${
+              state.phase === 'pop' ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
             }`}
             style={{
-              width: `${BASE_SIZE}px`,
-              height: `${BASE_SIZE}px`,
-              left: `${state.x - BASE_SIZE / 2}px`,
-              top: `${state.y - BASE_SIZE / 2}px`,
+              width: `${CIRCLE_SIZE}px`,
+              height: `${CIRCLE_SIZE}px`,
+              left: `${state.x - CIRCLE_SIZE / 2}px`,
+              top: `${state.y - CIRCLE_SIZE / 2}px`,
             }}
           >
             <Check className="w-7 h-7 stroke-[2.75]" />
