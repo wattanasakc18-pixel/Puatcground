@@ -125,11 +125,6 @@ export default function EventCard({
                 {event.event_categories.name}
               </span>
             )}
-            {event.registration_type === 'booth' && (
-              <span className="inline-block text-[10px] text-amber-100 bg-amber-500/35 backdrop-blur-xs border border-amber-300/30 rounded-full px-2 py-0.5 font-medium">
-                รายบูธ
-              </span>
-            )}
             {event.academic_year && (
               <span className="text-[10px] text-white/80 font-medium">
                 ปี {event.academic_year}

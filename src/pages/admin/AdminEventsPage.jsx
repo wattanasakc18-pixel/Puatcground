@@ -180,7 +180,7 @@ export default function AdminEventsPage() {
                   <p className="text-sm text-ink/60 mt-1">
                     ปีการศึกษา {ev.academic_year}
                     {ev.event_categories?.name ? ` · ${ev.event_categories.name}` : ''}
-                    {' · '}{ev.registration_type === 'booth' ? 'รายบูธ' : 'รายบุคคล'}
+                    {' · '}{ev.registration_type === 'booth' ? 'รายทีม' : 'รายบุคคล'}
                     {' · '}ลงชื่อแล้ว {totals[ev.id] ?? 0} คน
                   </p>
                 </div>

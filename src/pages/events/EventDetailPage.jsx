@@ -125,7 +125,7 @@ function RegistrationCard({
                 return (
                   <div key={reg.id} className="border border-line rounded-xl p-3.5 space-y-2.5 bg-bg/30">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-ink">ทีม/บูธที่ {i + 1}</p>
+                      <p className="text-sm font-semibold text-ink">ทีมที่ {i + 1}</p>
                       <span className="text-[11px] font-semibold bg-cobalt/10 text-cobalt px-2 py-0.5 rounded-full">
                         {members.length > 0 ? `${members.length} คน` : '1 คน'}
                       </span>
@@ -193,7 +193,7 @@ function RegistrationCard({
 
           <Button className="w-full" onClick={onOpenCreate} disabled={!canSubmit}>
             <Plus className="w-4 h-4" />
-            {isBooth ? (myRegs.length ? 'สร้างทีม / บูธเพิ่ม' : 'ลงชื่อแบบทีม / เปิดบูธ') : 'ลงชื่อเป็นตัวแทน'}
+            {isBooth ? (myRegs.length ? 'ลงชื่อทีมเพิ่ม' : 'ลงชื่อแบบทีม') : 'ลงชื่อเป็นตัวแทน'}
           </Button>
 
           {isBooth && myRegs.length === 0 && canSubmit && (
@@ -900,7 +900,7 @@ export default function EventDetailPage() {
       <Modal
         open={formOpen}
         onClose={() => !submitting && setFormOpen(false)}
-        title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : (isBooth ? 'ลงชื่อแบบทีม / เปิดบูธ' : 'ลงชื่อเป็นตัวแทน')}
+        title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : (isBooth ? 'ลงชื่อแบบทีม' : 'ลงชื่อเป็นตัวแทน')}
       >
         {fieldsQuery.isPending ? <LoadingState text="กำลังโหลดฟอร์ม..." /> : (
           <div className="space-y-4">
