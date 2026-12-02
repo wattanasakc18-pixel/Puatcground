@@ -28,6 +28,8 @@ const BANDS = [
 
 export function AuthTransitionProvider({ children }) {
   const { loading: authLoading } = useAuth();
+  const authLoadingRef = useRef(authLoading);
+  authLoadingRef.current = authLoading;
   // phase: 'init' -> 'enter' -> 'exit'
   const [phase, setPhase] = useState(null);
   const timersRef = useRef([]);
@@ -43,15 +45,19 @@ export function AuthTransitionProvider({ children }) {
 
   useEffect(() => () => clearAll(), []);
 
+  const beginExit = useCallback(() => {
+    readyToExitRef.current = false;
+    setPhase('exit');
+    const tDone = setTimeout(() => setPhase(null), 760);
+    timersRef.current.push(tDone);
+  }, []);
+
   // หลังหน่วงครบ 500ms และโปรไฟล์โหลดเสร็จแล้ว ค่อยกวาดสีออกไปทางซ้ายเผยหน้า Home
   useEffect(() => {
     if (readyToExitRef.current && !authLoading && phase === 'enter') {
-      readyToExitRef.current = false;
-      setPhase('exit');
-      const tDone = setTimeout(() => setPhase(null), 760);
-      timersRef.current.push(tDone);
+      beginExit();
     }
-  }, [authLoading, phase]);
+  }, [authLoading, phase, beginExit]);
 
   const triggerAuthTransition = useCallback((_el, onNavigate) => {
     clearAll();
@@ -72,22 +78,22 @@ export function AuthTransitionProvider({ children }) {
       onNavigate?.();
     }, 660);
 
-    // 4. หน่วงเวลา 500ms แล้วกวาดสีออกไปทางซ้ายเผยหน้า Home
+    // 4. หน่วงเวลา 500ms แล้วกวาดสีออกไปทางซ้ายเผยหน้า Home (รอ auth โหลดเสร็จถ้าเน็ตช้า)
     const tExit = setTimeout(() => {
-      readyToExitRef.current = true;
-      setPhase((current) => {
-        if (current === 'enter') {
-          readyToExitRef.current = false;
-          const tDone = setTimeout(() => setPhase(null), 760);
-          timersRef.current.push(tDone);
-          return 'exit';
-        }
-        return current;
-      });
+      if (!authLoadingRef.current) {
+        beginExit();
+      } else {
+        readyToExitRef.current = true;
+      }
     }, 1160); // 660ms (กวาดเข้าเต็มจอ) + 500ms (หน่วงเวลา)
 
-    timersRef.current.push(tNav, tExit);
-  }, []);
+    // Safety cap: ป้องกันหน้าค้างกรณีเน็ตหลุดนานเกิน 4 วินาที
+    const tSafety = setTimeout(() => {
+      if (readyToExitRef.current) beginExit();
+    }, 4500);
+
+    timersRef.current.push(tNav, tExit, tSafety);
+  }, [beginExit]);
 
   const isTransitioning = Boolean(phase);
 

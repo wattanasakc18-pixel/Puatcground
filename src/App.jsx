@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Component, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import { ShieldX } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase.js';
@@ -75,31 +75,58 @@ export function RequireRole({ roles, children }) {
   return children;
 }
 
+class AppErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4">
+          <ErrorState
+            message="โหลดหน้าเว็บไม่สำเร็จ อาจมีการอัปเดตเวอร์ชันใหม่ กรุณารีเฟรชหน้าเว็บ"
+            onRetry={() => window.location.reload()}
+          />
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   if (!isSupabaseConfigured) return <ConfigNotice />;
   return (
-    <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
-          <Route index element={<HomePage />} />
-          <Route path="events" element={<EventsPage />} />
-          <Route path="events/:eventId" element={<EventDetailPage />} />
-          <Route path="roster" element={<RosterPage />} />
-          <Route path="profile" element={<ProfilePage />} />
-          <Route path="reports" element={<RequireRole roles={['admin', 'organizer']}><ReportsPage /></RequireRole>} />
-          <Route path="admin/events" element={<RequireRole roles={['admin', 'organizer']}><AdminEventsPage /></RequireRole>} />
-          <Route path="admin/events/new" element={<RequireRole roles={['admin', 'organizer']}><EventEditorPage /></RequireRole>} />
-          <Route path="admin/events/:id/edit" element={<RequireRole roles={['admin', 'organizer']}><EventEditorPage /></RequireRole>} />
-          <Route path="admin/settings" element={<RequireRole roles={['admin']}><SettingsPage /></RequireRole>} />
-          <Route path="admin/users" element={<RequireRole roles={['admin']}><UsersPage /></RequireRole>} />
-          <Route path="admin/feedbacks" element={<RequireRole roles={['admin']}><FeedbacksPage /></RequireRole>} />
-        </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+    <AppErrorBoundary>
+      <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+            <Route index element={<HomePage />} />
+            <Route path="events" element={<EventsPage />} />
+            <Route path="events/:eventId" element={<EventDetailPage />} />
+            <Route path="roster" element={<RosterPage />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="reports" element={<RequireRole roles={['admin', 'organizer']}><ReportsPage /></RequireRole>} />
+            <Route path="admin/events" element={<RequireRole roles={['admin', 'organizer']}><AdminEventsPage /></RequireRole>} />
+            <Route path="admin/events/new" element={<RequireRole roles={['admin', 'organizer']}><EventEditorPage /></RequireRole>} />
+            <Route path="admin/events/:id/edit" element={<RequireRole roles={['admin', 'organizer']}><EventEditorPage /></RequireRole>} />
+            <Route path="admin/settings" element={<RequireRole roles={['admin']}><SettingsPage /></RequireRole>} />
+            <Route path="admin/users" element={<RequireRole roles={['admin']}><UsersPage /></RequireRole>} />
+            <Route path="admin/feedbacks" element={<RequireRole roles={['admin']}><FeedbacksPage /></RequireRole>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Suspense>
+    </AppErrorBoundary>
   );
 }

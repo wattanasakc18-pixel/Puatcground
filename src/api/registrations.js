@@ -91,7 +91,16 @@ export async function countsForEvent(eventId) {
 }
 
 export async function allCounts() {
-  const { data, error } = await supabase.from('dept_registration_counts').select('*');
-  if (error) throw error;
-  return data;
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('dept_registration_counts')
+      .select('*')
+      .range(from, from + 999);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < 1000) break;
+  }
+  return all;
 }

@@ -97,7 +97,7 @@ export default function FeedbacksPage() {
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="flex items-start gap-3 min-w-0">
-                  <Avatar profile={f.profiles} size="md" className="shrink-0 mt-0.5" />
+                  <Avatar url={f.profiles?.avatar_url} name={fullName(f.profiles)} size="w-10 h-10 text-sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold text-sm sm:text-base text-ink leading-snug">
