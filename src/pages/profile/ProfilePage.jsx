@@ -225,8 +225,8 @@ export default function ProfilePage() {
 
         {/* Avatar + Identity */}
         <div className="px-5 sm:px-7 pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 sm:-mt-14">
-            <div className="relative w-fit shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+            <div className="relative z-10 -mt-12 sm:-mt-14 w-fit shrink-0">
               <div className="rounded-full ring-4 ring-white shadow-xl bg-white p-0.5">
                 <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-22 h-22 sm:w-28 sm:h-28 text-2xl sm:text-3xl" />
               </div>
@@ -241,7 +241,7 @@ export default function ProfilePage() {
               </button>
             </div>
 
-            <div className="min-w-0 flex-1 sm:pb-1">
+            <div className="min-w-0 flex-1 pt-1 sm:pt-4">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight break-words">
                   {fullName(profile)}
