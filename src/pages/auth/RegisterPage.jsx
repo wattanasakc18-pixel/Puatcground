@@ -10,7 +10,7 @@ import { toThaiError } from '../../lib/errors.js';
 import { LEVELS, TITLES, MAX_AVATAR_SIZE } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
-import { LoadingState } from '../../components/ui/States.jsx';
+import { AppSplashScreen } from '../../components/ui/States.jsx';
 import AuthPanel from '../../components/auth/AuthPanel.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 
@@ -50,7 +50,7 @@ export default function RegisterPage() {
 
   useEffect(() => () => { if (avatarPreview) URL.revokeObjectURL(avatarPreview); }, [avatarPreview]);
 
-  if (loading) return <LoadingState />;
+  if (loading && !completing) return <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
   if (session && !completing) return <Navigate to="/" replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));

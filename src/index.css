@@ -83,6 +83,16 @@
   to   { transform: translateX(220%) skewX(-20deg); }
 }
 
+@keyframes progress-slide {
+  0%   { transform: translateX(-100%); }
+  50%  { transform: translateX(60%); }
+  100% { transform: translateX(220%); }
+}
+
+.animate-progress-slide {
+  animation: progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 body {
   background-color: var(--color-bg);
   background-image:

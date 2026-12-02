@@ -7,45 +7,86 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
   const mountedRef = useRef(true);
+  const loadedUserIdRef = useRef(null);
 
   const loadProfile = useCallback(async (userId) => {
+    if (!userId) {
+      if (mountedRef.current) {
+        setProfile(null);
+        loadedUserIdRef.current = null;
+      }
+      return null;
+    }
+    if (mountedRef.current) setProfileLoading(true);
     try {
-      const p = await getProfile(userId);
-      if (mountedRef.current) setProfile(p);
+      let p = null;
+      try {
+        p = await getProfile(userId);
+      } catch {
+        // กรณีเพิ่งสมัครหรือเชื่อมต่อสะดุด ลองซ้ำสั้นๆ อีก 1 ครั้งก่อนแจ้ง error
+        await new Promise((r) => setTimeout(r, 350));
+        p = await getProfile(userId);
+      }
+      if (mountedRef.current) {
+        setProfile(p);
+        loadedUserIdRef.current = p?.id ?? null;
+      }
       return p;
     } catch {
-      if (mountedRef.current) setProfile(null);
+      if (mountedRef.current) {
+        setProfile(null);
+        loadedUserIdRef.current = null;
+      }
       return null;
+    } finally {
+      if (mountedRef.current) setProfileLoading(false);
     }
   }, []);
 
   useEffect(() => {
     mountedRef.current = true;
-    // ยังไม่ได้ตั้งค่า .env → ปล่อยให้ App แสดงหน้าแนะนำการตั้งค่าแทน
     if (!supabase) {
-      setLoading(false);
+      setInitialLoading(false);
       return undefined;
     }
+
     supabase.auth.getSession().then(({ data }) => {
       if (!mountedRef.current) return;
-      setSession(data.session);
-      if (data.session) {
-        loadProfile(data.session.user.id).finally(() => mountedRef.current && setLoading(false));
+      const s = data.session;
+      setSession(s);
+      if (s) {
+        loadProfile(s.user.id).finally(() => {
+          if (mountedRef.current) setInitialLoading(false);
+        });
       } else {
-        setLoading(false);
+        setInitialLoading(false);
       }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
-      // ห้ามเรียก Supabase ตรงใน callback (เสี่ยง deadlock) จึงครอบด้วย setTimeout
+      if (!mountedRef.current) return;
+      // ตั้งสถานะโหลดทันทีเมื่อเปลี่ยนผู้ใช้ เพื่อไม่ให้กระพริบหน้า "โหลดโปรไฟล์ไม่สำเร็จ"
+      if (s && loadedUserIdRef.current !== s.user.id) {
+        setProfileLoading(true);
+      }
+      setSession(s);
+
+      // แยกการเรียกฐานข้อมูลใน setTimeout เพื่อป้องกัน Supabase auth lock deadlock
       setTimeout(async () => {
         if (!mountedRef.current) return;
-        setSession(s);
-        if (s) await loadProfile(s.user.id);
-        else setProfile(null);
-        setLoading(false);
+        if (s) {
+          if (loadedUserIdRef.current !== s.user.id) {
+            await loadProfile(s.user.id);
+          }
+        } else {
+          setProfile(null);
+          loadedUserIdRef.current = null;
+          setProfileLoading(false);
+        }
+        if (mountedRef.current) setInitialLoading(false);
       }, 0);
     });
 
@@ -60,6 +101,7 @@ export function AuthProvider({ children }) {
     [loadProfile, session],
   );
 
+  const loading = initialLoading || (Boolean(session) && profileLoading);
   const value = { session, profile, loading, refreshProfile, user: session?.user ?? null };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,5 +1,45 @@
 import { Loader2, Inbox, AlertTriangle } from 'lucide-react';
 import Button from './Button.jsx';
+import Crest from '../Crest.jsx';
+
+export function AppSplashScreen({ text = 'กำลังเข้าสู่ระบบ...' }) {
+  return (
+    <div
+      className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden animate-fade-in"
+      role="status"
+      aria-live="polite"
+    >
+      {/* แสงพื้นหลังนุ่มๆ */}
+      <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-sky-400/20 blur-3xl animate-float pointer-events-none" aria-hidden />
+      <div className="absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-fuchsia-400/20 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+
+      <div className="relative flex flex-col items-center text-center animate-scale-in">
+        {/* ตราสัญลักษณ์พร้อมวงแหวนหมุน */}
+        <div className="relative flex items-center justify-center mb-5">
+          <span className="absolute w-24 h-24 rounded-3xl bg-cobalt/15 blur-xl animate-pulse" aria-hidden />
+          <span
+            className="absolute -inset-2 rounded-[1.75rem] border-2 border-transparent border-t-cobalt border-r-indigo-500 animate-spin"
+            style={{ animationDuration: '1.4s' }}
+            aria-hidden
+          />
+          <div className="relative w-20 h-20 rounded-3xl bg-white border border-line/80 shadow-xl shadow-cobalt/15 flex items-center justify-center p-3">
+            <Crest className="w-full h-full" />
+          </div>
+        </div>
+
+        <h1 className="font-display font-bold text-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
+          Puatc Ground
+        </h1>
+        <p className="text-xs text-ink/55 mt-1">{text}</p>
+
+        {/* แถบโหลดวิ่งนุ่มๆ */}
+        <div className="w-44 h-1.5 rounded-full bg-cobalt/12 overflow-hidden mt-4">
+          <div className="w-1/2 h-full rounded-full bg-gradient-to-r from-sky-400 via-cobalt to-fuchsia-500 animate-progress-slide" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function LoadingState({ text = 'กำลังโหลด...' }) {
   return (

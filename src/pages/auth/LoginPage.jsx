@@ -5,7 +5,7 @@ import { signIn } from '../../api/auth.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input } from '../../components/ui/Field.jsx';
-import { LoadingState } from '../../components/ui/States.jsx';
+import { AppSplashScreen } from '../../components/ui/States.jsx';
 import AuthPanel from '../../components/auth/AuthPanel.jsx';
 
 export default function LoginPage() {
@@ -17,7 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (loading) return <LoadingState />;
+  if (loading) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
   if (session) return <Navigate to="/" replace />;
 
   const submit = async (e) => {

@@ -17,7 +17,7 @@ import SettingsPage from './pages/admin/SettingsPage.jsx';
 import UsersPage from './pages/admin/UsersPage.jsx';
 import FeedbacksPage from './pages/admin/FeedbacksPage.jsx';
 import ReportsPage from './pages/reports/ReportsPage.jsx';
-import { LoadingState, ErrorState } from './components/ui/States.jsx';
+import { AppSplashScreen, ErrorState } from './components/ui/States.jsx';
 import Button from './components/ui/Button.jsx';
 
 function ConfigNotice() {
@@ -38,9 +38,15 @@ function ConfigNotice() {
 
 function RequireAuth({ children }) {
   const { session, profile, loading, refreshProfile } = useAuth();
-  if (loading) return <LoadingState />;
+  if (loading) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
   if (!session) return <Navigate to="/login" replace />;
-  if (!profile) return <ErrorState message="โหลดโปรไฟล์ไม่สำเร็จ" onRetry={() => refreshProfile()} />;
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <ErrorState message="โหลดโปรไฟล์ไม่สำเร็จ" onRetry={() => refreshProfile()} />
+      </div>
+    );
+  }
   return children;
 }
 
