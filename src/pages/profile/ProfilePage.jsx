@@ -247,13 +247,12 @@ export default function ProfilePage() {
                   {fullName(profile)}
                 </h1>
                 {profile?.role && (
-                  <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 shadow-2xs ${
-                    profile.role === 'admin'
+                  <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 shadow-2xs ${profile.role === 'admin'
                       ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
                       : profile.role === 'organizer'
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
-                      : 'bg-cobalt/10 text-cobalt border border-cobalt/20'
-                  }`}>
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
+                        : 'bg-cobalt/10 text-cobalt border border-cobalt/20'
+                    }`}>
                     {ROLE_LABELS[profile.role] ?? profile.role}
                   </span>
                 )}
@@ -290,7 +289,7 @@ export default function ProfilePage() {
               <Mail className="w-4 h-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-ink/45">อีเมลติดต่อ</p>
+              <p className="text-xs font-semibold text-ink/65">อีเมลติดต่อ</p>
               <p className="text-xs sm:text-sm font-semibold text-ink break-all leading-snug">
                 {profile?.email || 'ยังไม่ระบุ'}
               </p>
@@ -302,7 +301,7 @@ export default function ProfilePage() {
               <Phone className="w-4 h-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-ink/45">เบอร์โทรศัพท์</p>
+              <p className="text-xs font-semibold text-ink/65">เบอร์โทรศัพท์</p>
               <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">
                 {profile?.phone || 'ยังไม่ระบุ'}
               </p>
@@ -314,7 +313,7 @@ export default function ProfilePage() {
               <CalendarCheck2 className="w-4 h-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-ink/45">กิจกรรมที่ลงชื่ออยู่</p>
+              <p className="text-xs font-semibold text-ink/65">กิจกรรมที่ลงชื่ออยู่</p>
               <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">
                 {activeRegCount} รายการ
                 {regs.length > activeRegCount && (
@@ -374,11 +373,10 @@ export default function ProfilePage() {
                   return (
                     <li
                       key={reg.id}
-                      className={`rounded-2xl border p-4 transition-all ${
-                        cancelled
+                      className={`rounded-2xl border p-4 transition-all ${cancelled
                           ? 'border-line/70 bg-surface/50 opacity-65'
                           : 'border-line/85 border-l-4 border-l-cobalt bg-white hover:border-cobalt/35 hover:shadow-sm'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

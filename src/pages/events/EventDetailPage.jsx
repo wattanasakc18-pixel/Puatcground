@@ -40,10 +40,10 @@ function TabBar({ active, onChange }) {
           role="tab"
           aria-selected={active === t.key}
           onClick={() => onChange(t.key)}
-          className={`px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap
+          className={`px-4 py-3 text-sm transition-colors whitespace-nowrap
             ${active === t.key
-              ? 'border-b-2 border-cobalt text-cobalt -mb-px'
-              : 'text-ink/50 hover:text-ink'}`}
+              ? 'border-b-2 border-cobalt text-cobalt font-bold -mb-px'
+              : 'text-ink/65 font-semibold hover:text-ink'}`}
         >
           {t.label}
         </button>
@@ -76,7 +76,7 @@ function RegistrationCard({
       {/* Admin: เลือกระดับ */}
       {isAdmin && event.event_levels.length > 1 && (
         <div>
-          <label className="text-xs text-ink/60 block mb-1" htmlFor="admin-level-card">ลงชื่อในระดับ (ผู้ดูแล)</label>
+          <label className="text-xs font-semibold text-ink/75 block mb-1.5" htmlFor="admin-level-card">ลงชื่อในระดับ (ผู้ดูแล)</label>
           <Select
             id="admin-level-card"
             value={effectiveLevel?.id ?? ''}
@@ -211,21 +211,24 @@ function InfoTab({ event }) {
     <div className="space-y-4">
       {/* การ์ด: ช่วงเวลา */}
       <div className="bg-white rounded-2xl border border-line p-5">
-        <h3 className="text-xs font-semibold text-ink/40 uppercase tracking-widest mb-4">ช่วงเวลาแข่งขัน</h3>
+        <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2 mb-4">
+          <span className="w-1.5 h-5 rounded-full bg-cobalt shrink-0" aria-hidden />
+          ช่วงเวลาแข่งขัน
+        </h3>
         <div className="grid sm:grid-cols-2 gap-3">
           {event.event_levels.map((l) => (
             <div key={l.id} className="bg-bg rounded-2xl border border-line p-4 space-y-3">
               <LevelBadge level={l.level} />
               {/* วันจัดจริง — เด่นที่สุด */}
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-cobalt/10 flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-cobalt/12 flex items-center justify-center shrink-0">
                   <Calendar className="w-4 h-4 text-cobalt" />
                 </div>
                 <div>
-                  <p className="text-xs text-ink/40 mb-0.5">วันจัดกิจกรรม</p>
+                  <p className="text-xs font-semibold text-ink/65 mb-0.5">วันจัดกิจกรรม</p>
                   <p className="text-base font-bold text-ink">{fmtDate(l.event_date, { weekday: 'long' })}</p>
                   {(l.event_start_time || l.event_end_time) && (
-                    <p className="text-xs text-ink/60 mt-0.5">
+                    <p className="text-xs font-medium text-ink/75 mt-0.5">
                       เวลา {l.event_start_time ? l.event_start_time.slice(0, 5) : ''}
                       {l.event_end_time ? ` – ${l.event_end_time.slice(0, 5)}` : ''} น.
                     </p>
@@ -234,19 +237,19 @@ function InfoTab({ event }) {
               </div>
               {/* ช่วงรับสมัคร */}
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-bg border border-line flex items-center justify-center shrink-0">
-                  <Clock className="w-4 h-4 text-ink/40" />
+                <div className="w-8 h-8 rounded-xl bg-white border border-line flex items-center justify-center shrink-0">
+                  <Clock className="w-4 h-4 text-ink/65" />
                 </div>
                 <div>
-                  <p className="text-xs text-ink/40 mb-0.5">ช่วงรับสมัคร</p>
-                  <p className="text-sm font-medium text-ink">{fmtDate(l.reg_open_at)}</p>
-                  <p className="text-xs text-ink/50">ถึง {fmtDate(l.reg_close_at)}</p>
+                  <p className="text-xs font-semibold text-ink/65 mb-0.5">ช่วงรับสมัคร</p>
+                  <p className="text-sm font-semibold text-ink">{fmtDate(l.reg_open_at)}</p>
+                  <p className="text-xs font-medium text-ink/75">ถึง {fmtDate(l.reg_close_at)}</p>
                 </div>
               </div>
               {/* โควตา */}
-              <div className="text-xs text-ink/50 border-t border-line pt-2">
+              <div className="text-xs text-ink/70 border-t border-line pt-2.5">
                 โควตาต่อแผนก:{' '}
-                <span className="text-ink font-medium">
+                <span className="text-ink font-semibold">
                   {l.min_per_dept == null && l.max_per_dept == null
                     ? 'ไม่กำหนด'
                     : `${l.min_per_dept != null ? `ขั้นต่ำ ${l.min_per_dept}` : 'ไม่กำหนดขั้นต่ำ'} / ${l.max_per_dept != null ? `สูงสุด ${l.max_per_dept}` : 'ไม่จำกัด'}`}
@@ -260,31 +263,37 @@ function InfoTab({ event }) {
       {/* การ์ด: รายละเอียด */}
       {event.description && (
         <div className="bg-white rounded-2xl border border-line p-5">
-          <h3 className="text-xs font-semibold text-ink/40 uppercase tracking-widest mb-3">รายละเอียด</h3>
-          <p className="text-sm text-ink/80 whitespace-pre-line leading-relaxed">{event.description}</p>
+          <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2 mb-3">
+            <span className="w-1.5 h-5 rounded-full bg-indigo-500 shrink-0" aria-hidden />
+            รายละเอียด
+          </h3>
+          <p className="text-sm text-ink/85 whitespace-pre-line leading-relaxed">{event.description}</p>
         </div>
       )}
 
       {/* การ์ด: ข้อมูลเพิ่มเติม */}
       {(event.location || event.contact_phone) && (
         <div className="bg-white rounded-2xl border border-line p-5">
-          <h3 className="text-xs font-semibold text-ink/40 uppercase tracking-widest mb-3">ข้อมูลเพิ่มเติม</h3>
-          <div className="space-y-2 text-sm">
+          <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2 mb-3">
+            <span className="w-1.5 h-5 rounded-full bg-fuchsia-500 shrink-0" aria-hidden />
+            ข้อมูลเพิ่มเติม
+          </h3>
+          <div className="space-y-3 text-sm">
             {event.location && (
-              <div className="flex items-start gap-2">
-                <span className="text-ink/40 shrink-0 mt-0.5">📍</span>
+              <div className="flex items-start gap-2.5">
+                <span className="shrink-0 mt-0.5">📍</span>
                 <div>
-                  <p className="text-xs text-ink/40">สถานที่จัด</p>
-                  <p className="font-medium">{event.location}</p>
+                  <p className="text-xs font-semibold text-ink/65">สถานที่จัด</p>
+                  <p className="font-semibold text-ink">{event.location}</p>
                 </div>
               </div>
             )}
             {event.contact_phone && (
-              <div className="flex items-start gap-2">
-                <span className="text-ink/40 shrink-0 mt-0.5">📞</span>
+              <div className="flex items-start gap-2.5">
+                <span className="shrink-0 mt-0.5">📞</span>
                 <div>
-                  <p className="text-xs text-ink/40">เบอร์ติดต่อ</p>
-                  <a href={`tel:${event.contact_phone}`} className="font-medium text-cobalt hover:underline">{event.contact_phone}</a>
+                  <p className="text-xs font-semibold text-ink/65">เบอร์ติดต่อ</p>
+                  <a href={`tel:${event.contact_phone}`} className="font-semibold text-cobalt hover:underline">{event.contact_phone}</a>
                 </div>
               </div>
             )}
@@ -395,8 +404,8 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
     <div className="space-y-4">
       {/* การ์ด: สรุปจำนวนผู้เข้าร่วม */}
       <div className="bg-white rounded-2xl border border-line p-5">
-        <h3 className="text-sm font-semibold text-ink/50 uppercase tracking-wide mb-3 flex items-center gap-2">
-          <Users className="w-4 h-4" /> สรุปผู้เข้าร่วม ({roster.length} คน)
+        <h3 className="text-sm sm:text-base font-bold text-ink mb-3 flex items-center gap-2">
+          <Users className="w-4 h-4 text-cobalt" /> สรุปผู้เข้าร่วม ({roster.length} คน)
         </h3>
         {rosterQuery.isPending ? <LoadingState text="กำลังโหลด..." /> : roster.length === 0 ? (
           <p className="text-sm text-ink/50">ยังไม่มีผู้ลงชื่อเข้าร่วม</p>
@@ -421,11 +430,11 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
               <table className="w-full text-sm">
                 <thead className="bg-bg border-b border-line">
                   <tr>
-                    <th className="text-left px-4 py-2.5 font-semibold text-ink/60">แผนกวิชา</th>
+                    <th className="text-left px-4 py-2.5 font-bold text-ink/80">แผนกวิชา</th>
                     {event.event_levels.map((l) => (
-                      <th key={l.id} className="text-center px-3 py-2.5 font-semibold text-ink/60">{l.level}</th>
+                      <th key={l.id} className="text-center px-3 py-2.5 font-bold text-ink/80">{l.level}</th>
                     ))}
-                    <th className="text-center px-3 py-2.5 font-semibold text-ink/60">รวม</th>
+                    <th className="text-center px-3 py-2.5 font-bold text-ink/80">รวม</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -448,8 +457,8 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
       {/* การ์ด: ผลการแข่งขัน */}
       <div className="bg-white rounded-2xl border border-line p-5">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-ink/50 uppercase tracking-wide flex items-center gap-2">
-            <Trophy className="w-4 h-4" /> ผลการแข่งขัน
+          <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
+            <Trophy className="w-4 h-4 text-amber-500" /> ผลการแข่งขัน
           </h3>
           {canEdit && !editing && (
             <button onClick={() => setEditing(true)} className="text-xs text-cobalt hover:underline flex items-center gap-1">
@@ -819,11 +828,11 @@ export default function EventDetailPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         <div className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
           <p className="text-2xl font-bold text-cobalt">{rosterCount}</p>
-          <p className="text-xs text-ink/55 mt-0.5">ผู้ลงชื่อทั้งหมด</p>
+          <p className="text-xs font-semibold text-ink/70 mt-0.5">ผู้ลงชื่อทั้งหมด</p>
         </div>
         <div className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
           <p className="text-2xl font-bold text-indigo-600">{event.event_levels?.length ?? 0}</p>
-          <p className="text-xs text-ink/55 mt-0.5">ระดับที่เข้าร่วม</p>
+          <p className="text-xs font-semibold text-ink/70 mt-0.5">ระดับที่เข้าร่วม</p>
         </div>
         {(event.event_levels ?? []).map((l) => {
           const cRow = countsQuery.data?.find((c) => c.event_level_id === l.id);
@@ -832,7 +841,7 @@ export default function EventDetailPage() {
           return (
             <div key={l.id} className="bg-white rounded-2xl border border-line/85 px-4 py-3.5 text-center shadow-2xs card-hover">
               <p className="text-2xl font-bold text-ink">{filled}{max ? `/${max}` : ''}</p>
-              <p className="text-xs text-ink/55 mt-0.5">โควตาแผนก {l.level}</p>
+              <p className="text-xs font-semibold text-ink/70 mt-0.5">โควตาแผนก {l.level}</p>
             </div>
           );
         })}
@@ -882,11 +891,11 @@ export default function EventDetailPage() {
           {/* ช่วงรับสมัคร (ต่อระดับ) */}
           {(event.event_levels?.length ?? 0) > 0 && (
             <div className="bg-white rounded-2xl border border-line p-4 space-y-3">
-              <h3 className="text-sm font-semibold">ช่วงเปิดรับสมัคร</h3>
+              <h3 className="text-sm sm:text-base font-bold text-ink">ช่วงเปิดรับสมัคร</h3>
               {(event.event_levels ?? []).map((l) => (
                 <div key={l.id} className="space-y-1">
                   <LevelBadge level={l.level} />
-                  <p className="text-xs text-ink/60">
+                  <p className="text-xs sm:text-sm font-medium text-ink/75">
                     {fmtDate(l.reg_open_at)} – {fmtDate(l.reg_close_at)}
                   </p>
                 </div>

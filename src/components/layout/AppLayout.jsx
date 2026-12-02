@@ -267,7 +267,7 @@ export default function AppLayout({ children }) {
 
         {/* เมนูหลัก */}
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold text-ink/40 uppercase tracking-wider px-3 mb-1">เมนูหลัก</p>
+          <p className="text-xs font-bold text-ink/65 px-3 mb-1.5">เมนูหลัก</p>
           {MAIN_LINKS.map((l) => (
             <NavLink
               key={l.to}
@@ -299,7 +299,7 @@ export default function AppLayout({ children }) {
         {/* เมนูจัดการ (admin / organizer) */}
         {manageLinks.length > 0 && (
           <div className="space-y-1 mt-4 pt-3 border-t border-line">
-            <p className="text-[11px] font-semibold text-ink/40 uppercase tracking-wider px-3 mb-1">การจัดการ</p>
+            <p className="text-xs font-bold text-ink/65 px-3 mb-1.5">การจัดการ</p>
             {manageLinks.map((l) => (
               <NavLink
                 key={l.to}
