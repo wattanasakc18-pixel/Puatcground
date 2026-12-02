@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Info, Target, Eye, Phone, Sparkles, MessageSquarePlus, LogIn } from 'lucide-react';
+import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
 import { about } from '../content/about.js';
@@ -47,8 +47,7 @@ function Content() {
       <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 animate-gradient rounded-3xl p-8 text-white shadow-xl shadow-cobalt/15 animate-fade-up">
         <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
         <div className="relative">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/90 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" aria-hidden />
+          <span className="inline-flex items-center text-xs font-semibold text-white/90 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 mb-3">
             Puatc Ground · วิทยาลัย
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold">เกี่ยวกับเรา</h1>
