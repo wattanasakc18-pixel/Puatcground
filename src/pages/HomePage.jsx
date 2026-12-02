@@ -17,20 +17,26 @@ const ACCENTS = {
   leaf: 'bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm shadow-emerald-500/25',
 };
 
-function Board({ title, count, icon: Icon, accent = 'cobalt', delay = 0, children }) {
+function Board({ title, subtitle, count, icon: Icon, accent = 'cobalt', delay = 0, children }) {
   return (
     <section className="animate-fade-up" style={{ animationDelay: `${delay}ms` }}>
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-bold text-lg flex items-center gap-2.5 text-ink">
+      <div className="flex items-center justify-between gap-2.5 mb-4">
+        <div className="flex items-center gap-2.5 min-w-0">
           {Icon && (
-            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${ACCENTS[accent] ?? ACCENTS.cobalt}`}>
+            <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 ${ACCENTS[accent] ?? ACCENTS.cobalt}`}>
               <Icon className="w-4 h-4" aria-hidden />
             </span>
           )}
-          <span>{title}</span>
-        </h2>
+          <div className="min-w-0">
+            <h2 className="font-bold text-[15px] sm:text-lg leading-snug text-ink truncate">
+              {title}
+              {subtitle && <span className="hidden sm:inline font-semibold text-ink/65"> · {subtitle}</span>}
+            </h2>
+            {subtitle && <p className="sm:hidden text-[11px] text-ink/55 leading-tight">{subtitle}</p>}
+          </div>
+        </div>
         {count != null && (
-          <span className="text-xs font-semibold bg-white border border-line text-ink/75 px-3 py-1 rounded-full shadow-2xs">
+          <span className="text-xs font-semibold bg-white border border-line text-ink/75 px-2.5 sm:px-3 py-1 rounded-full shadow-2xs whitespace-nowrap shrink-0">
             {count} รายการ
           </span>
         )}
@@ -177,44 +183,44 @@ export default function HomePage() {
 
       {/* ── Colorful Quick Summary Tiles ── */}
       {!eventsQuery.isPending && !eventsQuery.isError && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-blue-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-1 shadow-sm">
-            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
-              <Flame className="w-5 h-5" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-blue-100 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 card-hover animate-fade-up stagger-1 shadow-sm">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
+              <Flame className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-2xl font-bold text-cobalt leading-none">{openNow.length}</p>
-              <p className="text-xs text-ink/60 font-medium mt-1 truncate">เปิดรับสมัครตอนนี้</p>
+              <p className="text-xl sm:text-2xl font-bold text-cobalt leading-none">{openNow.length}</p>
+              <p className="text-[11px] sm:text-xs text-ink/60 font-medium mt-1 whitespace-nowrap">เปิดรับตอนนี้</p>
             </div>
           </Link>
 
-          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-amber-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-2 shadow-sm">
-            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0">
-              <CalendarDays className="w-5 h-5" />
+          <Link to="/events" className="shine-hover bg-white rounded-2xl border border-amber-100 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 card-hover animate-fade-up stagger-2 shadow-sm">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/25 shrink-0">
+              <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-2xl font-bold text-amber-600 leading-none">{thisWeek.length}</p>
-              <p className="text-xs text-ink/60 font-medium mt-1 truncate">กิจกรรมสัปดาห์นี้</p>
+              <p className="text-xl sm:text-2xl font-bold text-amber-600 leading-none">{thisWeek.length}</p>
+              <p className="text-[11px] sm:text-xs text-ink/60 font-medium mt-1 whitespace-nowrap">สัปดาห์นี้</p>
             </div>
           </Link>
 
-          <Link to="/profile" className="shine-hover bg-white rounded-2xl border border-emerald-100 p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-3 shadow-sm">
-            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
-              <CalendarCheck2 className="w-5 h-5" />
+          <Link to="/profile" className="shine-hover bg-white rounded-2xl border border-emerald-100 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 card-hover animate-fade-up stagger-3 shadow-sm">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+              <CalendarCheck2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-2xl font-bold text-emerald-600 leading-none">{myUpcoming.length}</p>
-              <p className="text-xs text-ink/60 font-medium mt-1 truncate">ฉันลงชื่อไว้แล้ว</p>
+              <p className="text-xl sm:text-2xl font-bold text-emerald-600 leading-none">{myUpcoming.length}</p>
+              <p className="text-[11px] sm:text-xs text-ink/60 font-medium mt-1 whitespace-nowrap">ลงชื่อไว้แล้ว</p>
             </div>
           </Link>
 
-          <Link to="/roster" className="shine-hover bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white rounded-2xl p-4 flex items-center gap-3.5 card-hover animate-fade-up stagger-4 shadow-md shadow-fuchsia-500/20">
-            <span className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0">
-              <ListChecks className="w-5 h-5" />
+          <Link to="/roster" className="shine-hover bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 card-hover animate-fade-up stagger-4 shadow-md shadow-fuchsia-500/20">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0">
+              <ListChecks className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold leading-snug">รายชื่อตัวแทน</p>
-              <p className="text-xs text-white/80 mt-0.5 truncate">เช็กผู้ลงชื่อ & แผนก →</p>
+              <p className="text-[13px] sm:text-sm font-bold leading-snug whitespace-nowrap">รายชื่อตัวแทน</p>
+              <p className="text-[11px] sm:text-xs text-white/85 mt-0.5 whitespace-nowrap">ดูผู้ลงชื่อ →</p>
             </div>
           </Link>
         </div>
@@ -226,7 +232,7 @@ export default function HomePage() {
         <div className="space-y-10">
 
           {/* กำลังเปิดรับ */}
-          <Board title="กำลังเปิดรับสมัคร และยังไม่ได้ลงชื่อ" count={openNow.length} icon={Flame} accent="cobalt" delay={120}>
+          <Board title="กำลังเปิดรับสมัคร" subtitle="ยังไม่ได้ลงชื่อ" count={openNow.length} icon={Flame} accent="cobalt" delay={120}>
             {openNow.length === 0 ? (
               <EmptyState title="ไม่มีกิจกรรมที่เปิดรับตอนนี้" hint="เมื่อมีกิจกรรมเปิดรับสมัครและคุณยังไม่ได้ลงชื่อ จะแสดงที่นี่" />
             ) : (
