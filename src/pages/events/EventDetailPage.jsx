@@ -193,7 +193,7 @@ function RegistrationCard({
 
           <Button className="w-full" onClick={onOpenCreate} disabled={!canSubmit}>
             <Plus className="w-4 h-4" />
-            {isBooth ? (myRegs.length ? 'ลงชื่อทีมเพิ่ม' : 'ลงชื่อแบบทีม') : 'ลงชื่อเป็นตัวแทน'}
+            {isBooth && myRegs.length ? 'ลงชื่อเพิ่ม' : 'ลงชื่อ'}
           </Button>
 
           {isBooth && myRegs.length === 0 && canSubmit && (
@@ -900,7 +900,7 @@ export default function EventDetailPage() {
       <Modal
         open={formOpen}
         onClose={() => !submitting && setFormOpen(false)}
-        title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : (isBooth ? 'ลงชื่อแบบทีม' : 'ลงชื่อเป็นตัวแทน')}
+        title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : 'ลงชื่อ'}
       >
         {fieldsQuery.isPending ? <LoadingState text="กำลังโหลดฟอร์ม..." /> : (
           <div className="space-y-4">
