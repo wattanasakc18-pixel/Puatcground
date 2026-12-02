@@ -37,7 +37,7 @@ export default function AuthPanel({ note }) {
       <div className="relative animate-fade-up stagger-4">
         <div className="flex items-end justify-between gap-3 mb-3">
           <span className="text-sm font-semibold text-white">ปฏิทินสัปดาห์นี้</span>
-          <span className="text-xs text-white/70 text-right">{note ?? 'เข้าสู่ระบบเพื่อโหลดกิจกรรมของสัปดาห์นี้'}</span>
+          {note && <span className="text-xs text-white/70 text-right">{note}</span>}
         </div>
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
           {days.map((d, i) => {
