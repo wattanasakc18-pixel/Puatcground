@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Children, isValidElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { fmtDate, todayStr, startOfMonth, addMonths, monthGrid } from '../../lib/format.js';
 
 const BASE = 'w-full min-h-11 px-3.5 rounded-xl border border-line bg-white text-ink transition-all hover:border-cobalt/40 focus:border-cobalt focus:ring-3 focus:ring-cobalt/12 focus:outline-none shadow-2xs disabled:opacity-55 disabled:hover:border-line';
@@ -14,6 +14,36 @@ const THAI_SHORT_MONTHS = [
   'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.',
 ];
 const SHORT_WEEKDAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+function extractText(node) {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join('');
+  if (isValidElement(node)) return extractText(node.props?.children);
+  return '';
+}
+
+function extractOptions(children) {
+  const opts = [];
+  const walk = (nodes) => {
+    Children.forEach(nodes, (child) => {
+      if (!isValidElement(child)) return;
+      if (child.type === 'option') {
+        const label = extractText(child.props.children);
+        const value = child.props.value !== undefined ? String(child.props.value) : label;
+        opts.push({
+          value,
+          label,
+          disabled: Boolean(child.props.disabled),
+        });
+      } else if (child.props?.children) {
+        walk(child.props.children);
+      }
+    });
+  };
+  walk(children);
+  return opts;
+}
 
 export function Field({ label, error, required, htmlFor, children }) {
   return (
@@ -31,8 +61,140 @@ export function Input({ className = '', ...rest }) {
   return <input className={`${BASE} ${className}`} {...rest} />;
 }
 
-export function Select({ className = '', children, ...rest }) {
-  return <select className={`${BASE} ${className}`} {...rest}>{children}</select>;
+/**
+ * Custom Dropdown Select ดีไซน์ทันสมัย รองรับ <option> แบบเดิมทุกหน้าโดยไม่ต้องใช้ native select
+ */
+export function Select({
+  value = '',
+  onChange,
+  disabled = false,
+  id,
+  className = '',
+  children,
+  'aria-label': ariaLabel,
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
+  const listRef = useRef(null);
+
+  const options = useMemo(() => extractOptions(children), [children]);
+  const strValue = value == null ? '' : String(value);
+  const currentOpt = options.find((o) => o.value === strValue) ?? options[0] ?? null;
+
+  const estHeight = Math.min(264, Math.max(80, options.length * 40 + 16));
+  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 0, estHeight);
+
+  useEffect(() => {
+    if (!open) return;
+    requestAnimationFrame(() => {
+      const activeEl = listRef.current?.querySelector('[data-active="true"]');
+      if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+    });
+  }, [open]);
+
+  const selectOption = (opt) => {
+    if (opt.disabled) return;
+    onChange?.({ target: { value: opt.value } });
+    setOpen(false);
+  };
+
+  const onKeyDown = (e) => {
+    if (disabled) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      const enabled = options.filter((o) => !o.disabled);
+      if (!enabled.length) return;
+      const idx = enabled.findIndex((o) => o.value === strValue);
+      const nextIdx = e.key === 'ArrowDown'
+        ? (idx + 1) % enabled.length
+        : (idx - 1 + enabled.length) % enabled.length;
+      onChange?.({ target: { value: enabled[nextIdx].value } });
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setOpen((v) => !v);
+    }
+  };
+
+  const hasCustomWidth = /\bw-/.test(className);
+  const isPlaceholder = strValue === '' && currentOpt && /^(เลือก|กำลังโหลด)/.test(currentOpt.label.trim());
+
+  return (
+    <div className={`relative ${hasCustomWidth ? 'inline-block' : 'w-full'}`}>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        onKeyDown={onKeyDown}
+        className={`${hasCustomWidth ? '' : 'w-full'} min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center justify-between gap-2 transition-all shadow-2xs disabled:opacity-55 disabled:hover:border-line ${
+          open
+            ? 'border-cobalt ring-3 ring-cobalt/12'
+            : 'border-line hover:border-cobalt/45'
+        } ${className}`}
+      >
+        <span className={`text-sm truncate ${isPlaceholder ? 'text-ink/45' : 'font-medium text-ink'}`}>
+          {currentOpt ? currentOpt.label : ''}
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-ink/45 transition-transform duration-200 shrink-0 ${
+            open ? 'rotate-180 text-cobalt' : ''
+          }`}
+          aria-hidden
+        />
+      </button>
+
+      {open && options.length > 0 && createPortal(
+        <div
+          ref={popoverRef}
+          role="listbox"
+          aria-label={ariaLabel}
+          style={{
+            position: 'fixed',
+            top: `${pos.top}px`,
+            left: `${pos.left}px`,
+            transform: pos.flipUp ? 'translateY(-100%)' : undefined,
+            width: `${Math.max(pos.triggerWidth || 180, 160)}px`,
+          }}
+          className="z-[75] bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 p-1.5 animate-scale-in"
+        >
+          <div ref={listRef} className="max-h-60 overflow-y-auto space-y-0.5">
+            {options.map((opt, idx) => {
+              const active = opt.value === strValue;
+              return (
+                <button
+                  key={`${opt.value}-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  data-active={active}
+                  disabled={opt.disabled}
+                  onClick={() => selectOption(opt)}
+                  className={`w-full px-3 py-2 rounded-xl text-sm text-left flex items-center justify-between gap-2 transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-xs'
+                      : 'text-ink/85 hover:bg-cobalt/8 hover:text-cobalt'
+                  } disabled:opacity-40`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
 }
 
 export function Textarea({ className = '', ...rest }) {
@@ -40,7 +202,7 @@ export function Textarea({ className = '', ...rest }) {
 }
 
 function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, popHeight) {
-  const [pos, setPos] = useState({ top: 0, left: 0, flipUp: false });
+  const [pos, setPos] = useState({ top: 0, left: 0, flipUp: false, triggerWidth: 0 });
 
   useLayoutEffect(() => {
     if (!open) return undefined;
@@ -48,10 +210,11 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
       const el = triggerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      const effectiveW = popWidth > 0 ? popWidth : Math.max(rect.width, 160);
       const flipUp = rect.bottom + popHeight > window.innerHeight && rect.top > popHeight;
-      const left = Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12));
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - effectiveW - 12));
       const top = flipUp ? rect.top - 8 : rect.bottom + 6;
-      setPos({ top, left, flipUp });
+      setPos({ top, left, flipUp, triggerWidth: rect.width });
     };
     updatePosition();
     window.addEventListener('scroll', updatePosition, true);

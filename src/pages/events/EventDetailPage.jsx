@@ -13,6 +13,7 @@ import { fmtDate, fmtDateTime, fullName } from '../../lib/format.js';
 import { REGISTRATION_TYPES } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
+import { Select } from '../../components/ui/Field.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { LoadingState, ErrorState, EmptyState } from '../../components/ui/States.jsx';
@@ -76,14 +77,13 @@ function RegistrationCard({
       {isAdmin && event.event_levels.length > 1 && (
         <div>
           <label className="text-xs text-ink/60 block mb-1" htmlFor="admin-level-card">ลงชื่อในระดับ (ผู้ดูแล)</label>
-          <select
+          <Select
             id="admin-level-card"
-            className="w-full min-h-10 px-3 rounded-xl border border-line bg-white text-sm"
             value={effectiveLevel?.id ?? ''}
             onChange={(e) => setAdminLevelId(e.target.value)}
           >
             {event.event_levels.map((l) => <option key={l.id} value={l.id}>{l.level}</option>)}
-          </select>
+          </Select>
         </div>
       )}
 
