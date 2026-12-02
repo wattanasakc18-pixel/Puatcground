@@ -481,14 +481,23 @@ export default function ProfilePage() {
 
       <Modal open={editOpen} onClose={() => !saving && setEditOpen(false)} title="แก้ไขโปรไฟล์">
         <div className="space-y-4">
-          <div className="flex items-center gap-4">
-            <label className="relative w-16 h-16 rounded-2xl bg-bg border border-dashed border-line flex items-center justify-center overflow-hidden cursor-pointer shrink-0">
+          <div className="rounded-2xl bg-gradient-to-r from-surface/90 via-blue-50/45 to-indigo-50/40 border border-line/80 p-4 flex items-center gap-4">
+            <div className="w-18 h-18 rounded-full ring-2 ring-white shadow-md bg-white overflow-hidden flex items-center justify-center shrink-0">
               {avatarPreview || profile?.avatar_url
                 ? <img src={avatarPreview || profile.avatar_url} alt="รูปโปรไฟล์" className="w-full h-full object-cover" />
                 : <ImagePlus className="w-6 h-6 text-ink/40" />}
-              <input type="file" accept="image/*" onChange={pickAvatar} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="เปลี่ยนรูปโปรไฟล์" />
-            </label>
-            <p className="text-sm text-ink/60">รูปโปรไฟล์ ไม่เกิน 2 MB<br />รหัสนักศึกษาเปลี่ยนไม่ได้</p>
+            </div>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div>
+                <p className="text-sm font-semibold text-ink leading-snug">รูปโปรไฟล์</p>
+                <p className="text-xs text-ink/55 leading-relaxed">รองรับไฟล์ภาพไม่เกิน 2 MB · รหัสนักศึกษาเปลี่ยนไม่ได้</p>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-cobalt bg-white hover:bg-cobalt/5 border border-cobalt/25 rounded-xl px-3 py-1.5 shadow-2xs transition-colors cursor-pointer">
+                <ImagePlus className="w-3.5 h-3.5" aria-hidden />
+                <span>{avatarFile ? 'เปลี่ยนรูปอีกครั้ง' : 'เลือกรูปใหม่'}</span>
+                <input type="file" accept="image/*" onChange={pickAvatar} className="sr-only" aria-label="เปลี่ยนรูปโปรไฟล์" />
+              </label>
+            </div>
           </div>
           {(levelChanged || deptChanged) && (
             <p className="text-sm bg-sun/5 border border-sun/20 rounded-xl px-3 py-2">
@@ -542,9 +551,9 @@ export default function ProfilePage() {
             </Field>
           </div>
           {saveError && <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{saveError}</p>}
-          <div className="flex gap-2 justify-end">
-            <Button variant="secondary" onClick={() => setEditOpen(false)} disabled={saving}>ยกเลิก</Button>
-            <Button onClick={saveProfile} loading={saving}>บันทึก</Button>
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <Button variant="secondary" onClick={() => setEditOpen(false)} disabled={saving} className="w-full">ยกเลิก</Button>
+            <Button onClick={saveProfile} loading={saving} className="w-full">บันทึก</Button>
           </div>
         </div>
       </Modal>
