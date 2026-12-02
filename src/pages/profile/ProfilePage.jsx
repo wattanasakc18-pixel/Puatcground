@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2, ImagePlus, History } from 'lucide-react';
+import {
+  Pencil, Trash2, ImagePlus, History, Mail, Phone, IdCard,
+  Building2, GraduationCap, CalendarCheck2, KeyRound, ShieldCheck,
+  CalendarDays, ArrowRight, Users,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useMyRegistrations, useDepartments } from '../../hooks/useQueries.js';
 import { updateProfile } from '../../api/profiles.js';
@@ -40,6 +44,7 @@ export default function ProfilePage() {
 
   const [pw, setPw] = useState('');
   const [pwConfirm, setPwConfirm] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [pwError, setPwError] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
 
@@ -124,7 +129,8 @@ export default function ProfilePage() {
     }
   };
 
-  const savePassword = async () => {
+  const savePassword = async (e) => {
+    e?.preventDefault();
     if (pw.length < 8) { setPwError('รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'); return; }
     if (pw !== pwConfirm) { setPwError('รหัสผ่านไม่ตรงกัน'); return; }
     setPwSaving(true);
@@ -188,131 +194,286 @@ export default function ProfilePage() {
 
   const levelChanged = form.level && form.level !== profile?.level;
   const deptChanged = form.department_id && form.department_id !== profile?.department_id;
+  const activeRegCount = useMemo(() => regs.filter((r) => !r.cancelled_at).length, [regs]);
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
 
-      {/* ── Hero Profile Card ── */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-600/20 animate-fade-up">
-        <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-cyan-300/30 blur-3xl animate-float pointer-events-none" aria-hidden />
-        <div className="absolute -bottom-16 -left-12 w-56 h-56 rounded-full bg-amber-300/20 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
-        <div className="relative flex items-center gap-3 sm:gap-5">
-          <div className="relative shrink-0 rounded-full ring-2 ring-white/50 p-0.5">
-            <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-14 h-14 sm:w-20 sm:h-20 text-lg sm:text-2xl" />
+      {/* ── Cover-Style Profile Card ── */}
+      <section className="bg-white rounded-3xl border border-line/85 shadow-md shadow-indigo-950/5 overflow-hidden animate-fade-up">
+        {/* Aurora Cover Banner */}
+        <div className="relative h-28 sm:h-36 bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient overflow-hidden">
+          <div className="absolute -top-16 -left-10 w-64 h-64 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
+          <div className="absolute -bottom-20 -right-10 w-72 h-72 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+          <div
+            className="absolute inset-0 opacity-20 pointer-events-none"
+            style={{
+              backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px), radial-gradient(circle at 75% 75%, white 1.5px, transparent 1.5px)',
+              backgroundSize: '30px 30px',
+            }}
+          />
+          <div className="relative h-full flex items-start justify-end p-4 sm:p-5">
+            <button
+              type="button"
+              onClick={openEdit}
+              className="inline-flex items-center gap-1.5 bg-white/95 hover:bg-white text-indigo-700 font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-md shadow-black/15 hover:-translate-y-0.5 transition-all cursor-pointer btn-press"
+            >
+              <Pencil className="w-3.5 h-3.5" /> แก้ไขโปรไฟล์
+            </button>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-white/70 text-xs mb-0.5">รหัสนักศึกษา {profile?.student_code}</p>
-            <p className="text-base sm:text-xl font-bold leading-snug">{fullName(profile)}</p>
-            <div className="flex flex-wrap gap-1.5 mt-1.5">
-              {profile?.role && (
-                <span className={`text-xs font-semibold rounded-full px-2 py-0.5 ${
-                  profile.role === 'admin'
-                    ? 'bg-sun/80 text-white'
-                    : profile.role === 'organizer'
-                    ? 'bg-leaf/70 text-white'
-                    : 'bg-white/20 text-white'
-                }`}>
-                  {ROLE_LABELS[profile.role] ?? profile.role}
-                </span>
-              )}
-              {profile?.level && (
-                <span className="bg-white/20 text-white text-xs font-medium rounded-full px-2 py-0.5">{profile.level}</span>
-              )}
-              {profile?.department_name && (
-                <span className="bg-white/20 text-white text-xs font-medium rounded-full px-2 py-0.5">{profile.department_name}</span>
-              )}
-              {profile?.class_room && (
-                <span className="bg-white/20 text-white text-xs font-medium rounded-full px-2 py-0.5">ห้อง {profile.class_room}</span>
-              )}
-            </div>
-          </div>
-          <Button variant="secondary" onClick={openEdit} className="shrink-0 !px-3 !min-h-9 text-sm">
-            <Pencil className="w-3.5 h-3.5" /> แก้ไข
-          </Button>
         </div>
 
-        {/* Info row */}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-t border-white/20 text-xs sm:text-sm">
-          <div className="flex items-center gap-1.5 text-white/80">
-            <span className="text-white/50">อีเมล</span>
-            <span className="font-medium truncate max-w-[180px]">{profile?.email || '-'}</span>
+        {/* Avatar + Identity */}
+        <div className="px-5 sm:px-7 pb-6">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12 sm:-mt-14">
+            <div className="relative w-fit shrink-0">
+              <div className="rounded-full ring-4 ring-white shadow-xl bg-white p-0.5">
+                <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-22 h-22 sm:w-28 sm:h-28 text-2xl sm:text-3xl" />
+              </div>
+              <button
+                type="button"
+                onClick={openEdit}
+                title="เปลี่ยนรูปโปรไฟล์"
+                aria-label="เปลี่ยนรูปโปรไฟล์"
+                className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-white text-cobalt border border-line shadow-md flex items-center justify-center hover:bg-cobalt hover:text-white transition-colors cursor-pointer"
+              >
+                <ImagePlus className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="min-w-0 flex-1 sm:pb-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight break-words">
+                  {fullName(profile)}
+                </h1>
+                {profile?.role && (
+                  <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 shadow-2xs ${
+                    profile.role === 'admin'
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'
+                      : profile.role === 'organizer'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white'
+                      : 'bg-cobalt/10 text-cobalt border border-cobalt/20'
+                  }`}>
+                    {ROLE_LABELS[profile.role] ?? profile.role}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                {profile?.student_code && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink/70 bg-surface border border-line/75 rounded-full px-2.5 py-1">
+                    <IdCard className="w-3.5 h-3.5 text-cobalt" aria-hidden />
+                    {profile.student_code}
+                  </span>
+                )}
+                {profile?.department_name && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink/70 bg-surface border border-line/75 rounded-full px-2.5 py-1">
+                    <Building2 className="w-3.5 h-3.5 text-indigo-500" aria-hidden />
+                    {profile.department_name}
+                  </span>
+                )}
+                {(profile?.level || profile?.class_room) && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink/70 bg-surface border border-line/75 rounded-full px-2.5 py-1">
+                    <GraduationCap className="w-3.5 h-3.5 text-fuchsia-500" aria-hidden />
+                    {[profile?.level, profile?.class_room ? `ห้อง ${profile.class_room}` : ''].filter(Boolean).join(' · ')}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 text-white/80">
-            <span className="text-white/50">เบอร์โทร</span>
-            <span className="font-medium">{profile?.phone || '-'}</span>
+        </div>
+
+        {/* Contact & Activity Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 px-5 sm:px-7 py-4 bg-gradient-to-r from-surface/80 via-blue-50/35 to-fuchsia-50/30 border-t border-line/70">
+          <div className="flex items-center gap-3 bg-white/90 rounded-2xl border border-line/70 px-3.5 py-2.5">
+            <span className="w-9 h-9 rounded-xl bg-blue-50 text-cobalt border border-blue-100 flex items-center justify-center shrink-0">
+              <Mail className="w-4 h-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink/45">อีเมลติดต่อ</p>
+              <p className="text-xs sm:text-sm font-semibold text-ink break-all leading-snug">
+                {profile?.email || 'ยังไม่ระบุ'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 bg-white/90 rounded-2xl border border-line/70 px-3.5 py-2.5">
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+              <Phone className="w-4 h-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink/45">เบอร์โทรศัพท์</p>
+              <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">
+                {profile?.phone || 'ยังไม่ระบุ'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 bg-white/90 rounded-2xl border border-line/70 px-3.5 py-2.5">
+            <span className="w-9 h-9 rounded-xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center shrink-0">
+              <CalendarCheck2 className="w-4 h-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-medium text-ink/45">กิจกรรมที่ลงชื่ออยู่</p>
+              <p className="text-xs sm:text-sm font-semibold text-ink tabular-nums">
+                {activeRegCount} รายการ
+                {regs.length > activeRegCount && (
+                  <span className="text-xs font-normal text-ink/45"> (ทั้งหมด {regs.length})</span>
+                )}
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── เปลี่ยนรหัสผ่าน (mobile: full width, desktop: sidebar) ── */}
-      <div className="grid lg:grid-cols-[1fr_300px] gap-4 items-start">
+      {/* ── Main Content Grid ── */}
+      <div className="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
 
         {/* ── ประวัติการลงชื่อ ── */}
-        <section className="bg-white rounded-2xl border border-line p-4 sm:p-5" aria-label="ประวัติการลงชื่อ">
-          <h2 className="font-semibold mb-3 text-sm sm:text-base">ประวัติการลงชื่อ</h2>
-          {regsQuery.isPending ? <LoadingState /> : regsQuery.isError ? (
-            <ErrorState message={toThaiError(regsQuery.error)} onRetry={() => regsQuery.refetch()} />
-          ) : regs.length === 0 ? (
-            <EmptyState
-              icon={History}
-              title="ยังไม่มีประวัติการลงชื่อ"
-              hint="ไปลงชื่อเป็นตัวแทนกิจกรรมได้ที่หน้ากิจกรรมและลงชื่อ"
-              action={<Link to="/events"><Button variant="secondary">ดูกิจกรรม</Button></Link>}
-            />
-          ) : (
-            <ul className="space-y-2">
-              {regs.map((reg) => {
-                const cancelled = Boolean(reg.cancelled_at);
-                const el = reg.event_levels;
-                const ev = el?.events;
-                const fields = fieldsForLevel(fieldsQuery.data?.filter((f) => f.event_id === el?.event_id), el?.level);
-                return (
-                  <li key={reg.id} className={`border border-line rounded-xl p-3 sm:p-4 ${cancelled ? 'opacity-50' : ''}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <Link to={`/events/${ev?.id}`} className="font-medium text-cobalt hover:underline text-sm">{ev?.title}</Link>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-ink/60">
-                          <LevelBadge level={el?.level} />
-                          <span>จัด {fmtDate(el?.event_date)}</span>
-                          {reg.team_id && (
-                            <span className="rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200/70 px-2 py-0.5 font-medium">
-                              {reg.registered_by && reg.registered_by !== user?.id ? 'ถูกเพิ่มเข้าทีม' : 'หัวหน้าทีม'}
+        <section className="bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden animate-fade-up stagger-2" aria-label="ประวัติการลงชื่อ">
+          <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-line/70">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-sm shadow-blue-500/25 flex items-center justify-center shrink-0">
+                <History className="w-5 h-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-bold text-base text-ink leading-snug">ประวัติการลงชื่อ</h2>
+                <p className="text-xs text-ink/55">รายการกิจกรรมที่คุณลงชื่อเข้าร่วมทั้งหมด</p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-ink/60 bg-surface border border-line/80 rounded-full px-2.5 py-0.5 shrink-0 whitespace-nowrap">
+              {regs.length} รายการ
+            </span>
+          </div>
+
+          <div className="p-5 sm:p-6">
+            {regsQuery.isPending ? <LoadingState /> : regsQuery.isError ? (
+              <ErrorState message={toThaiError(regsQuery.error)} onRetry={() => regsQuery.refetch()} />
+            ) : regs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100/80 border border-indigo-200/60 text-cobalt flex items-center justify-center mb-4">
+                  <History className="w-7 h-7" aria-hidden />
+                </div>
+                <h3 className="font-bold text-base text-ink">ยังไม่มีประวัติการลงชื่อ</h3>
+                <p className="text-sm text-ink/55 mt-1 max-w-xs leading-relaxed">
+                  ไปเลือกกิจกรรมที่เปิดรับสมัครและลงชื่อเป็นตัวแทนแผนกได้เลย
+                </p>
+                <Link to="/events" className="mt-5">
+                  <Button variant="primary" size="sm">
+                    ดูกิจกรรมทั้งหมด <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {regs.map((reg) => {
+                  const cancelled = Boolean(reg.cancelled_at);
+                  const el = reg.event_levels;
+                  const ev = el?.events;
+                  const fields = fieldsForLevel(fieldsQuery.data?.filter((f) => f.event_id === el?.event_id), el?.level);
+                  return (
+                    <li
+                      key={reg.id}
+                      className={`rounded-2xl border p-4 transition-all ${
+                        cancelled
+                          ? 'border-line/70 bg-surface/50 opacity-65'
+                          : 'border-line/85 border-l-4 border-l-cobalt bg-white hover:border-cobalt/35 hover:shadow-sm'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link to={`/events/${ev?.id}`} className="font-bold text-ink hover:text-cobalt transition-colors text-sm sm:text-base leading-snug inline-block">
+                            {ev?.title}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-ink/60">
+                            <LevelBadge level={el?.level} />
+                            <span className="inline-flex items-center gap-1 bg-surface border border-line/65 rounded-full px-2 py-0.5">
+                              <CalendarDays className="w-3 h-3 text-cobalt/80" aria-hidden />
+                              จัด {fmtDate(el?.event_date)}
                             </span>
-                          )}
-                          {cancelled && <span className="rounded-full bg-ink/10 px-2 py-0.5">ยกเลิกแล้ว</span>}
+                            {reg.team_id && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200/70 px-2 py-0.5 font-semibold">
+                                <Users className="w-3 h-3" aria-hidden />
+                                {reg.registered_by && reg.registered_by !== user?.id ? 'ถูกเพิ่มเข้าทีม' : 'หัวหน้าทีม'}
+                              </span>
+                            )}
+                            {cancelled && <span className="rounded-full bg-ink/10 text-ink/60 px-2 py-0.5 font-medium">ยกเลิกแล้ว</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <div className="mt-1.5">
-                      <AnswersSummary fields={fields} answers={reg.answers} />
-                    </div>
-                    {!cancelled && canModify(reg) && (
-                      <div className="flex gap-2 mt-2">
-                        <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}><Pencil className="w-3 h-3" /> แก้ไข</Button>
-                        <Button variant="danger" className="text-xs !min-h-8 !px-3" onClick={() => setCancelling(reg)}><Trash2 className="w-3 h-3" /> ยกเลิก</Button>
+                      <div className="mt-2.5">
+                        <AnswersSummary fields={fields} answers={reg.answers} />
                       </div>
-                    )}
-                    {!cancelled && !canModify(reg) && (
-                      <p className="text-xs text-ink/50 mt-1.5">ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                      {!cancelled && canModify(reg) && (
+                        <div className="flex gap-2 mt-3 pt-2.5 border-t border-line/60">
+                          <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}>
+                            <Pencil className="w-3 h-3" /> แก้ไขคำตอบ
+                          </Button>
+                          <Button variant="danger" className="text-xs !min-h-8 !px-3" onClick={() => setCancelling(reg)}>
+                            <Trash2 className="w-3 h-3" /> ยกเลิก
+                          </Button>
+                        </div>
+                      )}
+                      {!cancelled && !canModify(reg) && (
+                        <p className="text-xs text-ink/50 mt-2.5 pt-2 border-t border-line/60">
+                          ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
 
         {/* ── Sidebar: เปลี่ยนรหัสผ่าน ── */}
-        <section className="bg-white rounded-2xl border border-line p-4 sm:p-5">
-          <h2 className="font-semibold mb-3 text-sm sm:text-base">เปลี่ยนรหัสผ่าน</h2>
-          <div className="space-y-3">
-            <Field label="รหัสผ่านใหม่" required error={pwError}>
-              <Input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
-            </Field>
-            <Field label="ยืนยันรหัสผ่านใหม่" required>
-              <Input type="password" value={pwConfirm} onChange={(e) => setPwConfirm(e.target.value)} autoComplete="new-password" />
-            </Field>
-            <Button onClick={savePassword} loading={pwSaving} className="w-full">เปลี่ยนรหัสผ่าน</Button>
+        <section className="bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden animate-fade-up stagger-3">
+          <div className="h-1.5 bg-gradient-to-r from-cobalt via-indigo-500 to-fuchsia-500" aria-hidden />
+          <div className="p-5 sm:p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-sm shadow-fuchsia-500/25 flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-bold text-base text-ink leading-snug">เปลี่ยนรหัสผ่าน</h2>
+                <p className="text-xs text-ink/55">ตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร</p>
+              </div>
+            </div>
+
+            <form onSubmit={savePassword} className="space-y-3.5">
+              <Field label="รหัสผ่านใหม่" required error={pwError}>
+                <div className="relative">
+                  <Input
+                    type={showPw ? 'text' : 'password'}
+                    value={pw}
+                    onChange={(e) => setPw(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="อย่างน้อย 8 ตัวอักษร"
+                    className="pr-14"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    className="absolute right-3 top-0 h-full flex items-center text-xs font-semibold text-cobalt cursor-pointer"
+                  >
+                    {showPw ? 'ซ่อน' : 'แสดง'}
+                  </button>
+                </div>
+              </Field>
+              <Field label="ยืนยันรหัสผ่านใหม่" required>
+                <Input
+                  type={showPw ? 'text' : 'password'}
+                  value={pwConfirm}
+                  onChange={(e) => setPwConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="กรอกรหัสผ่านใหม่อีกครั้ง"
+                />
+              </Field>
+              <Button type="submit" loading={pwSaving} className="w-full mt-1">
+                <ShieldCheck className="w-4 h-4" /> บันทึกรหัสผ่านใหม่
+              </Button>
+            </form>
           </div>
         </section>
 
