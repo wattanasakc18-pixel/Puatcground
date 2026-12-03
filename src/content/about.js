@@ -19,15 +19,17 @@ export const about = {
       channels: [
         { type: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/share/18t88eruuk/?mibextid=wwXIfr' },
         { type: 'line', label: 'LINE', href: 'https://line.me/ti/p/xu8ccKFZOp' },
-        { type: 'instagram', label: 'IG (@wcjj_0x)', href: 'https://www.instagram.com/wcjj_0x?jplx=NW9vODl2cXU2Mm51&utm_source=qr' },
+        { type: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/wcjj_0x?jplx=NW9vODl2cXU2Mm51&utm_source=qr' },
       ],
     },
     {
       name: 'นายกีรติ วงค์คม',
+      phone: '06425893325',
+      phoneHref: 'tel:06425893325',
       channels: [
         { type: 'facebook', label: 'Facebook', href: 'https://www.facebook.com/keerati.wongkom.7' },
         { type: 'line', label: 'LINE', href: 'https://line.me/ti/p/O_fQBvlCxe' },
-        { type: 'instagram', label: 'IG (@ang3l_seven)', href: 'https://www.instagram.com/ang3l_seven/' },
+        { type: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/ang3l_seven/' },
       ],
     },
   ],

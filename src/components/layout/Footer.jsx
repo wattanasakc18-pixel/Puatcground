@@ -40,7 +40,7 @@ export default function Footer() {
 
           {/* Quick links */}
           <div className="md:col-span-4 space-y-2.5">
-            <h2 className="text-xs sm:text-sm font-bold text-ink">เมนูลัด</h2>
+            <h2 className="text-xs sm:text-sm font-bold text-ink">เมนูหลัก</h2>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
               {QUICK_LINKS.map((l) => (
                 <li key={l.to}>
@@ -76,9 +76,8 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="mt-7 pt-5 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink/55 text-center sm:text-left">
+        <div className="mt-7 pt-5 border-t border-line/70 flex items-center justify-center sm:justify-between text-xs text-ink/55 text-center sm:text-left">
           <p>© {thaiYear} Puatc Ground · วิทยาลัยเทคนิคปัว</p>
-          <p>ระบบลงชื่อตัวแทนทำกิจกรรมออนไลน์</p>
         </div>
       </div>
     </footer>

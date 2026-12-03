@@ -256,7 +256,7 @@ export default function UsersPage() {
       ) : (
         <div className={`space-y-2 transition-opacity ${users.isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
           {userItems.map((u) => (
-            <div key={u.id} className="bg-white rounded-2xl border border-line p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div key={u.id} className="bg-white rounded-2xl border border-line p-4 flex flex-col lg:flex-row lg:items-center gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <Avatar url={u.avatar_url} name={fullName(u)} />
                 <div className="min-w-0">
@@ -268,19 +268,19 @@ export default function UsersPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Select
                   value={u.role}
                   onChange={(e) => requestRoleChange(u, e.target.value)}
                   aria-label={`บทบาทของ ${fullName(u)}`}
-                  className="min-h-11 text-sm w-36"
+                  className="min-h-11 text-sm w-full sm:w-36"
                 >
                   {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </Select>
-                <Button variant="secondary" onClick={() => setOrgTarget(u)} className="text-sm">
+                <Button variant="secondary" onClick={() => setOrgTarget(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
                   <CalendarCheck className="w-4 h-4" /> ดูแลกิจกรรม
                 </Button>
-                <Button variant="secondary" onClick={() => openReset(u)} className="text-sm">
+                <Button variant="secondary" onClick={() => openReset(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
                   <KeyRound className="w-4 h-4" /> รีเซ็ตรหัส
                 </Button>
                 {u.id !== user.id && (

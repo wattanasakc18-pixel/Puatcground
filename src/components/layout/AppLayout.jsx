@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
+import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog, Bell, CheckCircle2, PlayCircle, CheckCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useEventNotifications } from '../../hooks/useEventNotifications.js';
 import { signOut } from '../../api/auth.js';
-import { fullName, fmtDate, todayStr } from '../../lib/format.js';
+import { fullName, fmtDate, fmtDateTime, todayStr } from '../../lib/format.js';
 import Avatar from '../Avatar.jsx';
 import Crest from '../Crest.jsx';
 import Footer from './Footer.jsx';
@@ -31,6 +32,8 @@ export default function AppLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const { notifications, unreadCount, markRead, markAllRead } = useEventNotifications();
   const role = profile?.role ?? 'student';
   const manageLinks = MANAGE_LINKS.filter((l) => l.roles.includes(role));
 
@@ -56,12 +59,13 @@ export default function AppLayout({ children }) {
       >
         ข้ามไปเนื้อหา
       </a>
-      {(manageOpen || profileDropdownOpen) && (
+      {(manageOpen || profileDropdownOpen || notifOpen) && (
         <div
           className="fixed inset-0 z-30"
           onClick={() => {
             setManageOpen(false);
             setProfileDropdownOpen(false);
+            setNotifOpen(false);
           }}
           aria-hidden
         />
@@ -127,10 +131,100 @@ export default function AppLayout({ children }) {
             </nav>
 
             {/* Right side */}
-            <div className="ml-auto flex items-center gap-2.5 shrink-0">
+            <div className="ml-auto flex items-center gap-2 shrink-0">
               <span className="hidden lg:inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-full px-3 py-1">
                 {fmtDate(todayStr())}
               </span>
+
+              {/* Notification Bell (Desktop + Mobile) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    setManageOpen(false);
+                    setProfileDropdownOpen(false);
+                  }}
+                  aria-expanded={notifOpen}
+                  aria-label="การแจ้งเตือนกิจกรรม"
+                  className="relative w-10 h-10 rounded-xl bg-white/80 hover:bg-cobalt/8 border border-line/80 hover:border-cobalt/30 flex items-center justify-center text-ink/75 hover:text-cobalt transition-all btn-press shadow-2xs"
+                >
+                  <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-coral text-white text-[10px] font-bold flex items-center justify-center shadow-sm ring-2 ring-white tabular-nums">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 z-50 w-[calc(100vw-1.5rem)] sm:w-88 bg-white border border-line/85 rounded-2xl shadow-2xl overflow-hidden animate-dropdown">
+                    <div className="px-4 py-3 border-b border-line/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/80 to-fuchsia-50/70 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Bell className="w-4 h-4 text-cobalt" aria-hidden />
+                        <span className="font-bold text-sm text-ink">แจ้งเตือนกิจกรรม</span>
+                        {unreadCount > 0 && (
+                          <span className="text-[11px] font-bold bg-cobalt text-white rounded-full px-2 py-0.5 tabular-nums">
+                            {unreadCount} ใหม่
+                          </span>
+                        )}
+                      </div>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllRead}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt hover:underline cursor-pointer"
+                        >
+                          <CheckCheck className="w-3.5 h-3.5" /> อ่านทั้งหมด
+                        </button>
+                      )}
+                    </div>
+
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-8 text-center text-sm text-ink/55">
+                        <Bell className="w-7 h-7 mx-auto mb-2 text-ink/25" aria-hidden />
+                        <p className="font-medium text-ink/70">ยังไม่มีการแจ้งเตือน</p>
+                        <p className="text-xs text-ink/50 mt-0.5">เมื่อกิจกรรมที่ลงชื่อเริ่มหรือสิ้นสุดจะแจ้งเตือนที่นี่</p>
+                      </div>
+                    ) : (
+                      <ul className="max-h-80 overflow-y-auto divide-y divide-line/65">
+                        {notifications.map((n) => (
+                          <li key={n.id}>
+                            <Link
+                              to={`/events/${n.eventId}`}
+                              onClick={() => {
+                                markRead(n.id);
+                                setNotifOpen(false);
+                              }}
+                              className={`flex items-start gap-3 px-4 py-3 hover:bg-surface/80 transition-colors ${
+                                n.read ? 'opacity-70' : 'bg-cobalt/[0.03]'
+                              }`}
+                            >
+                              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                                n.type === 'started'
+                                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
+                                  : 'bg-blue-50 text-cobalt border border-blue-200/70'
+                              }`}>
+                                {n.type === 'started'
+                                  ? <PlayCircle className="w-4 h-4" aria-hidden />
+                                  : <CheckCircle2 className="w-4 h-4" aria-hidden />}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-bold text-ink">{n.title}</p>
+                                  {!n.read && <span className="w-2 h-2 rounded-full bg-cobalt shrink-0" aria-hidden />}
+                                </div>
+                                <p className="text-xs text-ink/75 mt-0.5 leading-relaxed">{n.message}</p>
+                                <p className="text-[11px] text-ink/45 mt-1">{fmtDateTime(new Date(n.timestamp).toISOString())}</p>
+                              </div>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Desktop Profile Menu */}
               <div className="relative hidden md:block">

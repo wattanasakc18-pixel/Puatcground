@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, ExternalLink } from 'lucide-react';
+import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, Clock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
 import { about } from '../content/about.js';
@@ -76,58 +76,68 @@ function Content() {
       </div>
 
       {/* Info cards 2×2 */}
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-2 gap-4">
         {SECTIONS.map(({ key, icon: Icon, title, accent }, idx) => (
           <div
             key={key}
             style={{ animationDelay: `${(idx + 1) * 60}ms` }}
-            className="bg-white rounded-2xl border border-line/85 p-5 space-y-2.5 card-hover animate-fade-up"
+            className="bg-white rounded-2xl border border-line/85 p-5 space-y-3 card-hover animate-fade-up flex flex-col"
           >
             <div className="flex items-center gap-2.5">
               <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${accent}`}>
                 <Icon className="w-4 h-4" />
               </span>
-              <h2 className="font-semibold text-ink">{title}</h2>
+              <h2 className="font-bold text-ink">{title}</h2>
             </div>
-            <p className="text-ink/75 text-sm whitespace-pre-line leading-relaxed">{about[key]}</p>
-            {key === 'contact' && Array.isArray(about.developers) && about.developers.length > 0 && (
-              <div className="pt-2 space-y-2.5">
-                {about.developers.map((dev) => (
-                  <div key={dev.name} className="rounded-xl bg-surface/75 border border-line/75 p-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs sm:text-sm font-bold text-ink">{dev.name}</span>
-                      {dev.phone && (
-                        <a
-                          href={dev.phoneHref || `tel:${dev.phone.replace(/\D/g, '')}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt hover:underline tabular-nums"
-                        >
-                          <Phone className="w-3.5 h-3.5" aria-hidden />
-                          {dev.phone}
-                        </a>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(dev.channels ?? []).map((ch) => {
-                        const meta = CHANNEL_META[ch.type] ?? CHANNEL_META.facebook;
-                        const ChIcon = meta.icon;
-                        return (
-                          <a
-                            key={ch.label}
-                            href={ch.href}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg border px-2.5 py-1.5 transition-colors ${meta.pill}`}
-                          >
-                            <ChIcon className="w-3.5 h-3.5 shrink-0" aria-hidden />
-                            <span>{ch.label}</span>
-                            <ExternalLink className="w-3 h-3 opacity-60 shrink-0" aria-hidden />
-                          </a>
-                        );
-                      })}
-                    </div>
+
+            {key === 'contact' ? (
+              <div className="space-y-3 flex-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-ink/70 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden />
+                  <span>{about.contact}</span>
+                </div>
+
+                {Array.isArray(about.developers) && about.developers.length > 0 && (
+                  <div className="space-y-2.5">
+                    {about.developers.map((dev) => (
+                      <div key={dev.name} className="rounded-2xl bg-surface/75 border border-line/75 p-3.5 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="text-sm font-bold text-ink">{dev.name}</span>
+                          {dev.phone && (
+                            <a
+                              href={dev.phoneHref || `tel:${dev.phone.replace(/\D/g, '')}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt bg-white border border-cobalt/20 rounded-full px-2.5 py-1 hover:bg-cobalt/5 transition-colors tabular-nums"
+                            >
+                              <Phone className="w-3 h-3" aria-hidden />
+                              {dev.phone}
+                            </a>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {(dev.channels ?? []).map((ch) => {
+                            const meta = CHANNEL_META[ch.type] ?? CHANNEL_META.facebook;
+                            const ChIcon = meta.icon;
+                            return (
+                              <a
+                                key={ch.label}
+                                href={ch.href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold rounded-xl border px-2 py-2 transition-colors ${meta.pill}`}
+                              >
+                                <ChIcon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                                <span className="truncate">{ch.label}</span>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
+            ) : (
+              <p className="text-ink/75 text-sm whitespace-pre-line leading-relaxed">{about[key]}</p>
             )}
           </div>
         ))}
