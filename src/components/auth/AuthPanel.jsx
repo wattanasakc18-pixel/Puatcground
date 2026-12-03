@@ -7,6 +7,18 @@ export default function AuthPanel({ note }) {
 
   return (
     <aside className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-violet-800 animate-gradient text-white flex flex-col justify-between gap-10 p-7 sm:p-10 lg:p-12 lg:min-h-screen">
+      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวซ้อนเป็น overlay บนพื้นหลังสีม่วง-น้ำเงิน */}
+      <img
+        src="/college-aerial.jpg"
+        alt=""
+        aria-hidden
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-28 mix-blend-luminosity scale-[1.02] pointer-events-none select-none"
+      />
+      <div
+        className="absolute inset-0 bg-gradient-to-br from-blue-700/55 via-indigo-800/40 to-violet-950/70 pointer-events-none"
+        aria-hidden
+      />
       {/* floating glowing orbs */}
       <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
       <div className="absolute -bottom-24 -right-20 w-96 h-96 rounded-full bg-fuchsia-400/20 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
