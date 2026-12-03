@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-do
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAdminPendingCounts } from '../../hooks/useQueries.js';
+import { useRealtimeSync } from '../../hooks/useRealtimeSync.js';
 import { signOut } from '../../api/auth.js';
 import { fullName, fmtDate, todayStr } from '../../lib/format.js';
 import Avatar from '../Avatar.jsx';
@@ -34,6 +35,7 @@ export default function AppLayout({ children }) {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const role = profile?.role ?? 'student';
   const manageLinks = MANAGE_LINKS.filter((l) => l.roles.includes(role));
+  useRealtimeSync();
 
   // เลื่อนขึ้นบนสุดทันทีเมื่อสลับหน้า เพื่อไม่ให้แย่งกับ animation page-enter
   useEffect(() => {

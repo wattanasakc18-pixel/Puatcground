@@ -392,6 +392,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
     try {
       await updateEvent(id, { result_text: resultText, result_image_url: resultImageUrl, result_visible: resultVisible });
       queryClient.invalidateQueries({ queryKey: ['event', id] });
+      queryClient.invalidateQueries({ queryKey: ['events'] });
       toast('บันทึกผลลัพธ์แล้ว');
       setEditing(false);
     } catch (err) {
@@ -481,6 +482,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                 try {
                   await updateEvent(event.id, { result_visible: !event.result_visible });
                   queryClient.invalidateQueries({ queryKey: ['event', event.id] });
+                  queryClient.invalidateQueries({ queryKey: ['events'] });
                   toast(event.result_visible ? 'ซ่อนผลลัพธ์จากนักศึกษาแล้ว' : 'เปิดให้นักศึกษาเห็นผลลัพธ์แล้ว');
                 } catch (err) {
                   toast(toThaiError(err, 'บันทึกไม่สำเร็จ'), 'error');
@@ -575,12 +577,12 @@ export default function EventDetailPage() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const eventQuery = useEvent(eventId);
+  const eventQuery = useEvent(eventId, { refetchInterval: 20_000 });
   const fieldsQuery = useFormFields(eventId);
   const regsQuery = useMyRegistrations(true);
   const countsQuery = useDeptCounts();
-  const rosterQuery = useRoster(eventId);
-  const eventCountsQuery = useEventCounts(eventId);
+  const rosterQuery = useRoster(eventId, { refetchInterval: 15_000 });
+  const eventCountsQuery = useEventCounts(eventId, { refetchInterval: 15_000 });
 
   const [activeTab, setActiveTab] = useState('info');
   const [formOpen, setFormOpen] = useState(false);

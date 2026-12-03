@@ -64,6 +64,8 @@ function GeneralTab({ event, onCreated }) {
       } else {
         const created = await createEvent({ ...payload, created_by: user.id, approval_status: isAdmin ? 'approved' : 'pending' });
         queryClient.invalidateQueries({ queryKey: ['events'] });
+        queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+        queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
         toast(isAdmin ? 'สร้างกิจกรรมแล้ว ต่อไปตั้งระดับที่เข้าร่วม' : 'สร้างกิจกรรมแล้ว (รออนุมัติ) ต่อไปตั้งระดับที่เข้าร่วม');
         onCreated(created.id);
       }
@@ -228,6 +230,8 @@ function LevelsTab({ event, rows, setRows }) {
       await queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['event-counts', event.id] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       toast('บันทึกระดับที่เข้าร่วมแล้ว');
 
       // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และมีระดับที่เปิด ให้ส่งแจ้งเตือนนักศึกษาทุกคนอัตโนมัติ (ส่งครั้งแรก)
@@ -523,8 +527,15 @@ export default function EventEditorPage() {
     setApproving(true);
     try {
       await approveEvent(event.id);
+      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+        if (!old) return old;
+        const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
+        const unreadFeedbacks = old.unreadFeedbacks ?? 0;
+        return { pendingEvents, unreadFeedbacks, total: pendingEvents + unreadFeedbacks };
+      });
       await queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
 

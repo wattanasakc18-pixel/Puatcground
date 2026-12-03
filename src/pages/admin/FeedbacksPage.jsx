@@ -19,8 +19,16 @@ export default function FeedbacksPage() {
 
   const toggleRead = async (item) => {
     setBusyId(item.id);
+    const nextIsRead = !item.is_read;
     try {
-      await setFeedbackRead(item.id, !item.is_read);
+      await setFeedbackRead(item.id, nextIsRead);
+      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+        if (!old) return old;
+        const pendingEvents = old.pendingEvents ?? 0;
+        const delta = nextIsRead ? -1 : 1;
+        const unreadFeedbacks = Math.max(0, (old.unreadFeedbacks ?? 0) + delta);
+        return { pendingEvents, unreadFeedbacks, total: pendingEvents + unreadFeedbacks };
+      });
       queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast(item.is_read ? 'ทำเครื่องหมายว่ายังไม่อ่านแล้ว' : 'ทำเครื่องหมายว่าอ่านแล้ว');

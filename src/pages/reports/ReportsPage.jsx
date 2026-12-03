@@ -26,8 +26,8 @@ export default function ReportsPage() {
   }, [events.data, isAdmin, assigned.data, user?.id]);
 
   const event = visibleEvents.find((e) => e.id === eventId) ?? null;
-  const counts = useEventCounts(eventId);
-  const roster = useRoster(eventId);
+  const counts = useEventCounts(eventId, { refetchInterval: 15_000 });
+  const roster = useRoster(eventId, { refetchInterval: 15_000 });
   const fields = useFormFields(eventId);
   const departmentsQuery = useDepartments();
 

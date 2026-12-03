@@ -20,7 +20,13 @@ function TaxonomyPanel({ title, icon: Icon, query, api, queryKey, addPlaceholder
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: [queryKey] });
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: [queryKey] });
+    queryClient.invalidateQueries({ queryKey: ['events'] });
+    queryClient.invalidateQueries({ queryKey: ['roster'] });
+    queryClient.invalidateQueries({ queryKey: ['users'] });
+    queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
+  };
 
   const add = async (e) => {
     e.preventDefault();

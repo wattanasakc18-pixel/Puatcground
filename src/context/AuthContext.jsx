@@ -11,8 +11,9 @@ export function AuthProvider({ children }) {
   const [profileLoading, setProfileLoading] = useState(false);
   const mountedRef = useRef(true);
   const loadedUserIdRef = useRef(null);
+  const lastSilentRefreshRef = useRef(0);
 
-  const loadProfile = useCallback(async (userId) => {
+  const loadProfile = useCallback(async (userId, { silent = false } = {}) => {
     if (!userId) {
       if (mountedRef.current) {
         setProfile(null);
@@ -20,7 +21,7 @@ export function AuthProvider({ children }) {
       }
       return null;
     }
-    if (mountedRef.current) setProfileLoading(true);
+    if (mountedRef.current && !silent) setProfileLoading(true);
     try {
       let p = null;
       try {
@@ -33,16 +34,18 @@ export function AuthProvider({ children }) {
       if (mountedRef.current) {
         setProfile(p);
         loadedUserIdRef.current = p?.id ?? null;
+        lastSilentRefreshRef.current = Date.now();
       }
       return p;
     } catch {
-      if (mountedRef.current) {
+      // ถ้าเป็นการรีเฟรชเงียบในเบื้องหลังและเน็ตสะดุด ให้คงข้อมูลเดิมไว้ไม่เด้งหน้า error
+      if (mountedRef.current && !silent) {
         setProfile(null);
         loadedUserIdRef.current = null;
       }
       return null;
     } finally {
-      if (mountedRef.current) setProfileLoading(false);
+      if (mountedRef.current && !silent) setProfileLoading(false);
     }
   }, []);
 
@@ -96,8 +99,25 @@ export function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
+  // ซิงก์โปรไฟล์เงียบๆ เมื่อผู้ใช้สลับกลับมาเปิดแท็บ (เช่น Admin เพิ่งเปลี่ยนบทบาทให้) สูงสุดทุก 60 วินาที
+  useEffect(() => {
+    const userId = session?.user?.id;
+    if (!userId) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastSilentRefreshRef.current < 60_000) return;
+      loadProfile(userId, { silent: true });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [session?.user?.id, loadProfile]);
+
   const refreshProfile = useCallback(
-    (userId) => loadProfile(userId ?? session?.user?.id),
+    (userId) => {
+      const targetId = userId ?? session?.user?.id;
+      const isSameLoaded = Boolean(targetId) && loadedUserIdRef.current === targetId;
+      return loadProfile(targetId, { silent: isSameLoaded });
+    },
     [loadProfile, session],
   );
 

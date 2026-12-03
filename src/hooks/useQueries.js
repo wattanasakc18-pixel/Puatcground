@@ -8,24 +8,38 @@ import { getRoster } from '../api/roster.js';
 import { listFeedbacks } from '../api/feedbacks.js';
 import { listUsers } from '../api/profiles.js';
 
-const THIRTY_MIN = 30 * 60_000;
-const TWO_MIN = 2 * 60_000;
-const FORTY_FIVE_SEC = 45_000;
+const TEN_MIN = 10 * 60_000;
+const THIRTY_SEC = 30_000;
+const TWENTY_SEC = 20_000;
+const FIFTEEN_SEC = 15_000;
+const TEN_SEC = 10_000;
 
 export function useDepartments() {
-  return useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list, staleTime: THIRTY_MIN });
+  return useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list, staleTime: TEN_MIN });
 }
 
 export function useCategories() {
-  return useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list, staleTime: THIRTY_MIN });
+  return useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list, staleTime: TEN_MIN });
 }
 
-export function useEvents(filters = {}) {
-  return useQuery({ queryKey: ['events', filters], queryFn: () => listEvents(filters), staleTime: TWO_MIN });
+export function useEvents(filters = {}, options = {}) {
+  return useQuery({
+    queryKey: ['events', filters],
+    queryFn: () => listEvents(filters),
+    staleTime: FIFTEEN_SEC,
+    refetchInterval: TWENTY_SEC,
+    ...options,
+  });
 }
 
-export function useEvent(id) {
-  return useQuery({ queryKey: ['event', id], queryFn: () => getEvent(id), enabled: Boolean(id), staleTime: TWO_MIN });
+export function useEvent(id, options = {}) {
+  return useQuery({
+    queryKey: ['event', id],
+    queryFn: () => getEvent(id),
+    enabled: Boolean(id),
+    staleTime: FIFTEEN_SEC,
+    ...options,
+  });
 }
 
 export function useFormFields(eventId, { includeInactive = false } = {}) {
@@ -33,7 +47,7 @@ export function useFormFields(eventId, { includeInactive = false } = {}) {
     queryKey: ['form-fields', eventId, includeInactive],
     queryFn: () => listFormFields(eventId, { includeInactive }),
     enabled: Boolean(eventId),
-    staleTime: TWO_MIN,
+    staleTime: THIRTY_SEC,
   });
 }
 
@@ -43,7 +57,7 @@ export function useMyRegistrations(activeOnly = false) {
     queryKey: ['my-registrations', user?.id, activeOnly],
     queryFn: () => myRegistrations(user.id, { activeOnly }),
     enabled: Boolean(user),
-    staleTime: FORTY_FIVE_SEC,
+    staleTime: FIFTEEN_SEC,
   });
 }
 
@@ -53,34 +67,47 @@ export function useDeptCounts() {
     queryKey: ['dept-counts', profile?.department_id],
     queryFn: () => countsForDept(profile.department_id),
     enabled: Boolean(profile?.department_id),
-    staleTime: TWO_MIN,
+    staleTime: FIFTEEN_SEC,
+    refetchInterval: TWENTY_SEC,
   });
 }
 
-export function useEventCounts(eventId) {
+export function useEventCounts(eventId, options = {}) {
   return useQuery({
     queryKey: ['event-counts', eventId],
     queryFn: () => countsForEvent(eventId),
     enabled: Boolean(eventId),
-    staleTime: FORTY_FIVE_SEC,
+    staleTime: FIFTEEN_SEC,
+    ...options,
   });
 }
 
 export function useAllCounts() {
-  return useQuery({ queryKey: ['all-counts'], queryFn: allCounts, staleTime: TWO_MIN });
+  return useQuery({
+    queryKey: ['all-counts'],
+    queryFn: allCounts,
+    staleTime: TWENTY_SEC,
+    refetchInterval: THIRTY_SEC,
+  });
 }
 
-export function useRoster(eventId) {
+export function useRoster(eventId, options = {}) {
   return useQuery({
     queryKey: ['roster', eventId],
     queryFn: () => getRoster(eventId),
     enabled: Boolean(eventId),
-    staleTime: FORTY_FIVE_SEC,
+    staleTime: FIFTEEN_SEC,
+    ...options,
   });
 }
 
 export function useFeedbacks(unreadOnly = false) {
-  return useQuery({ queryKey: ['feedbacks', unreadOnly], queryFn: () => listFeedbacks({ unreadOnly }), staleTime: FORTY_FIVE_SEC });
+  return useQuery({
+    queryKey: ['feedbacks', unreadOnly],
+    queryFn: () => listFeedbacks({ unreadOnly }),
+    staleTime: TEN_SEC,
+    refetchInterval: FIFTEEN_SEC,
+  });
 }
 
 export function useUsers(filters = {}) {
@@ -88,7 +115,7 @@ export function useUsers(filters = {}) {
     queryKey: ['users', filters],
     queryFn: () => listUsers(filters),
     placeholderData: keepPreviousData,
-    staleTime: FORTY_FIVE_SEC,
+    staleTime: TWENTY_SEC,
   });
 }
 
@@ -97,6 +124,9 @@ export function useOrganizerLevels(userId) {
     queryKey: ['organizer-levels', userId],
     queryFn: () => listOrganizerLevels(userId),
     enabled: Boolean(userId),
+    staleTime: THIRTY_SEC,
+    // ป้องกันการรีเซ็ต checkbox ขณะเปิดหน้าต่างตั้งค่าผู้จัดกิจกรรมค้างไว้แล้วสลับแท็บ
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -107,7 +137,8 @@ export function useAdminPendingCounts() {
   return useQuery({
     queryKey: ['admin-pending-counts'],
     enabled: isAdmin,
-    staleTime: FORTY_FIVE_SEC,
+    staleTime: 0,
+    refetchInterval: TEN_SEC,
     queryFn: async () => {
       const [pendingRes, unreadRes] = await Promise.all([
         supabase.from('events').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending'),

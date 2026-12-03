@@ -48,9 +48,9 @@ export default function RosterPage() {
 
   const eventsQuery = useEvents();
   const departmentsQuery = useDepartments();
-  const rosterQuery = useRoster(eventId);
+  const rosterQuery = useRoster(eventId, { refetchInterval: 15_000 });
   const fieldsQuery = useFormFields(eventId);
-  const countsQuery = useEventCounts(eventId);
+  const countsQuery = useEventCounts(eventId, { refetchInterval: 15_000 });
 
   const canExport = ['admin', 'organizer'].includes(profile?.role);
   const events = eventsQuery.data ?? [];

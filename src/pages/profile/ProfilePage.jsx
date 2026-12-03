@@ -122,6 +122,9 @@ export default function ProfilePage() {
         ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
       });
       await refreshProfile();
+      queryClient.invalidateQueries({ queryKey: ['roster'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       toast('บันทึกโปรไฟล์แล้ว');
       setEditOpen(false);
     } catch (err) {
@@ -170,6 +173,8 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
       queryClient.invalidateQueries({ queryKey: ['roster'] });
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['event-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       setEditing(null);
     } catch (err) {
       setFormError(toThaiError(err));
@@ -186,6 +191,8 @@ export default function ProfilePage() {
       queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
       queryClient.invalidateQueries({ queryKey: ['roster'] });
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['event-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       setCancelling(null);
     } catch (err) {
       toast(toThaiError(err), 'error');

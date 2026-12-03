@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, Clock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
@@ -27,6 +28,7 @@ const CHANNEL_META = {
 function Content() {
   const { session, user } = useAuth();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -38,6 +40,8 @@ function Content() {
     setError('');
     try {
       await sendFeedback(user.id, message.trim());
+      queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('ส่งคำติชมถึงผู้ดูแลระบบแล้ว ขอบคุณสำหรับข้อเสนอแนะ');
       setMessage('');
     } catch (err) {

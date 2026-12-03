@@ -66,12 +66,23 @@ export default function AdminEventsPage() {
   };
 
   const doDelete = async () => {
+    const target = deleteTarget;
+    if (!target) return;
     setBusy(true);
     try {
-      await deleteEvent(deleteTarget.id);
+      await deleteEvent(target.id);
       toast('ลบกิจกรรมแล้ว');
       setDeleteTarget(null);
+      if (target.approval_status !== 'approved') {
+        queryClient.setQueryData(['admin-pending-counts'], (old) => {
+          if (!old) return old;
+          const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
+          const unreadFeedbacks = old.unreadFeedbacks ?? 0;
+          return { pendingEvents, unreadFeedbacks, total: pendingEvents + unreadFeedbacks };
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['event', target.id] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
     } catch (err) {
@@ -91,7 +102,16 @@ export default function AdminEventsPage() {
     try {
       await approveEvent(target.id);
       setApproveTarget(null);
+      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+        if (!old) return old;
+        const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
+        const unreadFeedbacks = old.unreadFeedbacks ?? 0;
+        return { pendingEvents, unreadFeedbacks, total: pendingEvents + unreadFeedbacks };
+      });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['event', target.id] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
 
       // ส่งอีเมลแจ้ง organizer + นักศึกษาทุกคนอัตโนมัติ (fire-and-forget)
