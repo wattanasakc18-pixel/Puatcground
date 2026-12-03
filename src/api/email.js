@@ -37,6 +37,39 @@ export function emailPasswordReset({ email, name, newPassword }) {
   return sendEmail('password_reset', email, { name, newPassword });
 }
 
+/**
+ * แจ้งเตือนทางอีเมลให้สมาชิกที่ถูกหัวหน้าทีมเพิ่มชื่อเข้าทีม (ไม่บล็อกการบันทึก)
+ */
+export async function notifyTeamMembersAdded({ memberIds = [], leaderName = '', eventTitle = '', eventDate = '', level = '' }) {
+  const uniqueIds = [...new Set(memberIds.filter(Boolean))];
+  if (uniqueIds.length === 0) return;
+
+  const { data: members, error } = await supabase
+    .from('profiles')
+    .select('id, title, first_name, last_name, email')
+    .in('id', uniqueIds);
+
+  if (error || !members?.length) return;
+
+  const titleWithLeader = leaderName
+    ? `${eventTitle} (ถูกเพิ่มเข้าทีมโดย ${leaderName})`
+    : `${eventTitle} (ถูกเพิ่มเข้าทีม)`;
+
+  await Promise.allSettled(
+    members
+      .filter((m) => m.email && m.email.trim())
+      .map((m) => {
+        const name = `${m.title ?? ''}${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || 'นักศึกษา';
+        return sendEmail('registered', m.email.trim(), {
+          name,
+          eventTitle: titleWithLeader,
+          eventDate,
+          level: level ? `${level} · รายทีม` : 'รายทีม',
+        });
+      }),
+  );
+}
+
 export async function notifyEventApproved(eventId) {
   // ดึงข้อมูลกิจกรรมพร้อมระดับ
   const { data: event, error: eventErr } = await supabase

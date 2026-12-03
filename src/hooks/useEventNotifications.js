@@ -79,6 +79,29 @@ export function useEventNotifications() {
       const startLabel = el.event_start_time ? `${el.event_start_time.slice(0, 5)} น.` : fmtDate(el.event_date);
       const endLabel = el.event_end_time ? `${el.event_end_time.slice(0, 5)} น.` : fmtDate(el.event_date);
 
+      // 0. ถูกหัวหน้าทีมเพิ่มชื่อเข้าทีม (แสดงย้อนหลังไม่เกิน 7 วัน)
+      if (reg.team_id && reg.registered_by && reg.registered_by !== user?.id && reg.created_at) {
+        const createdMs = new Date(reg.created_at).getTime();
+        if (!Number.isNaN(createdMs) && nowMs - createdMs <= SEVEN_DAYS_MS) {
+          const id = `team:${reg.id}`;
+          if (!seen.has(id)) {
+            seen.add(id);
+            items.push({
+              id,
+              type: 'team_added',
+              eventId: ev.id,
+              eventTitle: ev.title,
+              level: el.level,
+              title: 'คุณถูกเพิ่มเข้าทีม',
+              message: `คุณถูกเพิ่มเป็นสมาชิกทีมในกิจกรรม ${ev.title} (${el.level})`,
+              timestamp: createdMs,
+              isRecent: nowMs - createdMs <= TWENTY_FOUR_HOURS_MS,
+              read: readIds.has(id),
+            });
+          }
+        }
+      }
+
       // กิจกรรมเริ่มดำเนินการแล้ว (แสดงย้อนหลังไม่เกิน 7 วัน)
       if (nowMs >= startMs && nowMs - startMs <= SEVEN_DAYS_MS) {
         const id = `start:${el.id}`;
@@ -122,7 +145,7 @@ export function useEventNotifications() {
 
     items.sort((a, b) => b.timestamp - a.timestamp);
     return items;
-  }, [regsQuery.data, nowMs, readIds]);
+  }, [regsQuery.data, nowMs, readIds, user?.id]);
 
   // เด้ง Toast แจ้งเตือนทันทีสำหรับเหตุการณ์ใหม่ที่เพิ่งเริ่มหรือเพิ่งจบ (ไม่เด้งซ้ำ)
   useEffect(() => {
@@ -135,9 +158,11 @@ export function useEventNotifications() {
         toasted.add(n.id);
         changed = true;
         toast(
-          n.type === 'started'
-            ? `กิจกรรม "${n.eventTitle}" เริ่มดำเนินการแล้ว`
-            : `กิจกรรม "${n.eventTitle}" สิ้นสุดลงแล้ว`,
+          n.type === 'team_added'
+            ? `คุณถูกเพิ่มเข้าทีมในกิจกรรม "${n.eventTitle}"`
+            : n.type === 'started'
+              ? `กิจกรรม "${n.eventTitle}" เริ่มดำเนินการแล้ว`
+              : `กิจกรรม "${n.eventTitle}" สิ้นสุดลงแล้ว`,
         );
       }
     }

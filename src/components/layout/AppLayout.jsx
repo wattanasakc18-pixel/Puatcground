@@ -201,13 +201,17 @@ export default function AppLayout({ children }) {
                               }`}
                             >
                               <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                                n.type === 'started'
-                                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
-                                  : 'bg-blue-50 text-cobalt border border-blue-200/70'
+                                n.type === 'team_added'
+                                  ? 'bg-indigo-50 text-indigo-600 border border-indigo-200/70'
+                                  : n.type === 'started'
+                                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
+                                    : 'bg-blue-50 text-cobalt border border-blue-200/70'
                               }`}>
-                                {n.type === 'started'
-                                  ? <PlayCircle className="w-4 h-4" aria-hidden />
-                                  : <CheckCircle2 className="w-4 h-4" aria-hidden />}
+                                {n.type === 'team_added'
+                                  ? <Users className="w-4 h-4" aria-hidden />
+                                  : n.type === 'started'
+                                    ? <PlayCircle className="w-4 h-4" aria-hidden />
+                                    : <CheckCircle2 className="w-4 h-4" aria-hidden />}
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">

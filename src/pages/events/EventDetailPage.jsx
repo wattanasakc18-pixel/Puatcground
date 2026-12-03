@@ -6,7 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useEventCounts } from '../../hooks/useQueries.js';
 import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
 import { updateEvent } from '../../api/events.js';
-import { emailRegistered } from '../../api/email.js';
+import { emailRegistered, notifyTeamMembersAdded } from '../../api/email.js';
 import { fieldsForLevel, validateAnswers } from '../../lib/answers.js';
 import { registrationStatus, STATUS_META, STATUS_REASONS, eventRunStatus, RUN_STATUS_META } from '../../lib/eventStatus.js';
 import { fmtDate, fmtDateTime, fullName } from '../../lib/format.js';
@@ -592,6 +592,7 @@ export default function EventDetailPage() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [adminLevelId, setAdminLevelId] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
+  const [initialMemberIds, setInitialMemberIds] = useState([]);
   const [editingLeader, setEditingLeader] = useState(null);
 
   const event = eventQuery.data;
@@ -632,6 +633,7 @@ export default function EventDetailPage() {
     setFormErrors({});
     setFormError('');
     setSelectedMembers([]);
+    setInitialMemberIds([]);
     setEditingLeader(profile);
     setEditing(null);
     setFormOpen(true);
@@ -646,14 +648,15 @@ export default function EventDetailPage() {
       const leaderId = reg.registered_by || reg.user_id;
       const leaderRow = teamRoster.find((r) => r.user_id === leaderId);
       setEditingLeader(leaderRow ? { ...leaderRow, id: leaderRow.user_id } : profile);
-      setSelectedMembers(
-        teamRoster
-          .filter((r) => r.user_id && r.user_id !== leaderId)
-          .map((r) => ({ ...r, id: r.user_id })),
-      );
+      const existingMembers = teamRoster
+        .filter((r) => r.user_id && r.user_id !== leaderId)
+        .map((r) => ({ ...r, id: r.user_id }));
+      setSelectedMembers(existingMembers);
+      setInitialMemberIds(existingMembers.map((m) => m.id));
     } else {
       setEditingLeader(profile);
       setSelectedMembers([]);
+      setInitialMemberIds([]);
     }
     setEditing(reg);
     setFormOpen(true);
@@ -679,6 +682,19 @@ export default function EventDetailPage() {
             }
           }
           toast('บันทึกข้อมูลทีมแล้ว');
+          // แจ้งอีเมลเฉพาะเพื่อนที่เพิ่งถูกเพิ่มเข้าทีมใหม่
+          const newlyAddedIds = selectedMembers
+            .map((m) => m.id)
+            .filter((id) => !initialMemberIds.includes(id));
+          if (newlyAddedIds.length > 0 && effectiveLevel) {
+            notifyTeamMembersAdded({
+              memberIds: newlyAddedIds,
+              leaderName: fullName(profile),
+              eventTitle: event.title,
+              eventDate: fmtDate(effectiveLevel.event_date),
+              level: effectiveLevel.level,
+            }).catch(() => {});
+          }
         } else {
           await updateAnswers(editing.id, answers);
           toast('แก้ไขคำตอบแล้ว');
@@ -697,6 +713,15 @@ export default function EventDetailPage() {
           }
           const totalCount = 1 + selectedMembers.length;
           toast(totalCount > 1 ? `ลงชื่อแบบทีมสำเร็จ (${totalCount} คน)` : 'ลงชื่อเป็นตัวแทนสำเร็จ');
+          if (selectedMembers.length > 0) {
+            notifyTeamMembersAdded({
+              memberIds: selectedMembers.map((m) => m.id),
+              leaderName: fullName(profile),
+              eventTitle: event.title,
+              eventDate: fmtDate(effectiveLevel.event_date),
+              level: effectiveLevel.level,
+            }).catch(() => {});
+          }
         } else {
           await register(effectiveLevel.id, user.id, answers);
           toast('ลงชื่อเป็นตัวแทนสำเร็จ');
