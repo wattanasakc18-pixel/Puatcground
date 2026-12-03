@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { departmentsApi, categoriesApi } from '../api/taxonomy.js';
 import { listEvents, getEvent, listFormFields, listOrganizerLevels } from '../api/events.js';
@@ -96,5 +97,29 @@ export function useOrganizerLevels(userId) {
     queryKey: ['organizer-levels', userId],
     queryFn: () => listOrganizerLevels(userId),
     enabled: Boolean(userId),
+  });
+}
+
+// สำหรับ Admin เท่านั้น: นับคำขอจัดกิจกรรมที่รออนุมัติ + คำติชมที่ยังไม่อ่าน (ไม่ยิง query สำหรับนักศึกษา)
+export function useAdminPendingCounts() {
+  const { profile } = useAuth();
+  const isAdmin = profile?.role === 'admin';
+  return useQuery({
+    queryKey: ['admin-pending-counts'],
+    enabled: isAdmin,
+    staleTime: FORTY_FIVE_SEC,
+    queryFn: async () => {
+      const [pendingRes, unreadRes] = await Promise.all([
+        supabase.from('events').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending'),
+        supabase.from('feedbacks').select('id', { count: 'exact', head: true }).eq('is_read', false),
+      ]);
+      const pendingEvents = pendingRes.count ?? 0;
+      const unreadFeedbacks = unreadRes.count ?? 0;
+      return {
+        pendingEvents,
+        unreadFeedbacks,
+        total: pendingEvents + unreadFeedbacks,
+      };
+    },
   });
 }

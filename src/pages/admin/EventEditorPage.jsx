@@ -525,6 +525,7 @@ export default function EventEditorPage() {
       await approveEvent(event.id);
       await queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
 
       // ส่งแจ้งเตือน organizer + นักศึกษาทุกคนอัตโนมัติ

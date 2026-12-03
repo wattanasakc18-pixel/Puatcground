@@ -56,6 +56,7 @@ export default function AdminEventsPage() {
       toast(isAdmin ? 'คัดลอกกิจกรรมแล้ว กรุณาปรับวันที่ของปีใหม่' : 'คัดลอกกิจกรรมแล้ว กิจกรรมใหม่จะรออนุมัติ กรุณาปรับวันที่ของปีใหม่');
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       navigate(`/admin/events/${newId}/edit`);
     } catch (err) {
       setCopyError(toThaiError(err, 'คัดลอกไม่สำเร็จ'));
@@ -72,6 +73,7 @@ export default function AdminEventsPage() {
       setDeleteTarget(null);
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
     } catch (err) {
       toast(err.code === '23503'
         ? 'ลบไม่ได้ เนื่องจากมีผู้ลงชื่อกิจกรรมนี้แล้ว'

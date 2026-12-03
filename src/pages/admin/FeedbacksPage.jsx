@@ -22,6 +22,7 @@ export default function FeedbacksPage() {
     try {
       await setFeedbackRead(item.id, !item.is_read);
       queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast(item.is_read ? 'ทำเครื่องหมายว่ายังไม่อ่านแล้ว' : 'ทำเครื่องหมายว่าอ่านแล้ว');
     } catch (err) {
       toast(toThaiError(err, 'อัปเดตไม่สำเร็จ'), 'error');

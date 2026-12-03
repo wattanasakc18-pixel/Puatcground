@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog, Bell, CheckCircle2, PlayCircle, CheckCheck } from 'lucide-react';
+import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useEventNotifications } from '../../hooks/useEventNotifications.js';
+import { useAdminPendingCounts } from '../../hooks/useQueries.js';
 import { signOut } from '../../api/auth.js';
-import { fullName, fmtDate, fmtDateTime, todayStr } from '../../lib/format.js';
+import { fullName, fmtDate, todayStr } from '../../lib/format.js';
 import Avatar from '../Avatar.jsx';
 import Crest from '../Crest.jsx';
 import Footer from './Footer.jsx';
@@ -32,10 +32,18 @@ export default function AppLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const { notifications, unreadCount, markRead, markAllRead } = useEventNotifications();
   const role = profile?.role ?? 'student';
   const manageLinks = MANAGE_LINKS.filter((l) => l.roles.includes(role));
+  const adminCountsQuery = useAdminPendingCounts();
+  const pendingEvents = adminCountsQuery.data?.pendingEvents ?? 0;
+  const unreadFeedbacks = adminCountsQuery.data?.unreadFeedbacks ?? 0;
+  const adminBadgeTotal = adminCountsQuery.data?.total ?? 0;
+
+  const badgeForRoute = (to) => {
+    if (to === '/admin/events') return pendingEvents;
+    if (to === '/admin/feedbacks') return unreadFeedbacks;
+    return 0;
+  };
 
   const logout = async () => {
     await signOut();
@@ -45,7 +53,7 @@ export default function AppLayout({ children }) {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap btn-press ${
+    `px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap btn-press ${
       isActive
         ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-sm shadow-cobalt/25'
         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
@@ -59,13 +67,12 @@ export default function AppLayout({ children }) {
       >
         ข้ามไปเนื้อหา
       </a>
-      {(manageOpen || profileDropdownOpen || notifOpen) && (
+      {(manageOpen || profileDropdownOpen) && (
         <div
           className="fixed inset-0 z-30"
           onClick={() => {
             setManageOpen(false);
             setProfileDropdownOpen(false);
-            setNotifOpen(false);
           }}
           aria-hidden
         />
@@ -82,7 +89,7 @@ export default function AppLayout({ children }) {
                 <span className="block font-display font-bold text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
                   Puatc Ground
                 </span>
-                <span className="block text-[11px] text-ink/55 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัยเทคนิคปัว</span>
+                <span className="hidden xl:block text-[11px] text-ink/55 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัยเทคนิคปัว</span>
               </div>
             </Link>
 
@@ -99,31 +106,45 @@ export default function AppLayout({ children }) {
                   <button
                     onClick={() => setManageOpen((v) => !v)}
                     aria-expanded={manageOpen}
-                    className={`px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-all btn-press ${
+                    className={`px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-all btn-press ${
                       manageOpen
                         ? 'bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow-sm'
                         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
                     }`}
                   >
                     จัดการ
+                    {adminBadgeTotal > 0 && (
+                      <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center shadow-2xs tabular-nums">
+                        {adminBadgeTotal > 99 ? '99+' : adminBadgeTotal}
+                      </span>
+                    )}
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${manageOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {manageOpen && (
-                      <div className="absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-48 animate-dropdown" style={{ transformOrigin: 'top left' }}>
-                        {manageLinks.map((l) => (
-                          <NavLink
-                            key={l.to}
-                            to={l.to}
-                            onClick={() => setManageOpen(false)}
-                            className={({ isActive }) =>
-                              `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                isActive ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xs' : 'text-ink/80 hover:bg-cobalt/8 hover:text-cobalt'
-                              }`
-                            }
-                          >
-                            <l.icon className="w-4 h-4 shrink-0" /> {l.label}
-                          </NavLink>
-                        ))}
+                      <div className="absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-52 animate-dropdown" style={{ transformOrigin: 'top left' }}>
+                        {manageLinks.map((l) => {
+                          const count = badgeForRoute(l.to);
+                          return (
+                            <NavLink
+                              key={l.to}
+                              to={l.to}
+                              onClick={() => setManageOpen(false)}
+                              className={({ isActive }) =>
+                                `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                  isActive ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xs' : 'text-ink/80 hover:bg-cobalt/8 hover:text-cobalt'
+                                }`
+                              }
+                            >
+                              <l.icon className="w-4 h-4 shrink-0" />
+                              <span className="flex-1">{l.label}</span>
+                              {count > 0 && (
+                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                                  {count > 99 ? '99+' : count}
+                                </span>
+                              )}
+                            </NavLink>
+                          );
+                        })}
                       </div>
                   )}
                 </div>
@@ -131,104 +152,10 @@ export default function AppLayout({ children }) {
             </nav>
 
             {/* Right side */}
-            <div className="ml-auto flex items-center gap-2 shrink-0">
-              <span className="hidden lg:inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-full px-3 py-1">
+            <div className="ml-auto flex items-center gap-2.5 shrink-0">
+              <span className="hidden xl:inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-full px-3 py-1 whitespace-nowrap">
                 {fmtDate(todayStr())}
               </span>
-
-              {/* Notification Bell (Desktop + Mobile) */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen((v) => !v);
-                    setManageOpen(false);
-                    setProfileDropdownOpen(false);
-                  }}
-                  aria-expanded={notifOpen}
-                  aria-label="การแจ้งเตือนกิจกรรม"
-                  className="relative w-10 h-10 rounded-xl bg-white/80 hover:bg-cobalt/8 border border-line/80 hover:border-cobalt/30 flex items-center justify-center text-ink/75 hover:text-cobalt transition-all btn-press shadow-2xs"
-                >
-                  <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" aria-hidden />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-coral text-white text-[10px] font-bold flex items-center justify-center shadow-sm ring-2 ring-white tabular-nums">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="fixed sm:absolute right-3 sm:right-0 top-16 sm:top-full sm:mt-2 z-50 w-[calc(100vw-1.5rem)] sm:w-88 bg-white border border-line/85 rounded-2xl shadow-2xl overflow-hidden animate-dropdown">
-                    <div className="px-4 py-3 border-b border-line/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/80 to-fuchsia-50/70 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <Bell className="w-4 h-4 text-cobalt" aria-hidden />
-                        <span className="font-bold text-sm text-ink">แจ้งเตือนกิจกรรม</span>
-                        {unreadCount > 0 && (
-                          <span className="text-[11px] font-bold bg-cobalt text-white rounded-full px-2 py-0.5 tabular-nums">
-                            {unreadCount} ใหม่
-                          </span>
-                        )}
-                      </div>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={markAllRead}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt hover:underline cursor-pointer"
-                        >
-                          <CheckCheck className="w-3.5 h-3.5" /> อ่านทั้งหมด
-                        </button>
-                      )}
-                    </div>
-
-                    {notifications.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-sm text-ink/55">
-                        <Bell className="w-7 h-7 mx-auto mb-2 text-ink/25" aria-hidden />
-                        <p className="font-medium text-ink/70">ยังไม่มีการแจ้งเตือน</p>
-                        <p className="text-xs text-ink/50 mt-0.5">เมื่อกิจกรรมที่ลงชื่อเริ่มหรือสิ้นสุดจะแจ้งเตือนที่นี่</p>
-                      </div>
-                    ) : (
-                      <ul className="max-h-80 overflow-y-auto divide-y divide-line/65">
-                        {notifications.map((n) => (
-                          <li key={n.id}>
-                            <Link
-                              to={`/events/${n.eventId}`}
-                              onClick={() => {
-                                markRead(n.id);
-                                setNotifOpen(false);
-                              }}
-                              className={`flex items-start gap-3 px-4 py-3 hover:bg-surface/80 transition-colors ${
-                                n.read ? 'opacity-70' : 'bg-cobalt/[0.03]'
-                              }`}
-                            >
-                              <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                                n.type === 'team_added'
-                                  ? 'bg-indigo-50 text-indigo-600 border border-indigo-200/70'
-                                  : n.type === 'started'
-                                    ? 'bg-emerald-50 text-emerald-600 border border-emerald-200/70'
-                                    : 'bg-blue-50 text-cobalt border border-blue-200/70'
-                              }`}>
-                                {n.type === 'team_added'
-                                  ? <Users className="w-4 h-4" aria-hidden />
-                                  : n.type === 'started'
-                                    ? <PlayCircle className="w-4 h-4" aria-hidden />
-                                    : <CheckCircle2 className="w-4 h-4" aria-hidden />}
-                              </span>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <p className="text-xs font-bold text-ink">{n.title}</p>
-                                  {!n.read && <span className="w-2 h-2 rounded-full bg-cobalt shrink-0" aria-hidden />}
-                                </div>
-                                <p className="text-xs text-ink/75 mt-0.5 leading-relaxed">{n.message}</p>
-                                <p className="text-[11px] text-ink/45 mt-1">{fmtDateTime(new Date(n.timestamp).toISOString())}</p>
-                              </div>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </div>
 
               {/* Desktop Profile Menu */}
               <div className="relative hidden md:block">
@@ -259,16 +186,25 @@ export default function AppLayout({ children }) {
                         >
                           <User className="w-4 h-4 text-cobalt" /> โปรไฟล์ของฉัน
                         </Link>
-                        {manageLinks.map((l) => (
-                          <Link
-                            key={l.to}
-                            to={l.to}
-                            onClick={() => setProfileDropdownOpen(false)}
-                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt"
-                          >
-                            <l.icon className="w-4 h-4 text-ink/50" /> {l.label}
-                          </Link>
-                        ))}
+                        {manageLinks.map((l) => {
+                          const count = badgeForRoute(l.to);
+                          return (
+                            <Link
+                              key={l.to}
+                              to={l.to}
+                              onClick={() => setProfileDropdownOpen(false)}
+                              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt"
+                            >
+                              <l.icon className="w-4 h-4 text-ink/50 shrink-0" />
+                              <span className="flex-1">{l.label}</span>
+                              {count > 0 && (
+                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                                  {count > 99 ? '99+' : count}
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
                         <div className="h-px bg-line my-1" />
                         <button
                           onClick={logout}
@@ -285,9 +221,14 @@ export default function AppLayout({ children }) {
               <button
                 onClick={() => setMenuOpen(true)}
                 aria-label="เปิดเมนู"
-                className="md:hidden flex items-center gap-1 px-3 min-h-10 rounded-xl bg-cobalt/8 text-cobalt hover:bg-cobalt/15 text-sm font-medium btn-press"
+                className="relative md:hidden flex items-center gap-1 px-3 min-h-10 rounded-xl bg-cobalt/8 text-cobalt hover:bg-cobalt/15 text-sm font-medium btn-press"
               >
                 <Menu className="w-5 h-5" />
+                {adminBadgeTotal > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-coral text-white text-[10px] font-bold flex items-center justify-center shadow-sm ring-2 ring-white tabular-nums">
+                    {adminBadgeTotal > 99 ? '99+' : adminBadgeTotal}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -401,20 +342,29 @@ export default function AppLayout({ children }) {
         {manageLinks.length > 0 && (
           <div className="space-y-1 mt-4 pt-3 border-t border-line">
             <p className="text-xs font-bold text-ink/65 px-3 mb-1.5">การจัดการ</p>
-            {manageLinks.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 min-h-11 rounded-xl font-medium transition-all ${
-                    isActive ? 'text-white bg-gradient-to-r from-indigo-600 to-fuchsia-600 font-semibold shadow-xs' : 'text-ink/80 hover:bg-cobalt/8'
-                  }`
-                }
-              >
-                <l.icon className="w-5 h-5" /> {l.label}
-              </NavLink>
-            ))}
+            {manageLinks.map((l) => {
+              const count = badgeForRoute(l.to);
+              return (
+                <NavLink
+                  key={l.to}
+                  to={l.to}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 min-h-11 rounded-xl font-medium transition-all ${
+                      isActive ? 'text-white bg-gradient-to-r from-indigo-600 to-fuchsia-600 font-semibold shadow-xs' : 'text-ink/80 hover:bg-cobalt/8'
+                    }`
+                  }
+                >
+                  <l.icon className="w-5 h-5 shrink-0" />
+                  <span className="flex-1">{l.label}</span>
+                  {count > 0 && (
+                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                      {count > 99 ? '99+' : count}
+                    </span>
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         )}
 
