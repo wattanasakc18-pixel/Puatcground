@@ -1,16 +1,20 @@
 import { supabase } from '../lib/supabase.js';
 import { fmtDate } from '../lib/format.js';
+import { stripHtmlBrackets } from '../lib/sanitize.js';
 
 /**
  * ส่งอีเมลผ่าน Edge Function send-email
  * type: 'registered' | 'closing_soon' | 'event_ended' | 'event_open' | 'password_reset'
  * to: อีเมลผู้รับ
- * data: ข้อมูลสำหรับ template
+ * data: ข้อมูลสำหรับ template (กรองอักขระ < > กัน HTML Injection ทุกฟิลด์)
  */
 export async function sendEmail(type, to, data = {}) {
   if (!to) return; // ไม่มีอีเมลข้ามไปเลย
+  const safeData = Object.fromEntries(
+    Object.entries(data ?? {}).map(([k, v]) => [k, stripHtmlBrackets(v)]),
+  );
   const { error } = await supabase.functions.invoke('send-email', {
-    body: { type, to, data },
+    body: { type, to: String(to).trim(), data: safeData },
   });
   if (error) throw error;
 }
@@ -38,36 +42,18 @@ export function emailPasswordReset({ email, name, newPassword }) {
 }
 
 /**
- * แจ้งเตือนทางอีเมลให้สมาชิกที่ถูกหัวหน้าทีมเพิ่มชื่อเข้าทีม (ไม่บล็อกการบันทึก)
+ * แจ้งเตือนทางอีเมลให้สมาชิกที่ถูกหัวหน้าทีมเพิ่มชื่อเข้าทีมผ่าน RPC ฝั่งเซิร์ฟเวอร์
+ * (ไม่เปิดเผยอีเมลเพื่อนให้เบราว์เซอร์ และทำงานได้ทั้งนักศึกษาและผู้ดูแลระบบ)
  */
-export async function notifyTeamMembersAdded({ memberIds = [], leaderName = '', eventTitle = '', eventDate = '', level = '' }) {
+export async function notifyTeamMembersAdded({ eventLevelId, memberIds = [] }) {
   const uniqueIds = [...new Set(memberIds.filter(Boolean))];
-  if (uniqueIds.length === 0) return;
+  if (!eventLevelId || uniqueIds.length === 0) return;
 
-  const { data: members, error } = await supabase
-    .from('profiles')
-    .select('id, title, first_name, last_name, email')
-    .in('id', uniqueIds);
-
-  if (error || !members?.length) return;
-
-  const titleWithLeader = leaderName
-    ? `${eventTitle} (ถูกเพิ่มเข้าทีมโดย ${leaderName})`
-    : `${eventTitle} (ถูกเพิ่มเข้าทีม)`;
-
-  await Promise.allSettled(
-    members
-      .filter((m) => m.email && m.email.trim())
-      .map((m) => {
-        const name = `${m.title ?? ''}${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || 'นักศึกษา';
-        return sendEmail('registered', m.email.trim(), {
-          name,
-          eventTitle: titleWithLeader,
-          eventDate,
-          level: level ? `${level} · รายทีม` : 'รายทีม',
-        });
-      }),
-  );
+  const { error } = await supabase.rpc('notify_team_members_added', {
+    p_event_level_id: eventLevelId,
+    p_member_ids: uniqueIds,
+  });
+  if (error) throw error;
 }
 
 export async function notifyEventApproved(eventId) {

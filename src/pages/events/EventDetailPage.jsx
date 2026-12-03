@@ -12,6 +12,7 @@ import { registrationStatus, STATUS_META, STATUS_REASONS, eventRunStatus, RUN_ST
 import { fmtDate, fmtDateTime, fullName } from '../../lib/format.js';
 import { REGISTRATION_TYPES } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
+import { isSafeHttpUrl } from '../../lib/sanitize.js';
 import Button from '../../components/ui/Button.jsx';
 import { Select } from '../../components/ui/Field.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -546,7 +547,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                     {canEdit ? 'ยังไม่มีผลการแข่งขัน กดแก้ไขเพื่อเพิ่ม' : 'ยังไม่มีผลการแข่งขัน'}
                   </p>
                 )}
-                {event.result_image_url && (
+                {isSafeHttpUrl(event.result_image_url) && (
                   <a
                     href={event.result_image_url}
                     target="_blank"
@@ -682,17 +683,14 @@ export default function EventDetailPage() {
             }
           }
           toast('บันทึกข้อมูลทีมแล้ว');
-          // แจ้งอีเมลเฉพาะเพื่อนที่เพิ่งถูกเพิ่มเข้าทีมใหม่
+          // แจ้งอีเมลเฉพาะเพื่อนที่เพิ่งถูกเพิ่มเข้าทีมใหม่ (ผ่าน RPC ฝั่งเซิร์ฟเวอร์)
           const newlyAddedIds = selectedMembers
             .map((m) => m.id)
             .filter((id) => !initialMemberIds.includes(id));
           if (newlyAddedIds.length > 0 && effectiveLevel) {
             notifyTeamMembersAdded({
+              eventLevelId: effectiveLevel.id,
               memberIds: newlyAddedIds,
-              leaderName: fullName(profile),
-              eventTitle: event.title,
-              eventDate: fmtDate(effectiveLevel.event_date),
-              level: effectiveLevel.level,
             }).catch(() => {});
           }
         } else {
@@ -715,11 +713,8 @@ export default function EventDetailPage() {
           toast(totalCount > 1 ? `ลงชื่อแบบทีมสำเร็จ (${totalCount} คน)` : 'ลงชื่อเป็นตัวแทนสำเร็จ');
           if (selectedMembers.length > 0) {
             notifyTeamMembersAdded({
+              eventLevelId: effectiveLevel.id,
               memberIds: selectedMembers.map((m) => m.id),
-              leaderName: fullName(profile),
-              eventTitle: event.title,
-              eventDate: fmtDate(effectiveLevel.event_date),
-              level: effectiveLevel.level,
             }).catch(() => {});
           }
         } else {

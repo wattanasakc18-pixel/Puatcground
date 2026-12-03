@@ -4,6 +4,15 @@ const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!;
 const FROM_EMAIL = Deno.env.get('FROM_EMAIL') ?? 'puatc8508@gmail.com';
 const FROM_NAME = 'Puatc Ground';
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 const TEMPLATES: Record<string, (data: Record<string, string>) => { subject: string; html: string }> = {
   registered: (d) => ({
     subject: `✅ ลงชื่อกิจกรรม "${d.eventTitle}" สำเร็จแล้ว`,
@@ -178,7 +187,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: `unknown type: ${type}` }), { status: 400 });
     }
 
-    const { subject, html } = template(data ?? {});
+    const safeData: Record<string, string> = {};
+    for (const [k, v] of Object.entries(data ?? {})) {
+      safeData[k] = escapeHtml(v);
+    }
+    const { subject, html } = template(safeData);
 
     // เรียก Brevo API
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {

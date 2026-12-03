@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /reports
+Disallow: /profile
+Disallow: /roster
+
+Sitemap: https://puatcground.vercel.app/sitemap.xml
