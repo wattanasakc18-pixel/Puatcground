@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn } from 'lucide-react';
+import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, ExternalLink } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
 import { about } from '../content/about.js';
@@ -8,6 +8,7 @@ import { toThaiError } from '../lib/errors.js';
 import Button from '../components/ui/Button.jsx';
 import { Field, Textarea } from '../components/ui/Field.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
+import Footer from '../components/layout/Footer.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 
 const SECTIONS = [
@@ -16,6 +17,12 @@ const SECTIONS = [
   { key: 'vision',  icon: Eye,    title: 'วิสัยทัศน์',    accent: 'bg-violet-500/12 text-violet-600 border-violet-500/20' },
   { key: 'contact', icon: Phone,  title: 'ข้อมูลติดต่อ', accent: 'bg-sun/12 text-sun border-sun/20' },
 ];
+
+const CHANNEL_META = {
+  facebook:  { icon: Globe,         pill: 'bg-blue-50 text-blue-700 border-blue-200/80 hover:bg-blue-100/80' },
+  line:      { icon: MessageCircle, pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/80' },
+  instagram: { icon: Camera,        pill: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200/80 hover:bg-fuchsia-100/80' },
+};
 
 function Content() {
   const { session, user } = useAuth();
@@ -44,14 +51,25 @@ function Content() {
     <div className="max-w-4xl mx-auto space-y-8">
 
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 animate-gradient rounded-3xl p-8 text-white shadow-xl shadow-cobalt/15 animate-fade-up">
-        <div className="absolute -top-16 -right-12 w-56 h-56 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25 animate-fade-up">
+        {/* floating vibrant orbs */}
+        <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
+        <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+        <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
+        {/* dot pattern overlay */}
+        <div
+          className="absolute inset-0 opacity-20 pointer-events-none"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px), radial-gradient(circle at 75% 75%, white 1.5px, transparent 1.5px)',
+            backgroundSize: '34px 34px',
+          }}
+        />
         <div className="relative">
-          <span className="inline-flex items-center text-xs font-semibold text-white/90 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3 py-1 mb-3">
+          <span className="inline-flex items-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
             Puatc Ground · วิทยาลัยเทคนิคปัว
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold">เกี่ยวกับเรา</h1>
-          <p className="text-sky-100/85 mt-2 text-sm max-w-lg leading-relaxed">
+          <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-xs">เกี่ยวกับเรา</h1>
+          <p className="text-white/90 mt-2 text-sm max-w-lg leading-relaxed">
             ระบบลงชื่อตัวแทนทำกิจกรรม สำหรับนักเรียน นักศึกษา
           </p>
         </div>
@@ -71,7 +89,46 @@ function Content() {
               </span>
               <h2 className="font-semibold text-ink">{title}</h2>
             </div>
-            <p className="text-ink/70 text-sm whitespace-pre-line leading-relaxed">{about[key]}</p>
+            <p className="text-ink/75 text-sm whitespace-pre-line leading-relaxed">{about[key]}</p>
+            {key === 'contact' && Array.isArray(about.developers) && about.developers.length > 0 && (
+              <div className="pt-2 space-y-2.5">
+                {about.developers.map((dev) => (
+                  <div key={dev.name} className="rounded-xl bg-surface/75 border border-line/75 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs sm:text-sm font-bold text-ink">{dev.name}</span>
+                      {dev.phone && (
+                        <a
+                          href={dev.phoneHref || `tel:${dev.phone.replace(/\D/g, '')}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-cobalt hover:underline tabular-nums"
+                        >
+                          <Phone className="w-3.5 h-3.5" aria-hidden />
+                          {dev.phone}
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(dev.channels ?? []).map((ch) => {
+                        const meta = CHANNEL_META[ch.type] ?? CHANNEL_META.facebook;
+                        const ChIcon = meta.icon;
+                        return (
+                          <a
+                            key={ch.label}
+                            href={ch.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg border px-2.5 py-1.5 transition-colors ${meta.pill}`}
+                          >
+                            <ChIcon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                            <span>{ch.label}</span>
+                            <ExternalLink className="w-3 h-3 opacity-60 shrink-0" aria-hidden />
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -138,7 +195,7 @@ export default function AboutPage() {
     return <AppLayout><Content /></AppLayout>;
   }
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
@@ -148,7 +205,8 @@ export default function AboutPage() {
           <Link to="/login" className="text-sm text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-4 py-6"><Content /></main>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6"><Content /></main>
+      <Footer />
     </div>
   );
 }
