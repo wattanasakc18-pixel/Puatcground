@@ -20,15 +20,14 @@
   --shadow-sm: 0 2px 6px -1px rgb(15 23 42 / 0.05);
   --shadow-lg: 0 12px 30px -10px rgb(37 99 235 / 0.16);
   --shadow-glow: 0 0 0 3px rgb(37 99 235 / 0.18);
-  --animate-fade-up: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-fade-in: fade-in 0.35s ease both;
-  --animate-scale-in: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-slide-in: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-up: fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-scale-in: scale-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slide-in: slide-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes fade-up {
-  0%   { opacity: 0; transform: translateY(24px) scale(0.985); }
-  99%  { opacity: 1; transform: translateY(0) scale(1); }
+  0%   { opacity: 0; transform: translate3d(0, 12px, 0); }
   100% { opacity: 1; transform: none; }
 }
 
@@ -38,23 +37,43 @@
 }
 
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.93) translateY(10px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
 @keyframes dropdown-in {
-  from { opacity: 0; transform: scale(0.95) translateY(-8px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-@keyframes toast-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.94); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+@keyframes popover-up {
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.97); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toast-in-top {
+  from { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.95); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toast-in-bottom {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.95); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toast-out-top {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.96); }
+}
+
+@keyframes toast-out-bottom {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to   { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
 }
 
 @keyframes slide-in {
-  from { opacity: 0; transform: translateX(-16px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translate3d(-12px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes shimmer {
@@ -63,14 +82,14 @@
 }
 
 @keyframes float {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33%      { transform: translate(18px, -20px) scale(1.08); }
-  66%      { transform: translate(-14px, 12px) scale(0.95); }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33%      { transform: translate3d(14px, -16px, 0) scale(1.06); }
+  66%      { transform: translate3d(-12px, 10px, 0) scale(0.96); }
 }
 
 @keyframes float-slow {
-  0%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-  50%      { transform: translate(-22px, -20px) rotate(6deg) scale(1.07); }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(-18px, -16px, 0) scale(1.05); }
 }
 
 @keyframes gradient-shift {
@@ -79,66 +98,79 @@
 }
 
 @keyframes sheen {
-  from { transform: translateX(-120%) skewX(-20deg); }
-  to   { transform: translateX(220%) skewX(-20deg); }
+  from { transform: translate3d(-120%, 0, 0) skewX(-20deg); }
+  to   { transform: translate3d(220%, 0, 0) skewX(-20deg); }
 }
 
 @keyframes progress-slide {
-  0%   { transform: translateX(-100%); }
-  50%  { transform: translateX(60%); }
-  100% { transform: translateX(220%); }
+  0%   { transform: translate3d(-100%, 0, 0); }
+  50%  { transform: translate3d(60%, 0, 0); }
+  100% { transform: translate3d(220%, 0, 0); }
 }
 
 .animate-progress-slide {
   animation: progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }
 
-html,
-body {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
-}
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
 
-body {
-  background-color: var(--color-bg);
-  background-image:
-    radial-gradient(at 0% 0%, rgb(56 189 248 / 0.16) 0px, transparent 48%),
-    radial-gradient(at 100% 5%, rgb(168 85 247 / 0.14) 0px, transparent 45%),
-    radial-gradient(at 90% 95%, rgb(16 185 129 / 0.11) 0px, transparent 48%),
-    radial-gradient(at 10% 90%, rgb(245 158 11 / 0.08) 0px, transparent 45%);
-  background-attachment: fixed;
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  line-height: 1.7;
-  -webkit-font-smoothing: antialiased;
-}
+  /* แยกพื้นหลัง Aurora เป็นชั้น fixed เพื่อไม่ให้เบราว์เซอร์ repaint ทุกเฟรมตอนเลื่อนหน้า (แก้ scroll กระตุก) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(at 0% 0%, rgb(56 189 248 / 0.16) 0px, transparent 48%),
+      radial-gradient(at 100% 5%, rgb(168 85 247 / 0.14) 0px, transparent 45%),
+      radial-gradient(at 90% 95%, rgb(16 185 129 / 0.11) 0px, transparent 48%),
+      radial-gradient(at 10% 90%, rgb(245 158 11 / 0.08) 0px, transparent 45%);
+    transform: translateZ(0);
+  }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  line-height: 1.35;
-}
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    line-height: 1.35;
+  }
 
-button {
-  font-family: var(--font-body);
-  cursor: pointer;
-}
+  button {
+    font-family: var(--font-body);
+    cursor: pointer;
+  }
 
-button:disabled {
-  cursor: not-allowed;
-}
+  button:disabled {
+    cursor: not-allowed;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-cobalt);
-  outline-offset: 2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
 
-::selection {
-  background: color-mix(in srgb, var(--color-cobalt) 20%, transparent);
+  ::selection {
+    background: color-mix(in srgb, var(--color-cobalt) 20%, transparent);
+  }
+
+  /* Smooth link/button interactions (อยู่ใน @layer base เพื่อให้ utility อย่าง duration-300 override ได้) */
+  a, button {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
+    transition-duration: 180ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 * {
@@ -165,65 +197,101 @@ button:disabled {
   background: #94a3b8;
 }
 
-/* Smooth link/button interactions */
-a, button {
-  transition-property: color, background-color, border-color, box-shadow, transform, opacity, filter;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+/* ซ่อนแถบเลื่อนหลักของหน้าเว็บ (ประกาศหลัง * เพื่อให้มีผลจริงทุกเบราว์เซอร์) */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
 }
 
 /* Reusable animation classes */
 .page-enter {
-  animation: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-up {
-  animation: fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-in {
-  animation: fade-in 0.3s ease both;
+  animation: fade-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-scale-in {
-  animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scale-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-dropdown {
-  animation: dropdown-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: dropdown-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: top right;
+  will-change: transform, opacity;
+}
+
+.animate-popover-down {
+  animation: dropdown-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.animate-popover-up {
+  animation: popover-up 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
 }
 
 .animate-toast-in {
-  animation: toast-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: toast-in-top 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-toast-out {
+  animation: toast-out-top 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (min-width: 768px) {
+  .animate-toast-in {
+    animation-name: toast-in-bottom;
+  }
+  .animate-toast-out {
+    animation-name: toast-out-bottom;
+  }
 }
 
 .animate-float {
-  animation: float 6.5s ease-in-out infinite;
+  animation: float 9s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-float-slow {
-  animation: float-slow 9s ease-in-out infinite;
+  animation: float-slow 13s ease-in-out infinite;
+  will-change: transform;
 }
 
 .animate-gradient {
-  background-size: 220% 220%;
-  animation: gradient-shift 6s ease infinite;
+  background-size: 200% 200%;
+  animation: gradient-shift 14s ease-in-out infinite;
 }
 
-/* Card hover lift */
+/* Card hover lift (เฉพาะอุปกรณ์ที่มีเมาส์ กัน hover ค้างบนมือถือ) */
 .card-hover {
-  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 220ms ease;
-  will-change: transform;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 200ms ease;
 }
-.card-hover:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 38px -12px rgb(37 99 235 / 0.24), 0 6px 14px -4px rgb(99 102 241 / 0.12);
+@media (hover: hover) {
+  .card-hover:hover {
+    transform: translate3d(0, -4px, 0);
+    box-shadow: 0 18px 34px -12px rgb(37 99 235 / 0.2), 0 6px 14px -4px rgb(99 102 241 / 0.1);
+  }
 }
 .card-hover:active {
-  transform: translateY(-2px) scale(0.99);
+  transform: translate3d(0, -1px, 0) scale(0.99);
 }
 
 /* Glossy light sweep on hover */
@@ -236,17 +304,19 @@ a, button {
   position: absolute;
   inset: 0;
   width: 50%;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.32), transparent);
-  transform: translateX(-140%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-20deg);
   pointer-events: none;
 }
-.shine-hover:hover::after {
-  animation: sheen 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+@media (hover: hover) {
+  .shine-hover:hover::after {
+    animation: sheen 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* Tactile button press */
 .btn-press:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 /* Stagger animation helpers */

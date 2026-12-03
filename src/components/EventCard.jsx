@@ -61,7 +61,7 @@ export default function EventCard({
   const runMeta = runStatus ? RUN_STATUS_META[runStatus] : null;
   const hasPoster = Boolean(event.poster_url);
   const gradient = pickGradient(event.event_categories?.name || event.title || event.id);
-  const delayMs = Math.min(index, 11) * 55;
+  const delayMs = Math.min(index, 7) * 40;
 
   return (
     <Link
@@ -78,7 +78,7 @@ export default function EventCard({
               alt=""
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
+              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 will-change-transform"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
           </>
@@ -269,7 +269,7 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
       <div
         ref={railRef}
         onScroll={handleScroll}
-        className={`-mx-4 px-4 pb-2 flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid ${colsClass} sm:gap-5 sm:overflow-visible`}
+        className={`-mx-4 px-4 pb-2 flex gap-3.5 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid ${colsClass} sm:gap-5 sm:overflow-visible`}
       >
         {items.map((child, idx) => (
           <div

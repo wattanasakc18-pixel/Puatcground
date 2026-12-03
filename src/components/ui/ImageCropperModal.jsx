@@ -203,11 +203,13 @@ export default function ImageCropperModal({
                 ready
                   ? {
                       position: 'absolute',
+                      left: 0,
+                      top: 0,
                       width: `${dispW}px`,
                       height: `${dispH}px`,
                       maxWidth: 'none',
-                      left: `${(boxWidth - dispW) / 2 + clampedX}px`,
-                      top: `${(boxHeight - dispH) / 2 + clampedY}px`,
+                      transform: `translate3d(${(boxWidth - dispW) / 2 + clampedX}px, ${(boxHeight - dispH) / 2 + clampedY}px, 0)`,
+                      willChange: 'transform',
                     }
                   : { opacity: 0 }
               }

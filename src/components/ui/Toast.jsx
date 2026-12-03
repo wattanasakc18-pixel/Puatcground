@@ -7,11 +7,18 @@ const ToastContext = createContext(null);
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
+  const dismiss = useCallback((id) => {
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 260);
+  }, []);
+
   const push = useCallback((message, type = 'success') => {
     const id = crypto.randomUUID();
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3500);
-  }, []);
+    setToasts((prev) => [...prev, { id, message, type, leaving: false }]);
+    setTimeout(() => dismiss(id), 3300);
+  }, [dismiss]);
 
   return (
     <ToastContext.Provider value={push}>
@@ -24,7 +31,10 @@ export function ToastProvider({ children }) {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={`pointer-events-auto inline-flex w-fit max-w-[calc(100vw-2rem)] md:max-w-md items-center gap-2.5 rounded-2xl px-4 py-2.5 text-white shadow-2xl backdrop-blur-md border animate-toast-in ${
+              onClick={() => dismiss(t.id)}
+              className={`pointer-events-auto cursor-pointer inline-flex w-fit max-w-[calc(100vw-2rem)] md:max-w-md items-center gap-2.5 rounded-2xl px-4 py-2.5 text-white shadow-2xl backdrop-blur-md border ${
+                t.leaving ? 'animate-toast-out' : 'animate-toast-in'
+              } ${
                 t.type === 'error'
                   ? 'bg-coral/95 border-rose-300/35 shadow-coral/30'
                   : 'bg-ink/95 border-white/15 shadow-slate-950/25'

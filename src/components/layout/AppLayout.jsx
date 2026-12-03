@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -34,6 +34,13 @@ export default function AppLayout({ children }) {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const role = profile?.role ?? 'student';
   const manageLinks = MANAGE_LINKS.filter((l) => l.roles.includes(role));
+
+  // เลื่อนขึ้นบนสุดทันทีเมื่อสลับหน้า เพื่อไม่ให้แย่งกับ animation page-enter
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setManageOpen(false);
+    setProfileDropdownOpen(false);
+  }, [location.pathname]);
   const adminCountsQuery = useAdminPendingCounts();
   const pendingEvents = adminCountsQuery.data?.pendingEvents ?? 0;
   const unreadFeedbacks = adminCountsQuery.data?.unreadFeedbacks ?? 0;
@@ -104,7 +111,10 @@ export default function AppLayout({ children }) {
               {manageLinks.length > 0 && (
                 <div className="relative">
                   <button
-                    onClick={() => setManageOpen((v) => !v)}
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      setManageOpen((v) => !v);
+                    }}
                     aria-expanded={manageOpen}
                     className={`px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-all btn-press ${
                       manageOpen
@@ -120,33 +130,39 @@ export default function AppLayout({ children }) {
                     )}
                     <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${manageOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  {manageOpen && (
-                      <div className="absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-52 animate-dropdown" style={{ transformOrigin: 'top left' }}>
-                        {manageLinks.map((l) => {
-                          const count = badgeForRoute(l.to);
-                          return (
-                            <NavLink
-                              key={l.to}
-                              to={l.to}
-                              onClick={() => setManageOpen(false)}
-                              className={({ isActive }) =>
-                                `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                                  isActive ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xs' : 'text-ink/80 hover:bg-cobalt/8 hover:text-cobalt'
-                                }`
-                              }
-                            >
-                              <l.icon className="w-4 h-4 shrink-0" />
-                              <span className="flex-1">{l.label}</span>
-                              {count > 0 && (
-                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
-                                  {count > 99 ? '99+' : count}
-                                </span>
-                              )}
-                            </NavLink>
-                          );
-                        })}
-                      </div>
-                  )}
+                  <div
+                    aria-hidden={!manageOpen}
+                    inert={!manageOpen}
+                    className={`absolute left-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-1.5 px-1.5 min-w-52 origin-top-left will-change-transform transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      manageOpen
+                        ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                        : 'opacity-0 -translate-y-1.5 scale-95 pointer-events-none'
+                    }`}
+                  >
+                    {manageLinks.map((l) => {
+                      const count = badgeForRoute(l.to);
+                      return (
+                        <NavLink
+                          key={l.to}
+                          to={l.to}
+                          onClick={() => setManageOpen(false)}
+                          className={({ isActive }) =>
+                            `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                              isActive ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xs' : 'text-ink/80 hover:bg-cobalt/8 hover:text-cobalt'
+                            }`
+                          }
+                        >
+                          <l.icon className="w-4 h-4 shrink-0" />
+                          <span className="flex-1">{l.label}</span>
+                          {count > 0 && (
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                              {count > 99 ? '99+' : count}
+                            </span>
+                          )}
+                        </NavLink>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </nav>
@@ -160,7 +176,10 @@ export default function AppLayout({ children }) {
               {/* Desktop Profile Menu */}
               <div className="relative hidden md:block">
                 <button
-                  onClick={() => setProfileDropdownOpen((v) => !v)}
+                  onClick={() => {
+                    setManageOpen(false);
+                    setProfileDropdownOpen((v) => !v);
+                  }}
                   aria-expanded={profileDropdownOpen}
                   aria-label="เมนูโปรไฟล์"
                   className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white/80 hover:bg-cobalt/8 border border-line/80 hover:border-cobalt/30 transition-all btn-press shadow-2xs"
@@ -170,51 +189,57 @@ export default function AppLayout({ children }) {
                   <ChevronDown className={`w-3.5 h-3.5 text-ink/50 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
-                {profileDropdownOpen && (
-                    <div className="absolute right-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-2 min-w-58 overflow-hidden animate-dropdown">
-                      <div className="px-4 py-2.5 border-b border-line bg-gradient-to-r from-blue-50 via-indigo-50 to-fuchsia-50">
-                        <p className="font-semibold text-sm text-ink truncate">{fullName(profile)}</p>
-                        <p className="text-xs text-ink/65 truncate mt-0.5">
-                          {profile?.student_code ? `${profile.student_code} · ` : ''}{profile?.department_name || 'ไม่ระบุแผนก'}
-                        </p>
-                      </div>
-                      <div className="p-1.5 space-y-0.5">
+                <div
+                  aria-hidden={!profileDropdownOpen}
+                  inert={!profileDropdownOpen}
+                  className={`absolute right-0 top-full mt-2 z-50 bg-white border border-line/80 rounded-2xl shadow-xl py-2 min-w-58 overflow-hidden origin-top-right will-change-transform transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    profileDropdownOpen
+                      ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                      : 'opacity-0 -translate-y-1.5 scale-95 pointer-events-none'
+                  }`}
+                >
+                  <div className="px-4 py-2.5 border-b border-line bg-gradient-to-r from-blue-50 via-indigo-50 to-fuchsia-50">
+                    <p className="font-semibold text-sm text-ink truncate">{fullName(profile)}</p>
+                    <p className="text-xs text-ink/65 truncate mt-0.5">
+                      {profile?.student_code ? `${profile.student_code} · ` : ''}{profile?.department_name || 'ไม่ระบุแผนก'}
+                    </p>
+                  </div>
+                  <div className="p-1.5 space-y-0.5">
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt font-medium"
+                    >
+                      <User className="w-4 h-4 text-cobalt" /> โปรไฟล์ของฉัน
+                    </Link>
+                    {manageLinks.map((l) => {
+                      const count = badgeForRoute(l.to);
+                      return (
                         <Link
-                          to="/profile"
+                          key={l.to}
+                          to={l.to}
                           onClick={() => setProfileDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt font-medium"
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt"
                         >
-                          <User className="w-4 h-4 text-cobalt" /> โปรไฟล์ของฉัน
+                          <l.icon className="w-4 h-4 text-ink/50 shrink-0" />
+                          <span className="flex-1">{l.label}</span>
+                          {count > 0 && (
+                            <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                              {count > 99 ? '99+' : count}
+                            </span>
+                          )}
                         </Link>
-                        {manageLinks.map((l) => {
-                          const count = badgeForRoute(l.to);
-                          return (
-                            <Link
-                              key={l.to}
-                              to={l.to}
-                              onClick={() => setProfileDropdownOpen(false)}
-                              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt"
-                            >
-                              <l.icon className="w-4 h-4 text-ink/50 shrink-0" />
-                              <span className="flex-1">{l.label}</span>
-                              {count > 0 && (
-                                <span className="min-w-5 h-5 px-1.5 rounded-full bg-coral text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
-                                  {count > 99 ? '99+' : count}
-                                </span>
-                              )}
-                            </Link>
-                          );
-                        })}
-                        <div className="h-px bg-line my-1" />
-                        <button
-                          onClick={logout}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-coral hover:bg-coral/10 w-full font-medium"
-                        >
-                          <LogOut className="w-4 h-4" /> ออกจากระบบ
-                        </button>
-                      </div>
-                    </div>
-                )}
+                      );
+                    })}
+                    <div className="h-px bg-line my-1" />
+                    <button
+                      onClick={logout}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-coral hover:bg-coral/10 w-full font-medium"
+                    >
+                      <LogOut className="w-4 h-4" /> ออกจากระบบ
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Mobile hamburger button */}
@@ -252,7 +277,7 @@ export default function AppLayout({ children }) {
               to={l.to}
               end={l.end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-all active:scale-90 ${
+                `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-all duration-200 active:scale-95 ${
                   isActive ? 'text-cobalt font-semibold' : 'text-ink/50'
                 }`
               }
@@ -275,7 +300,7 @@ export default function AppLayout({ children }) {
           <NavLink
             to="/profile"
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-all active:scale-90 ${
+              `flex flex-col items-center justify-center gap-0.5 min-h-15 py-1.5 text-[11px] transition-all duration-200 active:scale-95 ${
                 isActive ? 'text-cobalt font-semibold' : 'text-ink/50'
               }`
             }

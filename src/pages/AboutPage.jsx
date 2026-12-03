@@ -51,7 +51,7 @@ function Content() {
     <div className="max-w-4xl mx-auto space-y-8">
 
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25 animate-fade-up">
+      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25">
         {/* floating vibrant orbs */}
         <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
         <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
@@ -64,7 +64,7 @@ function Content() {
             backgroundSize: '34px 34px',
           }}
         />
-        <div className="relative">
+        <div className="relative animate-fade-up">
           <span className="inline-flex items-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
             Puatc Ground · วิทยาลัยเทคนิคปัว
           </span>

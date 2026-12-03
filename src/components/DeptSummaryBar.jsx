@@ -84,7 +84,7 @@ export default function DeptSummaryBar({ counts = [], departments = [], eventLev
                     </div>
                     <div className="h-1.5 bg-line rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${barColor} rounded-full transition-all`}
+                        className={`h-full ${barColor} rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>

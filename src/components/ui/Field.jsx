@@ -155,8 +155,6 @@ export function Select({
       {open && options.length > 0 && createPortal(
         <div
           ref={popoverRef}
-          role="listbox"
-          aria-label={ariaLabel}
           style={{
             position: 'fixed',
             top: `${pos.top}px`,
@@ -164,31 +162,39 @@ export function Select({
             transform: pos.flipUp ? 'translateY(-100%)' : undefined,
             width: `${Math.max(pos.triggerWidth || 180, 160)}px`,
           }}
-          className="z-[75] bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 p-1.5 animate-scale-in"
+          className="z-[75]"
         >
-          <div ref={listRef} className="max-h-60 overflow-y-auto space-y-0.5">
-            {options.map((opt, idx) => {
-              const active = opt.value === strValue;
-              return (
-                <button
-                  key={`${opt.value}-${idx}`}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  data-active={active}
-                  disabled={opt.disabled}
-                  onClick={() => selectOption(opt)}
-                  className={`w-full px-3 py-2 rounded-xl text-sm text-left flex items-center justify-between gap-2 transition-all ${
-                    active
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-xs'
-                      : 'text-ink/85 hover:bg-cobalt/8 hover:text-cobalt'
-                  } disabled:opacity-40`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {active && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                </button>
-              );
-            })}
+          <div
+            role="listbox"
+            aria-label={ariaLabel}
+            className={`bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 p-1.5 ${
+              pos.flipUp ? 'animate-popover-up' : 'animate-popover-down'
+            }`}
+          >
+            <div ref={listRef} className="max-h-60 overflow-y-auto space-y-0.5">
+              {options.map((opt, idx) => {
+                const active = opt.value === strValue;
+                return (
+                  <button
+                    key={`${opt.value}-${idx}`}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    data-active={active}
+                    disabled={opt.disabled}
+                    onClick={() => selectOption(opt)}
+                    className={`w-full px-3 py-2 rounded-xl text-sm text-left flex items-center justify-between gap-2 transition-colors ${
+                      active
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-xs'
+                        : 'text-ink/85 hover:bg-cobalt/8 hover:text-cobalt'
+                    } disabled:opacity-40`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {active && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>,
         document.body,
@@ -216,12 +222,21 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
       const top = flipUp ? rect.top - 8 : rect.bottom + 6;
       setPos({ top, left, flipUp, triggerWidth: rect.width });
     };
+    let rafId = 0;
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updatePosition();
+      });
+    };
     updatePosition();
-    window.addEventListener('scroll', updatePosition, true);
-    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', scheduleUpdate, true);
+    window.addEventListener('resize', scheduleUpdate);
     return () => {
-      window.removeEventListener('scroll', updatePosition, true);
-      window.removeEventListener('resize', updatePosition);
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate, true);
+      window.removeEventListener('resize', scheduleUpdate);
     };
   }, [open, popWidth, popHeight, triggerRef]);
 
@@ -324,8 +339,6 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
       {open && createPortal(
         <div
           ref={popoverRef}
-          role="dialog"
-          aria-label="เลือกวันที่"
           style={{
             position: 'fixed',
             top: `${pos.top}px`,
@@ -333,8 +346,15 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
             transform: pos.flipUp ? 'translateY(-100%)' : undefined,
             width: '308px',
           }}
-          className="z-[70] bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 overflow-hidden animate-scale-in"
+          className="z-[70]"
         >
+          <div
+            role="dialog"
+            aria-label="เลือกวันที่"
+            className={`bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 overflow-hidden ${
+              pos.flipUp ? 'animate-popover-up' : 'animate-popover-down'
+            }`}
+          >
           {/* Header เดือน + ปี พ.ศ. */}
           <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-3 py-2.5 flex items-center justify-between gap-1 text-white">
             <button
@@ -474,6 +494,7 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
               </button>
             </div>
           </div>
+          </div>
         </div>,
         document.body,
       )}
@@ -567,8 +588,6 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
       {open && createPortal(
         <div
           ref={popoverRef}
-          role="dialog"
-          aria-label="เลือกเวลา 24 ชั่วโมง"
           style={{
             position: 'fixed',
             top: `${pos.top}px`,
@@ -576,8 +595,15 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
             transform: pos.flipUp ? 'translateY(-100%)' : undefined,
             width: '272px',
           }}
-          className="z-[70] bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 overflow-hidden animate-scale-in"
+          className="z-[70]"
         >
+          <div
+            role="dialog"
+            aria-label="เลือกเวลา 24 ชั่วโมง"
+            className={`bg-white rounded-2xl border border-line/85 shadow-2xl shadow-indigo-950/15 overflow-hidden ${
+              pos.flipUp ? 'animate-popover-up' : 'animate-popover-down'
+            }`}
+          >
           {/* Header แสดงเวลาที่เลือก */}
           <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-4 py-2.5 flex items-center justify-between text-white">
             <span className="text-xs font-medium text-white/85">เวลาแบบไทย (24 ชม.)</span>
@@ -683,6 +709,7 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
                 ตกลง
               </button>
             </div>
+          </div>
           </div>
         </div>,
         document.body,
