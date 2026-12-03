@@ -52,7 +52,7 @@ function Content() {
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold">เกี่ยวกับเรา</h1>
           <p className="text-sky-100/85 mt-2 text-sm max-w-lg leading-relaxed">
-            ระบบลงชื่อตัวแทนทำกิจกรรม สำหรับนักเรียน นักศึกษา และบุคลากร
+            ระบบลงชื่อตัวแทนทำกิจกรรม สำหรับนักเรียน นักศึกษา
           </p>
         </div>
       </div>
