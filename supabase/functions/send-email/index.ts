@@ -1,5 +1,3 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
-
 const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')!;
 const FROM_EMAIL = Deno.env.get('FROM_EMAIL') ?? 'puatc8508@gmail.com';
 const FROM_NAME = 'Puatc Ground · วิทยาลัยเทคนิคปัว';
@@ -200,7 +198,7 @@ const TEMPLATES: Record<string, (h: FieldReader, r: FieldReader) => { subject: s
   }),
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS });
   }
