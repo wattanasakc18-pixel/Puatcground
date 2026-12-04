@@ -74,7 +74,7 @@ export default function AdminEventsPage() {
       toast('ลบกิจกรรมแล้ว');
       setDeleteTarget(null);
       if (target.approval_status !== 'approved') {
-        queryClient.setQueryData(['admin-pending-counts'], (old) => {
+        queryClient.setQueriesData({ queryKey: ['admin-pending-counts'] }, (old) => {
           if (!old) return old;
           const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
           const unreadFeedbacks = old.unreadFeedbacks ?? 0;
@@ -102,7 +102,7 @@ export default function AdminEventsPage() {
     try {
       await approveEvent(target.id);
       setApproveTarget(null);
-      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+      queryClient.setQueriesData({ queryKey: ['admin-pending-counts'] }, (old) => {
         if (!old) return old;
         const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
         const unreadFeedbacks = old.unreadFeedbacks ?? 0;
@@ -113,6 +113,9 @@ export default function AdminEventsPage() {
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
+
+      // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
+      localStorage.setItem(`notified_${target.id}`, 'true');
 
       // ส่งอีเมลแจ้ง organizer + นักศึกษาทุกคนอัตโนมัติ (fire-and-forget)
       notifyEventApproved(target.id)
@@ -144,9 +147,9 @@ export default function AdminEventsPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight">จัดการกิจกรรม</h1>
-                {!events.isLoading && !events.isError && (
+                {!events.isPending && !events.isError && (
                   <span className="text-xs font-semibold text-ink/65 bg-surface border border-line/80 rounded-full px-2.5 py-0.5 whitespace-nowrap tabular-nums">
-                    {events.data.length} รายการ
+                    {(events.data ?? []).length} รายการ
                   </span>
                 )}
               </div>
@@ -189,9 +192,9 @@ export default function AdminEventsPage() {
         </p>
       )}
 
-      {events.isLoading ? <LoadingState /> : events.isError ? (
+      {events.isPending ? <LoadingState /> : events.isError ? (
         <ErrorState message={toThaiError(events.error)} onRetry={events.refetch} />
-      ) : events.data.length === 0 ? (
+      ) : (events.data ?? []).length === 0 ? (
         <EmptyState
           icon={CalendarCog}
           title="ยังไม่มีกิจกรรม"
@@ -200,7 +203,7 @@ export default function AdminEventsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {events.data.map((ev, idx) => {
+          {(events.data ?? []).map((ev, idx) => {
             const pending = ev.approval_status !== 'approved';
             const canEdit = isAdmin || (ev.created_by === user?.id && pending);
             const canCopy = isAdmin || ev.created_by === user?.id;

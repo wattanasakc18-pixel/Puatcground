@@ -14,16 +14,23 @@ const ALLOWED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
 function assertSafeImage(file) {
   if (!file) throw new Error('กรุณาเลือกไฟล์รูปภาพ');
   const mime = String(file.type || '').toLowerCase();
-  const rawExt = file.name?.split('.').pop()?.toLowerCase() ?? '';
+  const hasDot = typeof file.name === 'string' && file.name.includes('.');
+  const rawExt = hasDot ? file.name.split('.').pop().toLowerCase() : '';
 
   if (mime === 'image/svg+xml' || rawExt === 'svg') {
     throw new Error('ไม่รองรับไฟล์ SVG กรุณาใช้รูปภาพ JPG, PNG หรือ WEBP');
   }
 
   const extFromMime = ALLOWED_MIME_TO_EXT[mime];
-  if (extFromMime) return { ext: extFromMime, contentType: mime };
+  if (extFromMime) {
+    return {
+      ext: extFromMime,
+      contentType: mime === 'image/jpg' ? 'image/jpeg' : mime,
+    };
+  }
 
-  if (ALLOWED_EXTS.has(rawExt)) {
+  // Fallback ตามนามสกุลเฉพาะกรณีเบราว์เซอร์ไม่ระบุ MIME type (หรือส่ง octet-stream)
+  if ((!mime || mime === 'application/octet-stream') && ALLOWED_EXTS.has(rawExt)) {
     const safeExt = rawExt === 'jpeg' ? 'jpg' : rawExt;
     return { ext: safeExt, contentType: safeExt === 'jpg' ? 'image/jpeg' : `image/${safeExt}` };
   }

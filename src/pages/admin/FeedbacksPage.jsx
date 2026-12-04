@@ -15,14 +15,15 @@ export default function FeedbacksPage() {
   const feedbacks = useFeedbacks(unreadOnly);
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [busyId, setBusyId] = useState(null);
+  const [busyIds, setBusyIds] = useState(() => new Set());
 
   const toggleRead = async (item) => {
-    setBusyId(item.id);
+    if (busyIds.has(item.id)) return;
+    setBusyIds((prev) => new Set(prev).add(item.id));
     const nextIsRead = !item.is_read;
     try {
       await setFeedbackRead(item.id, nextIsRead);
-      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+      queryClient.setQueriesData({ queryKey: ['admin-pending-counts'] }, (old) => {
         if (!old) return old;
         const pendingEvents = old.pendingEvents ?? 0;
         const delta = nextIsRead ? -1 : 1;
@@ -35,7 +36,11 @@ export default function FeedbacksPage() {
     } catch (err) {
       toast(toThaiError(err, 'อัปเดตไม่สำเร็จ'), 'error');
     } finally {
-      setBusyId(null);
+      setBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
     }
   };
 
@@ -50,9 +55,9 @@ export default function FeedbacksPage() {
             </span>
             <span>คำติชม</span>
           </h1>
-          {!feedbacks.isLoading && !feedbacks.isError && (
+          {!feedbacks.isPending && !feedbacks.isError && (
             <span className="text-xs font-semibold text-ink/60 bg-white border border-line/85 rounded-full px-2.5 py-0.5 shadow-2xs whitespace-nowrap">
-              {feedbacks.data.length} รายการ
+              {(feedbacks.data ?? []).length} รายการ
             </span>
           )}
         </div>
@@ -84,9 +89,9 @@ export default function FeedbacksPage() {
         </div>
       </div>
 
-      {feedbacks.isLoading ? <LoadingState /> : feedbacks.isError ? (
+      {feedbacks.isPending ? <LoadingState /> : feedbacks.isError ? (
         <ErrorState message={toThaiError(feedbacks.error)} onRetry={feedbacks.refetch} />
-      ) : feedbacks.data.length === 0 ? (
+      ) : (feedbacks.data ?? []).length === 0 ? (
         <EmptyState
           icon={MessageSquareWarning}
           title={unreadOnly ? 'ไม่มีคำติชมที่ยังไม่อ่าน' : 'ยังไม่มีคำติชม'}
@@ -94,7 +99,7 @@ export default function FeedbacksPage() {
         />
       ) : (
         <div className="space-y-3">
-          {feedbacks.data.map((f, idx) => (
+          {(feedbacks.data ?? []).map((f, idx) => (
             <article
               key={f.id}
               style={{ animationDelay: `${Math.min(idx, 6) * 45}ms` }}
@@ -135,7 +140,7 @@ export default function FeedbacksPage() {
                     variant={f.is_read ? 'ghost' : 'secondary'}
                     size="sm"
                     onClick={() => toggleRead(f)}
-                    loading={busyId === f.id}
+                    loading={busyIds.has(f.id)}
                   >
                     {f.is_read
                       ? <><Mail className="w-4 h-4" /> ยังไม่อ่าน</>

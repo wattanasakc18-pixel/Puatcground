@@ -41,7 +41,10 @@ export async function listUsers({
   let q = supabase
     .from('profiles')
     .select('*, departments(name)', { count: 'exact' })
-    .order('created_at', { ascending: false });
+    // เรียงตามบทบาท: admin ('a') → organizer ('o') → student ('s') จากนั้นเรียงใหม่สุดขึ้นก่อน
+    .order('role', { ascending: true })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
 
   if (search.trim()) {
     const s = search.trim().replace(/[,()%]/g, ' ');

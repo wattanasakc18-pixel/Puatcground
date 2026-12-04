@@ -8,6 +8,7 @@ export function validateAnswers(fields, answers) {
     const a = answers?.[f.id];
     const missing = a === undefined || a === null
       || (['text', 'textarea', 'select', 'date', 'image'].includes(f.field_type) && String(a).trim() === '')
+      || (f.field_type === 'number' && (String(a).trim() === '' || Number.isNaN(Number(a))))
       || (f.field_type === 'multiselect' && (!Array.isArray(a) || a.length === 0))
       || (f.field_type === 'checkbox' && a !== true);
     if (missing) {

@@ -23,9 +23,12 @@ function TaxonomyPanel({ title, icon: Icon, query, api, queryKey, addPlaceholder
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: [queryKey] });
     queryClient.invalidateQueries({ queryKey: ['events'] });
+    queryClient.invalidateQueries({ queryKey: ['event'] });
     queryClient.invalidateQueries({ queryKey: ['roster'] });
     queryClient.invalidateQueries({ queryKey: ['users'] });
     queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
+    queryClient.invalidateQueries({ queryKey: ['event-counts'] });
+    queryClient.invalidateQueries({ queryKey: ['all-counts'] });
   };
 
   const add = async (e) => {
@@ -86,13 +89,13 @@ function TaxonomyPanel({ title, icon: Icon, query, api, queryKey, addPlaceholder
         <Button type="submit" loading={busy} disabled={!newName.trim()}><Plus className="w-4 h-4" /> เพิ่ม</Button>
       </form>
 
-      {query.isLoading ? <LoadingState /> : query.isError ? (
+      {query.isPending ? <LoadingState /> : query.isError ? (
         <ErrorState message={toThaiError(query.error)} onRetry={query.refetch} />
-      ) : query.data.length === 0 ? (
+      ) : (query.data ?? []).length === 0 ? (
         <EmptyState icon={Icon} title={`ยังไม่มี${title}`} hint={`พิมพ์ชื่อในช่องด้านบนแล้วกด เพิ่ม เพื่อสร้าง${title}แรก`} />
       ) : (
         <ul className="divide-y divide-line">
-          {query.data.map((item) => (
+          {(query.data ?? []).map((item) => (
             <li key={item.id} className="flex items-center gap-2 py-2">
               <span className="flex-1 text-sm">{item.name}</span>
               <button

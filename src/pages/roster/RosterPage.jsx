@@ -3,9 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import { Download, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useRoster, useFormFields, useEventCounts, useDepartments } from '../../hooks/useQueries.js';
-import { formatAnswer } from '../../lib/answers.js';
+import { fieldsForLevel, formatAnswer } from '../../lib/answers.js';
 import { fullName, fmtDate } from '../../lib/format.js';
 import { exportRosterCsv } from '../../lib/rosterCsv.js';
+import { isSafeHttpUrl } from '../../lib/sanitize.js';
 import { LEVELS } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
@@ -16,9 +17,9 @@ import Avatar from '../../components/Avatar.jsx';
 import { LevelBadge } from '../../components/Badges.jsx';
 
 function AnswerCell({ field, value }) {
-  if (field.field_type === 'image' && value) {
+  if (field.field_type === 'image' && isSafeHttpUrl(value)) {
     return (
-      <a href={value} target="_blank" rel="noreferrer">
+      <a href={value} target="_blank" rel="noopener noreferrer">
         <img src={value} alt={field.label} className="w-12 h-12 rounded-lg object-cover border border-line" />
       </a>
     );
@@ -57,8 +58,12 @@ export default function RosterPage() {
   const years = useMemo(() => [...new Set(events.map((e) => e.academic_year))].sort().reverse(), [events]);
   const event = events.find((e) => e.id === eventId);
   const fields = useMemo(
-    () => (fieldsQuery.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order),
-    [fieldsQuery.data],
+    () => (
+      level === 'all'
+        ? (fieldsQuery.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order)
+        : fieldsForLevel(fieldsQuery.data, level)
+    ),
+    [fieldsQuery.data, level],
   );
 
   const rows = useMemo(
@@ -198,7 +203,7 @@ export default function RosterPage() {
           </div>
 
           {/* กล่องแสดงแผนกที่ยังไม่ได้ลงชื่อ เมื่อเปิด Switch */}
-          {showMissingDepts && (
+          {showMissingDepts && !rosterQuery.isPending && !departmentsQuery.isPending && !rosterQuery.isError && (
             <div className="bg-gradient-to-br from-rose-50/90 to-orange-50/70 border border-coral/25 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs animate-scale-in">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -207,9 +212,11 @@ export default function RosterPage() {
                     แผนกที่ยังไม่ได้ลงชื่อ{level !== 'all' ? ` (${level})` : ''}
                   </h2>
                 </div>
-                <span className="text-xs text-coral font-medium bg-coral/10 border border-coral/20 px-2.5 py-0.5 rounded-full">
-                  ขาดอีก {missingDeptsInfo.count} แผนก (ลงแล้ว {allDepartments.length - missingDeptsInfo.count}/{allDepartments.length} แผนก)
-                </span>
+                {(level !== 'all' || activeEventLevels.length <= 1) && (
+                  <span className="text-xs text-coral font-medium bg-coral/10 border border-coral/20 px-2.5 py-0.5 rounded-full">
+                    ขาดอีก {missingDeptsInfo.count} แผนก (ลงแล้ว {allDepartments.length - missingDeptsInfo.count}/{allDepartments.length} แผนก)
+                  </span>
+                )}
               </div>
 
               {level !== 'all' || activeEventLevels.length <= 1 ? (

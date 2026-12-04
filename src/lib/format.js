@@ -74,14 +74,18 @@ export function fmtMonth(monthStr) {
 // timestamptz → ค่าของ input datetime-local (เวลากรุงเทพ)
 export function toDatetimeLocal(ts) {
   if (!ts) return '';
-  const d = new Date(new Date(ts).getTime() + 7 * 3600 * 1000);
+  const ms = new Date(ts).getTime();
+  if (Number.isNaN(ms)) return '';
+  const d = new Date(ms + 7 * 3600 * 1000);
   return d.toISOString().slice(0, 16);
 }
 
 // ค่าจาก datetime-local → timestamptz โดยระบุ offset +07:00 ชัดเจน
 export function localToTimestamptz(value) {
   if (!value) return null;
-  return value.length === 16 ? `${value}:00+07:00` : value;
+  if (value.length === 16) return `${value}:00+07:00`;
+  if (value.length === 19 && !/[zZ]|[+-]\d{2}:\d{2}$/.test(value)) return `${value}+07:00`;
+  return value;
 }
 
 export function fullName(p) {

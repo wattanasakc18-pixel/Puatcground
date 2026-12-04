@@ -12,7 +12,7 @@ import { updateProfile } from '../../api/profiles.js';
 import { updatePassword } from '../../api/auth.js';
 import { uploadAvatar } from '../../api/storage.js';
 import { listFormFieldsForEvents } from '../../api/events.js';
-import { cancelRegistration, updateAnswers } from '../../api/registrations.js';
+import { cancelRegistration, cancelTeamRegistration, updateAnswers } from '../../api/registrations.js';
 import { fieldsForLevel, validateAnswers } from '../../lib/answers.js';
 import { fullName, fmtDate, fmtDateTime } from '../../lib/format.js';
 import { LEVELS, TITLES, MAX_AVATAR_SIZE, ROLE_LABELS } from '../../lib/constants.js';
@@ -67,7 +67,8 @@ export default function ProfilePage() {
   });
 
   const isAdmin = profile?.role === 'admin';
-  const canModify = (reg) => isAdmin || (reg.event_levels && new Date() <= new Date(reg.event_levels.reg_close_at));
+  const canModify = (reg) => Boolean(reg.event_levels) && (isAdmin || new Date() <= new Date(reg.event_levels.reg_close_at));
+  const isTeamLeader = (reg) => Boolean(reg.team_id) && (isAdmin || !reg.registered_by || reg.registered_by === user?.id);
 
   const openEdit = () => {
     setForm({
@@ -184,10 +185,16 @@ export default function ProfilePage() {
   };
 
   const confirmCancel = async () => {
+    if (!cancelling) return;
     setCancelLoading(true);
     try {
-      await cancelRegistration(cancelling.id);
-      toast('ยกเลิกรายการลงชื่อแล้ว');
+      if (isTeamLeader(cancelling)) {
+        await cancelTeamRegistration(cancelling.team_id);
+        toast('ยกเลิกการลงชื่อทั้งทีมแล้ว');
+      } else {
+        await cancelRegistration(cancelling.id);
+        toast('ยกเลิกรายการลงชื่อแล้ว');
+      }
       queryClient.invalidateQueries({ queryKey: ['my-registrations'] });
       queryClient.invalidateQueries({ queryKey: ['roster'] });
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
@@ -409,9 +416,15 @@ export default function ProfilePage() {
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <Link to={`/events/${ev?.id}`} className="font-bold text-ink hover:text-cobalt transition-colors text-sm sm:text-base leading-snug inline-block">
-                            {ev?.title}
-                          </Link>
+                          {ev?.id ? (
+                            <Link to={`/events/${ev.id}`} className="font-bold text-ink hover:text-cobalt transition-colors text-sm sm:text-base leading-snug inline-block">
+                              {ev.title}
+                            </Link>
+                          ) : (
+                            <span className="font-bold text-ink text-sm sm:text-base leading-snug inline-block">
+                              {ev?.title || 'กิจกรรม'}
+                            </span>
+                          )}
                           <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs text-ink/60">
                             <LevelBadge level={el?.level} />
                             <span className="inline-flex items-center gap-1 bg-surface border border-line/65 rounded-full px-2 py-0.5">
@@ -432,12 +445,22 @@ export default function ProfilePage() {
                         <AnswersSummary fields={fields} answers={reg.answers} />
                       </div>
                       {!cancelled && canModify(reg) && (
-                        <div className="flex gap-2 mt-3 pt-2.5 border-t border-line/60">
-                          <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}>
-                            <Pencil className="w-3 h-3" /> แก้ไขคำตอบ
-                          </Button>
+                        <div className="flex gap-2 mt-3 pt-2.5 border-t border-line/60 flex-wrap">
+                          {reg.team_id ? (
+                            isTeamLeader(reg) && ev?.id && (
+                              <Link to={`/events/${ev.id}`}>
+                                <Button variant="secondary" className="text-xs !min-h-8 !px-3">
+                                  <Pencil className="w-3 h-3" /> จัดการทีม / แก้ไข
+                                </Button>
+                              </Link>
+                            )
+                          ) : (
+                            <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}>
+                              <Pencil className="w-3 h-3" /> แก้ไขคำตอบ
+                            </Button>
+                          )}
                           <Button variant="danger" className="text-xs !min-h-8 !px-3" onClick={() => setCancelling(reg)}>
-                            <Trash2 className="w-3 h-3" /> ยกเลิก
+                            <Trash2 className="w-3 h-3" /> {isTeamLeader(reg) ? 'ยกเลิกทีม' : 'ยกเลิก'}
                           </Button>
                         </div>
                       )}
@@ -586,10 +609,10 @@ export default function ProfilePage() {
       </Modal>
 
       <Modal open={Boolean(editing)} onClose={() => !submitting && setEditing(null)} title="แก้ไขคำตอบ">
-        {editing && (
+        {editing?.event_levels && (
           <div className="space-y-4">
             <DynamicForm
-              fields={fieldsForLevel(fieldsQuery.data?.filter((f) => f.event_id === editing.event_levels.event_id), editing.event_levels.level)}
+              fields={fieldsForLevel(fieldsQuery.data?.filter((f) => f.event_id === editing.event_levels?.event_id), editing.event_levels?.level)}
               value={answers}
               onChange={setAnswers}
               errors={formErrors}
@@ -607,8 +630,12 @@ export default function ProfilePage() {
 
       <ConfirmDialog
         open={Boolean(cancelling)}
-        title="ยกเลิกการลงชื่อ"
-        message={`ต้องการยกเลิกการลงชื่อ "${cancelling?.event_levels?.events?.title ?? ''}" ใช่หรือไม่?`}
+        title={cancelling && isTeamLeader(cancelling) ? 'ยกเลิกการลงชื่อทั้งทีม' : 'ยกเลิกการลงชื่อ'}
+        message={
+          cancelling && isTeamLeader(cancelling)
+            ? `ต้องการยกเลิกการลงชื่อทั้งทีมของ "${cancelling?.event_levels?.events?.title ?? ''}" ใช่หรือไม่? สมาชิกทุกคนในทีมจะถูกนำออกจากรายชื่อตัวแทน`
+            : `ต้องการยกเลิกการลงชื่อ "${cancelling?.event_levels?.events?.title ?? ''}" ใช่หรือไม่?`
+        }
         confirmLabel="ยืนยันยกเลิก"
         danger
         loading={cancelLoading}

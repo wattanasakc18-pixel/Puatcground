@@ -96,6 +96,8 @@ export async function allCounts() {
     const { data, error } = await supabase
       .from('dept_registration_counts')
       .select('*')
+      .order('event_level_id', { ascending: true })
+      .order('department_id', { ascending: true })
       .range(from, from + 999);
     if (error) throw error;
     if (!data || data.length === 0) break;

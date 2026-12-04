@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
@@ -6,18 +6,40 @@ const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
+  const autoTimersRef = useRef(new Map());
+  const exitTimersRef = useRef(new Map());
+
+  useEffect(() => () => {
+    autoTimersRef.current.forEach(clearTimeout);
+    autoTimersRef.current.clear();
+    exitTimersRef.current.forEach(clearTimeout);
+    exitTimersRef.current.clear();
+  }, []);
 
   const dismiss = useCallback((id) => {
+    const autoTimer = autoTimersRef.current.get(id);
+    if (autoTimer) {
+      clearTimeout(autoTimer);
+      autoTimersRef.current.delete(id);
+    }
+    if (exitTimersRef.current.has(id)) return;
+
     setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
-    setTimeout(() => {
+    const exitTimer = setTimeout(() => {
+      exitTimersRef.current.delete(id);
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 260);
+    exitTimersRef.current.set(id, exitTimer);
   }, []);
 
   const push = useCallback((message, type = 'success') => {
     const id = crypto.randomUUID();
     setToasts((prev) => [...prev, { id, message, type, leaving: false }]);
-    setTimeout(() => dismiss(id), 3300);
+    const autoTimer = setTimeout(() => {
+      autoTimersRef.current.delete(id);
+      dismiss(id);
+    }, 3300);
+    autoTimersRef.current.set(id, autoTimer);
   }, [dismiss]);
 
   return (

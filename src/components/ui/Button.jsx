@@ -7,11 +7,26 @@ const VARIANTS = {
   ghost: 'text-ink/80 hover:text-ink hover:bg-cobalt/8',
 };
 
-export default function Button({ variant = 'primary', loading = false, disabled, className = '', children, ...rest }) {
+const SIZES = {
+  sm: 'min-h-9 px-3 text-xs sm:text-sm',
+  md: 'min-h-11 px-4',
+};
+
+export default function Button({
+  variant = 'primary',
+  size = 'md',
+  type = 'button',
+  loading = false,
+  disabled,
+  className = '',
+  children,
+  ...rest
+}) {
   return (
     <button
+      type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl font-semibold btn-press disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold btn-press disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none ${SIZES[size] ?? SIZES.md} ${VARIANTS[variant] ?? VARIANTS.primary} ${className}`}
       {...rest}
     >
       {loading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}

@@ -3,6 +3,7 @@ import { BarChart3, Download } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useOrganizerLevels, useEventCounts, useRoster, useFormFields, useDepartments } from '../../hooks/useQueries.js';
 import { exportRosterCsv } from '../../lib/rosterCsv.js';
+import { fieldsForLevel } from '../../lib/answers.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Select } from '../../components/ui/Field.jsx';
@@ -22,7 +23,7 @@ export default function ReportsPage() {
     const all = events.data ?? [];
     if (isAdmin) return all;
     const ids = new Set(assigned.data ?? []);
-    return all.filter((ev) => ev.created_by === user?.id || ev.event_levels.some((l) => ids.has(l.id)));
+    return all.filter((ev) => ev.created_by === user?.id || (ev.event_levels ?? []).some((l) => ids.has(l.id)));
   }, [events.data, isAdmin, assigned.data, user?.id]);
 
   const event = visibleEvents.find((e) => e.id === eventId) ?? null;
@@ -55,15 +56,18 @@ export default function ReportsPage() {
 
   const exportCsv = () => {
     const rows = (roster.data ?? []).filter((r) => levelFilter === 'all' || r.level === levelFilter);
+    const activeFields = levelFilter === 'all'
+      ? (fields.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order)
+      : fieldsForLevel(fields.data, levelFilter);
     exportRosterCsv({
       event,
       levelLabel: levelFilter === 'all' ? 'ทั้งหมด' : levelFilter,
       rows,
-      fields: fields.data ?? [],
+      fields: activeFields,
     });
   };
 
-  const loading = events.isLoading || (!isAdmin && assigned.isLoading);
+  const loading = events.isPending || (!isAdmin && assigned.isPending);
   const error = events.error ?? (!isAdmin ? assigned.error : null);
 
   return (
@@ -71,7 +75,13 @@ export default function ReportsPage() {
       <h1 className="text-xl font-bold">รายงาน</h1>
 
       {loading ? <LoadingState /> : error ? (
-        <ErrorState message={toThaiError(error)} onRetry={() => { events.refetch(); assigned.refetch(); }} />
+        <ErrorState
+          message={toThaiError(error)}
+          onRetry={() => {
+            events.refetch();
+            if (!isAdmin) assigned.refetch();
+          }}
+        />
       ) : visibleEvents.length === 0 ? (
         <EmptyState
           icon={BarChart3}

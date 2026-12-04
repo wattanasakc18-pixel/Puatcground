@@ -1,4 +1,4 @@
-import { Children, useRef, useState } from 'react';
+import { Children, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock, ArrowRight, Sparkles, MapPin, Building2, Users, Timer, ChevronLeft, ChevronRight } from 'lucide-react';
 import { StatusBadge, LevelBadge, RegisteredBadge } from './Badges.jsx';
@@ -36,9 +36,9 @@ export default function EventCard({
 }) {
   const date = levels.map((l) => l.event_date).filter(Boolean).sort()[0];
   const d = date ? new Date(`${date}T00:00:00+07:00`) : null;
-  const day = d ? d.toLocaleDateString('th-TH', { day: 'numeric' }) : '';
-  const month = d ? d.toLocaleDateString('th-TH', { month: 'short' }) : '';
-  const year = d ? String((d.getFullYear() + 543) % 100).padStart(2, '0') : '';
+  const day = d ? d.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric' }) : '';
+  const month = d ? d.toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', month: 'short' }) : '';
+  const year = date ? String((Number(date.slice(0, 4)) + 543) % 100).padStart(2, '0') : '';
 
   const openAt = levels.map((l) => l.reg_open_at).filter(Boolean).sort()[0];
   const closeAt = levels.map((l) => l.reg_close_at).filter(Boolean).sort().at(-1);
@@ -53,7 +53,8 @@ export default function EventCard({
 
   const organizerDept = event.profiles?.departments?.name;
   const quotaLevel = levels.find((l) => l.max_per_dept != null || l.min_per_dept != null);
-  const maxQuota = deptCount?.max_per_dept ?? quotaLevel?.max_per_dept ?? null;
+  // ถ้ารู้ deptCount ของระดับผู้ใช้แล้ว ให้ยึดโควตาของระดับนั้นตรงๆ (null = ไม่จำกัด ไม่ใช่ไปหยิบของอีกระดับมาแสดง)
+  const maxQuota = deptCount ? (deptCount.max_per_dept ?? null) : (quotaLevel?.max_per_dept ?? null);
   const deptReg = deptCount?.registered ?? null;
   const quotaPct = maxQuota && deptReg != null ? Math.min(100, Math.round((deptReg / maxQuota) * 100)) : null;
 
@@ -239,9 +240,15 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
   const railRef = useRef(null);
   const [activeIdx, setActiveIdx] = useState(0);
 
+  useEffect(() => {
+    setActiveIdx((prev) => Math.max(0, Math.min(prev, Math.max(0, items.length - 1))));
+  }, [items.length]);
+
   if (items.length <= 1) {
     return <div className={`grid ${colsClass} gap-5`}>{items}</div>;
   }
+
+  const safeIdx = Math.min(activeIdx, items.length - 1);
 
   const handleScroll = () => {
     const el = railRef.current;
@@ -260,7 +267,7 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
     const clamped = Math.max(0, Math.min(items.length - 1, idx));
     const targetChild = el.children[clamped];
     if (targetChild) {
-      el.scrollTo({ left: targetChild.offsetLeft - 16, behavior: 'smooth' });
+      el.scrollTo({ left: Math.max(0, targetChild.offsetLeft - 16), behavior: 'smooth' });
     }
   };
 
@@ -269,7 +276,7 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
       <div
         ref={railRef}
         onScroll={handleScroll}
-        className={`-mx-4 px-4 pb-2 flex gap-3.5 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid ${colsClass} sm:gap-5 sm:overflow-visible`}
+        className={`relative -mx-4 px-4 pb-2 flex gap-3.5 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid ${colsClass} sm:gap-5 sm:overflow-visible`}
       >
         {items.map((child, idx) => (
           <div
@@ -291,19 +298,19 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
               onClick={() => scrollToIndex(idx)}
               aria-label={`ดูกิจกรรมที่ ${idx + 1}`}
               className={`h-2 rounded-full transition-all duration-300 ${
-                idx === activeIdx ? 'w-6 bg-cobalt' : 'w-2 bg-ink/20'
+                idx === safeIdx ? 'w-6 bg-cobalt' : 'w-2 bg-ink/20'
               }`}
             />
           ))}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] font-medium text-ink/50 mr-1">
-            {activeIdx + 1} / {items.length}
+            {safeIdx + 1} / {items.length}
           </span>
           <button
             type="button"
-            onClick={() => scrollToIndex(activeIdx - 1)}
-            disabled={activeIdx <= 0}
+            onClick={() => scrollToIndex(safeIdx - 1)}
+            disabled={safeIdx <= 0}
             aria-label="ก่อนหน้า"
             className="w-7 h-7 rounded-lg bg-white border border-line flex items-center justify-center text-ink/70 disabled:opacity-35 btn-press"
           >
@@ -311,8 +318,8 @@ export function EventCardRail({ children, colsClass = 'sm:grid-cols-2 xl:grid-co
           </button>
           <button
             type="button"
-            onClick={() => scrollToIndex(activeIdx + 1)}
-            disabled={activeIdx >= items.length - 1}
+            onClick={() => scrollToIndex(safeIdx + 1)}
+            disabled={safeIdx >= items.length - 1}
             aria-label="ถัดไป"
             className="w-7 h-7 rounded-lg bg-white border border-line flex items-center justify-center text-ink/70 disabled:opacity-35 btn-press"
           >

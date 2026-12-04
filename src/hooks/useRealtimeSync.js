@@ -6,13 +6,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 /**
  * เชื่อมต่อ Supabase Realtime (postgres_changes) สำหรับ Admin และ Organizer
  * - จำกัดการเปิด WebSocket เฉพาะกลุ่มผู้ดูแล/ผู้จัด เพื่อไม่ให้เกินโควตา connection เมื่อมีนักศึกษาใช้งานพร้อมกัน 1,500–2,500 คน
- * - ใช้ debounce 350ms ต่อกลุ่มข้อมูล กันการยิง query ซ้ำซ้อนเมื่อมีการลงชื่อพร้อมกันหลายคน
- * - ถ้าย้งไม่ได้เปิด Realtime publication ในฐานข้อมูล จะไม่เกิด error และ fallback ไปใช้ React Query auto-sync อัตโนมัติ
+ * - ใช้ debounce 350ms ต่อกลุ่มข้อมูลพร้อมรวม queryKey ที่เข้ามาระหว่างหน่วง (ไม่ทำ key ก่อนหน้าหาย)
+ * - ตั้งชื่อ channel ไม่ซ้ำต่อการ mount เพื่อไม่ชนกับ removeChannel() ที่ทำงานแบบ async ตอนสลับไปหน้า /about หรือ StrictMode
  */
 export function useRealtimeSync() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const timersRef = useRef({});
+  const pendingKeysRef = useRef({});
 
   const role = profile?.role;
   const userId = profile?.id;
@@ -23,17 +24,27 @@ export function useRealtimeSync() {
     }
 
     const scheduleInvalidate = (group, keys) => {
+      if (!pendingKeysRef.current[group]) {
+        pendingKeysRef.current[group] = new Map();
+      }
+      for (const queryKey of keys) {
+        pendingKeysRef.current[group].set(JSON.stringify(queryKey), queryKey);
+      }
       if (timersRef.current[group]) clearTimeout(timersRef.current[group]);
       timersRef.current[group] = setTimeout(() => {
         delete timersRef.current[group];
-        for (const queryKey of keys) {
+        const batch = pendingKeysRef.current[group];
+        delete pendingKeysRef.current[group];
+        if (!batch) return;
+        for (const queryKey of batch.values()) {
           queryClient.invalidateQueries({ queryKey });
         }
       }, 350);
     };
 
+    const topic = `puatc-live-${role}-${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const channel = supabase
-      .channel(`puatc-live-${role}-${userId}`)
+      .channel(topic)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'events' },
@@ -86,6 +97,7 @@ export function useRealtimeSync() {
     return () => {
       Object.values(timersRef.current).forEach(clearTimeout);
       timersRef.current = {};
+      pendingKeysRef.current = {};
       supabase.removeChannel(channel);
     };
   }, [role, userId, queryClient]);

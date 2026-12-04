@@ -9,11 +9,16 @@ function sanitizeFormula(str) {
 }
 
 function escapeCell(value) {
-  // ถ้าถูกห่อด้วย excelText() ให้คงสูตรข้อความปลอดภัยไว้ตามที่ตั้งใจ
+  // ถ้าถูกห่อด้วย excelText() ให้คงสูตรข้อความปลอดภัยไว้ (เฉพาะข้อความสั้นไม่เกิน 255 ตัวอักษรและไม่มีขึ้นบรรทัดใหม่ตามขีดจำกัด Excel)
   if (value && typeof value === 'object' && value[EXCEL_SAFE_TAG]) {
-    const inner = String(value.raw ?? '').replace(/"/g, '""');
-    const expr = `="${inner}"`;
-    return `"${expr.replace(/"/g, '""')}"`;
+    const raw = String(value.raw ?? '');
+    if (raw.length <= 255 && !/[\r\n]/.test(raw)) {
+      const inner = raw.replace(/"/g, '""');
+      const expr = `="${inner}"`;
+      return `"${expr.replace(/"/g, '""')}"`;
+    }
+    const safe = sanitizeFormula(raw);
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   }
   const s = sanitizeFormula(String(value ?? ''));
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -31,6 +36,10 @@ export function exportCsv(filename, headers, rows) {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename.replace(/[\\/:*?"<>|]/g, '_');
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // หน่วงเวลา revokeObjectURL เพื่อให้ Safari/Firefox/มือถืออ่าน blob เสร็จก่อน
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

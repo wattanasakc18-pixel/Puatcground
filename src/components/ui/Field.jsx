@@ -82,28 +82,37 @@ export function Select({
   const strValue = value == null ? '' : String(value);
   const currentOpt = options.find((o) => o.value === strValue) ?? options[0] ?? null;
 
+  const isOpen = open && !disabled && options.length > 0;
   const estHeight = Math.min(264, Math.max(80, options.length * 40 + 16));
-  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 0, estHeight);
+  const pos = useFloatingPopover(isOpen, setOpen, triggerRef, popoverRef, 0, estHeight);
 
   useEffect(() => {
-    if (!open) return;
-    requestAnimationFrame(() => {
-      const activeEl = listRef.current?.querySelector('[data-active="true"]');
-      if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      const container = listRef.current;
+      const activeEl = container?.querySelector('[data-active="true"]');
+      if (container && activeEl) {
+        container.scrollTop = Math.max(0, activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2);
+      }
     });
-  }, [open]);
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen]);
 
   const selectOption = (opt) => {
-    if (opt.disabled) return;
+    if (disabled || opt.disabled) return;
     onChange?.({ target: { value: opt.value } });
     setOpen(false);
   };
 
   const onKeyDown = (e) => {
-    if (disabled) return;
+    if (disabled || options.length === 0) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      if (!open) {
+      if (!isOpen) {
         setOpen(true);
         return;
       }
@@ -111,8 +120,8 @@ export function Select({
       if (!enabled.length) return;
       const idx = enabled.findIndex((o) => o.value === strValue);
       const nextIdx = e.key === 'ArrowDown'
-        ? (idx + 1) % enabled.length
-        : (idx - 1 + enabled.length) % enabled.length;
+        ? (idx === -1 ? 0 : (idx + 1) % enabled.length)
+        : (idx === -1 ? enabled.length - 1 : (idx - 1 + enabled.length) % enabled.length);
       onChange?.({ target: { value: enabled[nextIdx].value } });
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -120,7 +129,7 @@ export function Select({
     }
   };
 
-  const hasCustomWidth = /\bw-/.test(className);
+  const hasCustomWidth = /(?:^|\s)w-(?!full\b)/.test(className);
   const isPlaceholder = strValue === '' && currentOpt && /^(เลือก|กำลังโหลด)/.test(currentOpt.label.trim());
 
   return (
@@ -132,11 +141,11 @@ export function Select({
         disabled={disabled}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => !disabled && setOpen((v) => !v)}
+        aria-expanded={isOpen}
+        onClick={() => !disabled && options.length > 0 && setOpen((v) => !v)}
         onKeyDown={onKeyDown}
         className={`${hasCustomWidth ? '' : 'w-full'} min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center justify-between gap-2 transition-all shadow-2xs disabled:opacity-55 disabled:hover:border-line ${
-          open
+          isOpen
             ? 'border-cobalt ring-3 ring-cobalt/12'
             : 'border-line hover:border-cobalt/45'
         } ${className}`}
@@ -146,13 +155,13 @@ export function Select({
         </span>
         <ChevronDown
           className={`w-4 h-4 text-ink/45 transition-transform duration-200 shrink-0 ${
-            open ? 'rotate-180 text-cobalt' : ''
+            isOpen ? 'rotate-180 text-cobalt' : ''
           }`}
           aria-hidden
         />
       </button>
 
-      {open && options.length > 0 && createPortal(
+      {isOpen && createPortal(
         <div
           ref={popoverRef}
           style={{
@@ -242,20 +251,26 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e) => {
-      if (
-        popoverRef.current && !popoverRef.current.contains(e.target) &&
-        triggerRef.current && !triggerRef.current.contains(e.target)
-      ) {
+    // ใช้ capture phase เพื่อปิด popover ก่อน Modal และกัน Escape ทะลุไปปิด Modal ด้านหลัง
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         setOpen(false);
       }
     };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
+    const onDown = (e) => {
+      const outsidePopover = !popoverRef.current || !popoverRef.current.contains(e.target);
+      const outsideTrigger = !triggerRef.current || !triggerRef.current.contains(e.target);
+      if (outsidePopover && outsideTrigger) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown);
     return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onDown);
     };
   }, [open, setOpen, triggerRef, popoverRef]);
 
@@ -272,7 +287,12 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(value || today));
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
-  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 308, 355);
+  const isOpen = open && !disabled;
+  const pos = useFloatingPopover(isOpen, setOpen, triggerRef, popoverRef, 308, 355);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
 
   useEffect(() => {
     if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -285,6 +305,7 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
   const days = monthGrid(viewMonth);
 
   const pickDate = (dayStr) => {
+    if (disabled) return;
     onChange(dayStr);
     setOpen(false);
     setMode('days');
@@ -303,14 +324,14 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
           type="button"
           disabled={disabled}
           aria-haspopup="dialog"
-          aria-expanded={open}
+          aria-expanded={isOpen}
           onClick={() => {
             if (disabled) return;
             setMode('days');
             setOpen((v) => !v);
           }}
           className={`flex-1 min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center gap-2.5 transition-all shadow-2xs disabled:opacity-55 ${
-            open
+            isOpen
               ? 'border-cobalt ring-3 ring-cobalt/12'
               : 'border-line hover:border-cobalt/45'
           }`}
@@ -321,7 +342,7 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
           <span className={`text-sm flex-1 truncate ${displayLabel ? 'font-medium text-ink' : 'text-ink/40'}`}>
             {displayLabel || placeholder}
           </span>
-          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${open ? 'rotate-180 text-cobalt' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-cobalt' : ''}`} />
         </button>
         {value && !disabled && (
           <button
@@ -336,7 +357,7 @@ export function DateInput({ value = '', onChange, id, disabled = false, placehol
         )}
       </div>
 
-      {open && createPortal(
+      {isOpen && createPortal(
         <div
           ref={popoverRef}
           style={{
@@ -514,29 +535,43 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
   const popoverRef = useRef(null);
   const hourListRef = useRef(null);
   const minListRef = useRef(null);
-  const pos = useFloatingPopover(open, setOpen, triggerRef, popoverRef, 272, 340);
+  const isOpen = open && !disabled;
+  const pos = useFloatingPopover(isOpen, setOpen, triggerRef, popoverRef, 272, 340);
 
   const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
   const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
   const quickMinutes = ['00', '15', '30', '45'];
 
-  // เลื่อนไปยังชั่วโมง/นาทีที่เลือกไว้ตอนเปิดป๊อปอัป
   useEffect(() => {
-    if (!open) return;
-    requestAnimationFrame(() => {
-      const activeHourEl = hourListRef.current?.querySelector('[data-active="true"]');
-      if (activeHourEl) activeHourEl.scrollIntoView({ block: 'center' });
-      const activeMinEl = minListRef.current?.querySelector('[data-active="true"]');
-      if (activeMinEl) activeMinEl.scrollIntoView({ block: 'center' });
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  // เลื่อนเฉพาะกรอบชั่วโมง/นาทีไปยังค่าที่เลือกไว้ตอนเปิดป๊อปอัป (ไม่ดึงหน้าหลักให้เลื่อนตาม)
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const rafId = requestAnimationFrame(() => {
+      const hBox = hourListRef.current;
+      const activeHourEl = hBox?.querySelector('[data-active="true"]');
+      if (hBox && activeHourEl) {
+        hBox.scrollTop = Math.max(0, activeHourEl.offsetTop - hBox.clientHeight / 2 + activeHourEl.clientHeight / 2);
+      }
+      const mBox = minListRef.current;
+      const activeMinEl = mBox?.querySelector('[data-active="true"]');
+      if (mBox && activeMinEl) {
+        mBox.scrollTop = Math.max(0, activeMinEl.offsetTop - mBox.clientHeight / 2 + activeMinEl.clientHeight / 2);
+      }
     });
-  }, [open]);
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen]);
 
   const selectHour = (newH) => {
+    if (disabled) return;
     const minute = m || '00';
     onChange(`${newH}:${minute}`);
   };
 
   const selectMinute = (newM, closeAfter = false) => {
+    if (disabled) return;
     const hour = h || '08';
     onChange(`${hour}:${newM}`);
     if (closeAfter) setOpen(false);
@@ -551,10 +586,10 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
           type="button"
           disabled={disabled}
           aria-haspopup="dialog"
-          aria-expanded={open}
+          aria-expanded={isOpen}
           onClick={() => !disabled && setOpen((v) => !v)}
           className={`flex-1 min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center gap-2.5 transition-all shadow-2xs disabled:opacity-55 ${
-            open
+            isOpen
               ? 'border-cobalt ring-3 ring-cobalt/12'
               : 'border-line hover:border-cobalt/45'
           }`}
@@ -569,7 +604,7 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
           ) : (
             <span className="text-sm text-ink/40 flex-1 truncate">{placeholder}</span>
           )}
-          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${open ? 'rotate-180 text-cobalt' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-ink/40 transition-transform duration-200 shrink-0 ${isOpen ? 'rotate-180 text-cobalt' : ''}`} />
         </button>
 
         {normalized && !disabled && (
@@ -585,7 +620,7 @@ export function TimeInput({ value = '', onChange, id, disabled = false, placehol
         )}
       </div>
 
-      {open && createPortal(
+      {isOpen && createPortal(
         <div
           ref={popoverRef}
           style={{

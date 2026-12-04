@@ -10,6 +10,7 @@ export async function getRoster(eventId) {
       .select('*')
       .eq('event_id', eventId)
       .order('created_at')
+      .order('id')
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;

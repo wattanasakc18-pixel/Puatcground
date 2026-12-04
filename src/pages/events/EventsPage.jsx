@@ -80,13 +80,14 @@ export default function EventsPage() {
   const totalCards = monthDayList.reduce((sum, d) => sum + (cardsByDay.get(d)?.length ?? 0), 0);
   const daysWithCards = monthDayList.filter((d) => (cardsByDay.get(d)?.length ?? 0) > 0);
 
-  const renderCard = ({ event, levels }, idx = 0) => {
+  const renderCard = ({ event, levels = [] }, idx = 0) => {
+    const safeLevels = levels ?? [];
     const el = levelOfUser(event);
     return (
       <EventCard
-        key={`${event.id}-${levels[0]?.event_date}`}
+        key={`${event.id}-${safeLevels[0]?.event_date ?? idx}`}
         event={event}
-        levels={levels}
+        levels={safeLevels}
         status={statusOf(event)}
         registered={registeredIn(event)}
         deptCount={el ? countMap.get(el.id) ?? { registered: 0, max_per_dept: el.max_per_dept } : null}
@@ -97,18 +98,19 @@ export default function EventsPage() {
   };
 
   // ป้ายกิจกรรมย่อในช่องปฏิทินเดือน กดแล้วไปหน้ารายละเอียดกิจกรรม
-  const renderChip = ({ event, levels }) => {
+  const renderChip = ({ event, levels = [] }) => {
+    const safeLevels = levels ?? [];
     const status = statusOf(event);
     return (
       <Link
-        key={`${event.id}-${levels[0]?.event_date}`}
+        key={`${event.id}-${safeLevels[0]?.event_date ?? ''}`}
         to={`/events/${event.id}`}
         title={event.title}
         className={`block border-l-3 ${CHIP_STYLES[status] ?? CHIP_STYLES.closed} rounded-r-lg px-2 py-1 transition-all hover:translate-x-0.5 shadow-2xs`}
       >
         <span className="block truncate text-[11px] font-semibold leading-tight text-ink">{event.title}</span>
         <span className="flex items-center gap-1 text-[10px] leading-tight text-ink/55 mt-0.5">
-          {levels.map((l) => l.level).join(' · ')}
+          {safeLevels.map((l) => l.level).join(' · ')}
           {registeredIn(event) && <span className="w-1.5 h-1.5 rounded-full bg-leaf" title="ลงชื่อแล้ว" aria-label="ลงชื่อแล้ว" />}
         </span>
       </Link>
@@ -151,7 +153,7 @@ export default function EventsPage() {
             <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-0.5 rounded-full">{openNow.length}</span>
           </h2>
           <EventCardRail colsClass="sm:grid-cols-2 lg:grid-cols-3">
-            {openNow.map((event, idx) => renderCard({ event, levels: event.event_levels }, idx))}
+            {openNow.map((event, idx) => renderCard({ event, levels: event.event_levels ?? [] }, idx))}
           </EventCardRail>
         </section>
       )}
@@ -234,9 +236,9 @@ export default function EventsPage() {
                     >
                       <span className={`text-xs leading-none ${day === today ? 'font-bold' : 'text-ink/70'}`}>{dayNumber(day)}</span>
                       <span className="flex gap-0.5 mt-1 h-1.5">
-                        {cards.slice(0, 3).map(({ event, levels }) => (
+                        {cards.slice(0, 3).map(({ event, levels = [] }, idx) => (
                           <span
-                            key={`${event.id}-${levels[0]?.event_date}`}
+                            key={`${event.id}-${levels?.[0]?.event_date ?? idx}`}
                             className={`w-1.5 h-1.5 rounded-full ${statusOf(event) === 'open' ? 'bg-cobalt' : statusOf(event) === 'full' ? 'bg-coral' : statusOf(event) === 'not-open' ? 'bg-sun' : 'bg-ink/30'
                               }`}
                           />

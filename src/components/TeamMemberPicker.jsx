@@ -12,6 +12,7 @@ export default function TeamMemberPicker({
   isAdmin = false,
   leader,
   selectedMembers = [],
+  initialMemberIds = [],
   onChange,
   disabled = false,
 }) {
@@ -48,6 +49,7 @@ export default function TeamMemberPicker({
   }, [query, eventLevelId]);
 
   const selectedIds = new Set(selectedMembers.map((m) => m.id));
+  const initialIdSet = new Set(initialMemberIds);
   const leaderId = leader?.id;
 
   const addMember = (member) => {
@@ -151,8 +153,9 @@ export default function TeamMemberPicker({
             ) : (
               results.map((m) => {
                 const isSelected = selectedIds.has(m.id) || m.id === leaderId;
+                const alreadyInOtherTeam = Boolean(m.already_registered) && !initialIdSet.has(m.id);
                 const wrongLevel = !isAdmin && targetLevel && m.level !== targetLevel;
-                const blocked = isSelected || m.already_registered || wrongLevel;
+                const blocked = isSelected || alreadyInOtherTeam || wrongLevel;
 
                 return (
                   <div
@@ -173,7 +176,7 @@ export default function TeamMemberPicker({
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-leaf bg-leaf/10 rounded-full px-2.5 py-1 shrink-0">
                         <Check className="w-3 h-3" /> อยู่ในทีม
                       </span>
-                    ) : m.already_registered ? (
+                    ) : alreadyInOtherTeam ? (
                       <span className="text-[11px] font-medium text-ink/50 bg-bg rounded-full px-2.5 py-1 shrink-0">
                         ลงชื่อแล้ว
                       </span>

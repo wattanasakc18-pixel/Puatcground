@@ -56,11 +56,12 @@ function TabBar({ active, onChange }) {
 // ── การ์ดสถานะลงชื่อ (sidebar) ───────────────────────────────────────────────
 function RegistrationCard({
   event, effectiveLevel, status, canSubmit, canModify,
-  isAdmin, profile, currentUserId, myRegs, roster = [], fields,
+  isAdmin, profile, currentUserId, myRegs, roster = [], rosterReady = true, fields,
   onOpenCreate, onOpenEdit, onCancelRequest,
   adminLevelId, setAdminLevelId,
 }) {
   const isBooth = event.registration_type === 'booth';
+  const eventLevels = event.event_levels ?? [];
   const individualReg = !isBooth ? myRegs[0] : null;
 
   const statusMeta = status ? STATUS_META[status] : null;
@@ -75,7 +76,7 @@ function RegistrationCard({
       )}
 
       {/* Admin: เลือกระดับ */}
-      {isAdmin && event.event_levels.length > 1 && (
+      {isAdmin && eventLevels.length > 1 && (
         <div>
           <label className="text-xs font-semibold text-ink/75 block mb-1.5" htmlFor="admin-level-card">ลงชื่อในระดับ (ผู้ดูแล)</label>
           <Select
@@ -83,7 +84,7 @@ function RegistrationCard({
             value={effectiveLevel?.id ?? ''}
             onChange={(e) => setAdminLevelId(e.target.value)}
           >
-            {event.event_levels.map((l) => <option key={l.id} value={l.id}>{l.level}</option>)}
+            {eventLevels.map((l) => <option key={l.id} value={l.id}>{l.level}</option>)}
           </Select>
         </div>
       )}
@@ -161,13 +162,19 @@ function RegistrationCard({
                     {canModify ? (
                       <div className="flex gap-2 pt-1">
                         {isLeader && (
-                          <Button variant="secondary" className="text-xs flex-1 !min-h-9" onClick={() => onOpenEdit(reg)}>
-                            <Pencil className="w-3 h-3" /> แก้ไข / เพิ่มเพื่อน
+                          <Button
+                            variant="secondary"
+                            className="text-xs flex-1 !min-h-9"
+                            disabled={!rosterReady}
+                            onClick={() => onOpenEdit(reg)}
+                          >
+                            <Pencil className="w-3 h-3" /> {rosterReady ? 'แก้ไข / เพิ่มเพื่อน' : 'กำลังโหลดทีม...'}
                           </Button>
                         )}
                         <Button
                           variant="danger"
                           className="text-xs flex-1 !min-h-9"
+                          disabled={!rosterReady}
                           onClick={() =>
                             onCancelRequest({
                               reg,
@@ -217,7 +224,7 @@ function InfoTab({ event }) {
           ช่วงเวลาแข่งขัน
         </h3>
         <div className="grid sm:grid-cols-2 gap-3">
-          {event.event_levels.map((l) => (
+          {(event.event_levels ?? []).map((l) => (
             <div key={l.id} className="bg-bg rounded-2xl border border-line p-4 space-y-3">
               <LevelBadge level={l.level} />
               {/* วันจัดจริง — เด่นที่สุด */}
@@ -355,7 +362,6 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
   const [editing, setEditing] = useState(false);
   const [resultText, setResultText] = useState('');
   const [resultImageUrl, setResultImageUrl] = useState('');
-  const [resultVisible, setResultVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [togglingVisible, setTogglingVisible] = useState(false);
 
@@ -364,16 +370,13 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
     if (event && !editing) {
       setResultText(event.result_text ?? '');
       setResultImageUrl(event.result_image_url ?? '');
-      setResultVisible(event.result_visible ?? false);
     }
   }, [event, editing]);
-
-  if (!event) return <LoadingState />;
 
   const roster = rosterQuery.data ?? [];
   const counts = countsQuery.data ?? [];
 
-  // สรุปจำนวนผู้เข้าร่วมแยกแผนก
+  // สรุปจำนวนผู้เข้าร่วมแยกแผนก (ต้องเรียก useMemo ก่อน early return เสมอตามกฎ React Hooks)
   const deptSummary = useMemo(() => {
     const map = {};
     roster.forEach((r) => {
@@ -385,12 +388,16 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [roster]);
 
+  if (!event) return <LoadingState />;
+
+  const eventLevels = event.event_levels ?? [];
+
   const save = async () => {
     if (!event) return;
     const id = event.id;
     setSaving(true);
     try {
-      await updateEvent(id, { result_text: resultText, result_image_url: resultImageUrl, result_visible: resultVisible });
+      await updateEvent(id, { result_text: resultText, result_image_url: resultImageUrl });
       queryClient.invalidateQueries({ queryKey: ['event', id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       toast('บันทึกผลลัพธ์แล้ว');
@@ -414,7 +421,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
         ) : (
           <div className="space-y-2">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
-              {event.event_levels.map((l) => {
+              {eventLevels.map((l) => {
                 const count = roster.filter((r) => r.level === l.level).length;
                 return (
                   <div key={l.id} className="bg-cobalt/5 border border-cobalt/20 rounded-xl px-4 py-3 text-center">
@@ -433,7 +440,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                 <thead className="bg-bg border-b border-line">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-bold text-ink/80">แผนกวิชา</th>
-                    {event.event_levels.map((l) => (
+                    {eventLevels.map((l) => (
                       <th key={l.id} className="text-center px-3 py-2.5 font-bold text-ink/80">{l.level}</th>
                     ))}
                     <th className="text-center px-3 py-2.5 font-bold text-ink/80">รวม</th>
@@ -443,7 +450,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                   {deptSummary.map((d) => (
                     <tr key={d.dept}>
                       <td className="px-4 py-2.5">{d.dept}</td>
-                      {event.event_levels.map((l) => (
+                      {eventLevels.map((l) => (
                         <td key={l.id} className="text-center px-3 py-2.5">{d.levels[l.level] || 0}</td>
                       ))}
                       <td className="text-center px-3 py-2.5 font-semibold">{d.total}</td>
@@ -599,12 +606,13 @@ export default function EventDetailPage() {
   const [editingLeader, setEditingLeader] = useState(null);
 
   const event = eventQuery.data;
+  const eventLevels = event?.event_levels ?? [];
   const isAdmin = profile?.role === 'admin';
   const isOrganizer = profile?.role === 'organizer';
   const canEdit = isAdmin || isOrganizer;
-  const myLevel = event?.event_levels.find((l) => l.level === profile?.level);
+  const myLevel = eventLevels.find((l) => l.level === profile?.level);
   const effectiveLevel = isAdmin
-    ? (event?.event_levels.find((l) => l.id === adminLevelId) ?? myLevel ?? event?.event_levels[0])
+    ? (eventLevels.find((l) => l.id === adminLevelId) ?? myLevel ?? eventLevels[0])
     : myLevel;
   const countRow = countsQuery.data?.find((c) => c.event_level_id === effectiveLevel?.id);
   const status = registrationStatus(effectiveLevel, countRow);
@@ -612,12 +620,23 @@ export default function EventDetailPage() {
   const canModify = isAdmin || (effectiveLevel && new Date() <= new Date(effectiveLevel.reg_close_at));
 
   const myRegs = useMemo(
-    () => (regsQuery.data ?? []).filter((r) => event?.event_levels.some((l) => l.id === r.event_level_id)),
-    [regsQuery.data, event],
+    () => (regsQuery.data ?? []).filter((r) => (
+      effectiveLevel
+        ? r.event_level_id === effectiveLevel.id
+        : eventLevels.some((l) => l.id === r.event_level_id)
+    )),
+    [regsQuery.data, effectiveLevel, eventLevels],
   );
+  const modalLevel = editing
+    ? (eventLevels.find((l) => l.id === editing.event_level_id) ?? effectiveLevel)
+    : effectiveLevel;
   const fields = useMemo(
     () => fieldsForLevel(fieldsQuery.data, effectiveLevel?.level ?? profile?.level),
     [fieldsQuery.data, effectiveLevel, profile],
+  );
+  const modalFields = useMemo(
+    () => fieldsForLevel(fieldsQuery.data, modalLevel?.level ?? profile?.level),
+    [fieldsQuery.data, modalLevel, profile],
   );
 
   const invalidate = () => {
@@ -666,7 +685,7 @@ export default function EventDetailPage() {
   };
 
   const submitForm = async () => {
-    const errs = validateAnswers(fields, answers);
+    const errs = validateAnswers(modalFields, answers);
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setSubmitting(true);
@@ -689,9 +708,9 @@ export default function EventDetailPage() {
           const newlyAddedIds = selectedMembers
             .map((m) => m.id)
             .filter((id) => !initialMemberIds.includes(id));
-          if (newlyAddedIds.length > 0 && effectiveLevel) {
+          if (newlyAddedIds.length > 0 && modalLevel) {
             notifyTeamMembersAdded({
-              eventLevelId: effectiveLevel.id,
+              eventLevelId: modalLevel.id,
               memberIds: newlyAddedIds,
             }).catch(() => {});
           }
@@ -767,7 +786,7 @@ export default function EventDetailPage() {
   const individualReg = !isBooth ? myRegs[0] : null;
 
   // หาวันเริ่ม-สิ้นสุดจาก event_levels
-  const eventDates = event.event_levels.map((l) => l.event_date).filter(Boolean).sort();
+  const eventDates = eventLevels.map((l) => l.event_date).filter(Boolean).sort();
   const firstDate = eventDates[0];
   const lastDate = eventDates[eventDates.length - 1];
   const dateRange = firstDate
@@ -778,7 +797,7 @@ export default function EventDetailPage() {
 
   // จำนวนผู้ลงชื่อ
   const rosterCount = rosterQuery.data?.length ?? 0;
-  const runStatus = eventRunStatus(event.event_levels);
+  const runStatus = eventRunStatus(eventLevels);
   const runMeta = runStatus ? RUN_STATUS_META[runStatus] : null;
 
   return (
@@ -902,6 +921,7 @@ export default function EventDetailPage() {
             currentUserId={user?.id}
             myRegs={myRegs}
             roster={rosterQuery.data ?? []}
+            rosterReady={rosterQuery.isSuccess}
             fields={fields}
             onOpenCreate={openCreate}
             onOpenEdit={openEdit}
@@ -933,26 +953,29 @@ export default function EventDetailPage() {
         onClose={() => !submitting && setFormOpen(false)}
         title={editing ? (isBooth ? 'แก้ไขข้อมูลและสมาชิกทีม' : 'แก้ไขคำตอบ') : 'ลงชื่อ'}
       >
-        {fieldsQuery.isPending ? <LoadingState text="กำลังโหลดฟอร์ม..." /> : (
+        {fieldsQuery.isPending ? <LoadingState text="กำลังโหลดฟอร์ม..." /> : fieldsQuery.isError ? (
+          <ErrorState message={toThaiError(fieldsQuery.error, 'โหลดฟอร์มลงชื่อไม่สำเร็จ')} onRetry={() => fieldsQuery.refetch()} />
+        ) : (
           <div className="space-y-4">
-            {fields.length === 0 && !isBooth && (
+            {modalFields.length === 0 && !isBooth && (
               <p className="text-sm text-ink/50">กิจกรรมนี้ไม่มีช่องกรอกเพิ่มเติม กดยืนยันเพื่อลงชื่อได้เลย</p>
             )}
             <DynamicForm
-              fields={fields}
+              fields={modalFields}
               value={answers}
               onChange={setAnswers}
               errors={formErrors}
               disabled={submitting}
               userId={user?.id}
             />
-            {isBooth && effectiveLevel && (
+            {isBooth && modalLevel && (
               <TeamMemberPicker
-                eventLevelId={effectiveLevel.id}
-                targetLevel={effectiveLevel.level}
+                eventLevelId={modalLevel.id}
+                targetLevel={modalLevel.level}
                 isAdmin={isAdmin}
                 leader={editingLeader ?? profile}
                 selectedMembers={selectedMembers}
+                initialMemberIds={initialMemberIds}
                 onChange={setSelectedMembers}
                 disabled={submitting}
               />

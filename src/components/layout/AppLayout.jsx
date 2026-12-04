@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAdminPendingCounts } from '../../hooks/useQueries.js';
@@ -28,37 +29,66 @@ const MANAGE_LINKS = [
 
 export default function AppLayout({ children }) {
   const { profile } = useAuth();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const role = profile?.role ?? 'student';
+  const isAdmin = role === 'admin';
   const manageLinks = MANAGE_LINKS.filter((l) => l.roles.includes(role));
   useRealtimeSync();
 
-  // เลื่อนขึ้นบนสุดทันทีเมื่อสลับหน้า เพื่อไม่ให้แย่งกับ animation page-enter
+  // เลื่อนขึ้นบนสุดทันทีเมื่อสลับหน้า และปิดเมนู/ดรอปดาวน์ทั้งหมด
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    setMenuOpen(false);
     setManageOpen(false);
     setProfileDropdownOpen(false);
   }, [location.pathname]);
+
+  // กด Escape ปิดดรอปดาวน์บนเดสก์ท็อป
+  useEffect(() => {
+    if (!manageOpen && !profileDropdownOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setManageOpen(false);
+        setProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [manageOpen, profileDropdownOpen]);
+
   const adminCountsQuery = useAdminPendingCounts();
-  const pendingEvents = adminCountsQuery.data?.pendingEvents ?? 0;
-  const unreadFeedbacks = adminCountsQuery.data?.unreadFeedbacks ?? 0;
-  const adminBadgeTotal = adminCountsQuery.data?.total ?? 0;
+  const pendingEvents = isAdmin ? (adminCountsQuery.data?.pendingEvents ?? 0) : 0;
+  const unreadFeedbacks = isAdmin ? (adminCountsQuery.data?.unreadFeedbacks ?? 0) : 0;
+  const adminBadgeTotal = isAdmin ? (adminCountsQuery.data?.total ?? 0) : 0;
 
   const badgeForRoute = (to) => {
+    if (!isAdmin) return 0;
     if (to === '/admin/events') return pendingEvents;
     if (to === '/admin/feedbacks') return unreadFeedbacks;
     return 0;
   };
 
   const logout = async () => {
-    await signOut();
-    setMenuOpen(false);
-    setProfileDropdownOpen(false);
-    navigate('/login', { replace: true });
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut();
+    } catch {
+      // แม้ signOut มีปัญหาเครือข่าย ให้ล้างแคชและกลับหน้า login
+    } finally {
+      queryClient.clear();
+      setMenuOpen(false);
+      setManageOpen(false);
+      setProfileDropdownOpen(false);
+      setLoggingOut(false);
+      navigate('/login', { replace: true });
+    }
   };
 
   const navLinkClass = ({ isActive }) =>

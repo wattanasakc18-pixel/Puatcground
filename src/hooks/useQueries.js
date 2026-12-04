@@ -134,8 +134,8 @@ export function useOrganizerLevels(userId) {
 export function useAdminPendingCounts() {
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
-  return useQuery({
-    queryKey: ['admin-pending-counts'],
+  const query = useQuery({
+    queryKey: ['admin-pending-counts', profile?.id ?? null],
     enabled: isAdmin,
     staleTime: 0,
     refetchInterval: TEN_SEC,
@@ -144,6 +144,8 @@ export function useAdminPendingCounts() {
         supabase.from('events').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending'),
         supabase.from('feedbacks').select('id', { count: 'exact', head: true }).eq('is_read', false),
       ]);
+      if (pendingRes.error) throw pendingRes.error;
+      if (unreadRes.error) throw unreadRes.error;
       const pendingEvents = pendingRes.count ?? 0;
       const unreadFeedbacks = unreadRes.count ?? 0;
       return {
@@ -153,4 +155,5 @@ export function useAdminPendingCounts() {
       };
     },
   });
+  return { ...query, data: isAdmin ? query.data : undefined };
 }

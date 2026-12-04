@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
+// จัดการลำดับซ้อนของ Modal และล็อกการเลื่อนพื้นหลังแบบนับจำนวน ป้องกันกรณีซ้อนหลาย Modal แล้ว scroll ค้าง
+const modalStack = [];
+let savedBodyOverflow = '';
+
 export default function Modal({ open, onClose, title, children, wide = false }) {
+  const modalId = useId();
   const [rendered, setRendered] = useState(open);
   const [visible, setVisible] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (open) {
@@ -25,15 +32,30 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+
+    if (modalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    modalStack.push(modalId);
+
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // ปิดเฉพาะ Modal ที่อยู่บนสุดเท่านั้น
+      if (modalStack[modalStack.length - 1] !== modalId) return;
+      onCloseRef.current?.();
+    };
     document.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
+      const idx = modalStack.lastIndexOf(modalId);
+      if (idx !== -1) modalStack.splice(idx, 1);
+      if (modalStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
     };
-  }, [open, onClose]);
+  }, [open, modalId]);
 
   if (!rendered) return null;
 
@@ -59,6 +81,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-ink">{title}</h2>
           <button
+            type="button"
             onClick={onClose}
             aria-label="ปิด"
             className="p-2 rounded-xl text-ink/60 hover:text-ink hover:bg-bg btn-press"

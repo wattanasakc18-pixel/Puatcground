@@ -1,7 +1,8 @@
-import { Component, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Component, lazy, Suspense, useEffect } from 'react';
+import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldX } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase.js';
+import { signOut } from './api/auth.js';
 import { useAuth } from './context/AuthContext.jsx';
 import { useAuthTransition } from './context/AuthTransitionContext.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
@@ -41,15 +42,34 @@ function ConfigNotice() {
   );
 }
 
+function RouteCanonical() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const link = document.querySelector('link[rel="canonical"]');
+    if (link) {
+      link.setAttribute('href', `https://puatcground.vercel.app${pathname === '/' ? '/' : pathname}`);
+    }
+  }, [pathname]);
+  return null;
+}
+
 function RequireAuth({ children }) {
   const { session, profile, loading, refreshProfile } = useAuth();
   const { isTransitioning } = useAuthTransition();
+  const navigate = useNavigate();
   if (loading) return isTransitioning ? null : <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
   if (!session) return <Navigate to="/login" replace />;
   if (!profile) {
+    const handleSignOut = async () => {
+      try { await signOut(); } catch { /* ignore */ }
+      navigate('/login', { replace: true });
+    };
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
-        <ErrorState message="โหลดโปรไฟล์ไม่สำเร็จ" onRetry={() => refreshProfile()} />
+        <div className="space-y-3 text-center max-w-md w-full">
+          <ErrorState message="โหลดโปรไฟล์ไม่สำเร็จ" onRetry={() => refreshProfile()} />
+          <Button variant="ghost" onClick={handleSignOut}>ออกจากระบบเพื่อเข้าสู่ระบบใหม่</Button>
+        </div>
       </div>
     );
   }
@@ -104,6 +124,7 @@ export default function App() {
   if (!isSupabaseConfigured) return <ConfigNotice />;
   return (
     <AppErrorBoundary>
+      <RouteCanonical />
       <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />

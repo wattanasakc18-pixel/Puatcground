@@ -143,16 +143,17 @@ function rowFromLevel(l) {
   return {
     level: l.level, enabled: true, id: l.id,
     event_date: l.event_date ?? '',
-    reg_open_at: l.reg_open_at ? l.reg_open_at.slice(0, 10) : '',
-    reg_close_at: l.reg_close_at ? l.reg_close_at.slice(0, 10) : '',
+    // แปลง timestamptz (UTC) เป็นเวลากรุงเทพ (+07:00) ก่อนตัดเอาเฉพาะวันที่ ป้องกันวันที่ถอยหลัง 1 วันทุกครั้งที่บันทึก
+    reg_open_at: l.reg_open_at ? toDatetimeLocal(l.reg_open_at).slice(0, 10) : '',
+    reg_close_at: l.reg_close_at ? toDatetimeLocal(l.reg_close_at).slice(0, 10) : '',
     min_per_dept: l.min_per_dept ?? '',
     max_per_dept: l.max_per_dept ?? '',
-    event_start_time: l.event_start_time ?? '',
-    event_end_time: l.event_end_time ?? '',
+    event_start_time: l.event_start_time ? l.event_start_time.slice(0, 5) : '',
+    event_end_time: l.event_end_time ? l.event_end_time.slice(0, 5) : '',
   };
 }
 
-function LevelsTab({ event, rows, setRows }) {
+function LevelsTab({ event, rows, setRows, onSaved }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState({});
@@ -185,6 +186,9 @@ function LevelsTab({ event, rows, setRows }) {
       if (!r.reg_open_at) e.reg_open_at = 'กรอกวันเปิดรับสมัคร';
       if (!r.reg_close_at) e.reg_close_at = 'กรอกวันปิดรับสมัคร';
       if (r.reg_open_at && r.reg_close_at && r.reg_close_at < r.reg_open_at) e.reg_close_at = 'วันปิดต้องไม่ก่อนวันเปิด';
+      if (r.event_start_time && r.event_end_time && r.event_end_time <= r.event_start_time) {
+        e.event_end_time = 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม';
+      }
       const min = r.min_per_dept === '' ? null : Number(r.min_per_dept);
       const max = r.max_per_dept === '' ? null : Number(r.max_per_dept);
       if (min != null && (!Number.isInteger(min) || min < 0)) e.min_per_dept = 'ขั้นต่ำต้องเป็นจำนวนเต็ม 0 ขึ้นไป';
@@ -227,24 +231,28 @@ function LevelsTab({ event, rows, setRows }) {
           }
         }
       }
-      await queryClient.invalidateQueries({ queryKey: ['event', event.id] });
+      await queryClient.refetchQueries({ queryKey: ['event', event.id] });
+      onSaved?.();
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['event-counts', event.id] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       toast('บันทึกระดับที่เข้าร่วมแล้ว');
 
-      // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และมีระดับที่เปิด ให้ส่งแจ้งเตือนนักศึกษาทุกคนอัตโนมัติ (ส่งครั้งแรก)
+      // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และเพิ่งตั้งระดับครั้งแรกหรือเพิ่งคัดลอกมา ให้ส่งแจ้งเตือนนักศึกษาอัตโนมัติ (ส่งแค่ครั้งเดียว)
       const alreadyNotified = localStorage.getItem(`notified_${event.id}`);
-      if (!alreadyNotified && event.approval_status === 'approved' && rows.some((r) => r.enabled)) {
+      if (!alreadyNotified && (isInitialSetup || isCopiedNew) && event.approval_status === 'approved' && rows.some((r) => r.enabled)) {
+        localStorage.setItem(`notified_${event.id}`, 'true');
         notifyEventApproved(event.id)
           .then((res) => {
             if (res?.sentStudents > 0) {
-              localStorage.setItem(`notified_${event.id}`, 'true');
               toast(`ส่งอีเมลแจ้งเตือนกิจกรรมใหม่ให้นักศึกษาอัตโนมัติแล้ว (${res.sentStudents} คน)`);
             }
           })
-          .catch((e) => console.warn('Auto notify new event failed:', e));
+          .catch((e) => {
+            localStorage.removeItem(`notified_${event.id}`);
+            console.warn('Auto notify new event failed:', e);
+          });
       }
     } catch (err) {
       toast(toThaiError(err, 'บันทึกไม่สำเร็จ'), 'error');
@@ -314,7 +322,7 @@ function LevelsTab({ event, rows, setRows }) {
                       onChange={(val) => setRow(r.level, { event_start_time: val })}
                     />
                   </Field>
-                  <Field label="เวลาสิ้นสุดกิจกรรม" htmlFor={`end-${r.level}`}>
+                  <Field label="เวลาสิ้นสุดกิจกรรม" error={e.event_end_time} htmlFor={`end-${r.level}`}>
                     <TimeInput
                       id={`end-${r.level}`}
                       value={r.event_end_time}
@@ -363,6 +371,10 @@ function PosterTab({ event }) {
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState(false);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setPreview(event?.poster_url || null);
+  }, [event?.poster_url]);
 
   useEffect(() => () => {
     if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
@@ -527,7 +539,7 @@ export default function EventEditorPage() {
     setApproving(true);
     try {
       await approveEvent(event.id);
-      queryClient.setQueryData(['admin-pending-counts'], (old) => {
+      queryClient.setQueriesData({ queryKey: ['admin-pending-counts'] }, (old) => {
         if (!old) return old;
         const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
         const unreadFeedbacks = old.unreadFeedbacks ?? 0;
@@ -538,6 +550,9 @@ export default function EventEditorPage() {
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
+
+      // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
+      localStorage.setItem(`notified_${event.id}`, 'true');
 
       // ส่งแจ้งเตือน organizer + นักศึกษาทุกคนอัตโนมัติ
       notifyEventApproved(event.id)
@@ -554,21 +569,23 @@ export default function EventEditorPage() {
     }
   };
 
-  // เมื่อ event โหลดเสร็จและยังไม่มี levelsRows ให้ init ครั้งเดียว
+  // รีเซ็ต levelsRows เมื่อเปลี่ยนกิจกรรมที่กำลังแก้ไข
+  useEffect(() => {
+    setLevelsRows(null);
+  }, [id]);
+
+  // เมื่อ event โหลดเสร็จและยังไม่มี levelsRows ให้ init จากข้อมูลล่าสุด
   useEffect(() => {
     if (event && levelsRows === null) {
+      const existingLevels = event.event_levels ?? [];
       setLevelsRows(
         LEVELS.map((level) => {
-          const existing = event.event_levels.find((l) => l.level === level);
+          const existing = existingLevels.find((l) => l.level === level);
           return existing ? rowFromLevel(existing) : emptyRow(level);
         }),
       );
     }
   }, [event, levelsRows]);
-
-  useEffect(() => {
-    if (isNew && tab !== 'general') setSearchParams({}, { replace: true });
-  }, [isNew, tab, setSearchParams]);
 
   const visibleTabs = isNew
     ? TABS.slice(0, 1)
@@ -577,6 +594,16 @@ export default function EventEditorPage() {
       : isOrganizer
         ? TABS.filter((t) => t.value === 'poster')
         : TABS;
+
+  const activeTab = visibleTabs.some((t) => t.value === tab) ? tab : visibleTabs[0].value;
+
+  useEffect(() => {
+    if (isNew && tab !== 'general') {
+      setSearchParams({}, { replace: true });
+    } else if (!isNew && event && !visibleTabs.some((t) => t.value === tab)) {
+      setSearchParams({ tab: visibleTabs[0].value }, { replace: true });
+    }
+  }, [isNew, event, tab, visibleTabs, setSearchParams]);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
@@ -619,7 +646,7 @@ export default function EventEditorPage() {
           >
             {visibleTabs.map((t) => {
               const Icon = t.icon;
-              const active = tab === t.value;
+              const active = activeTab === t.value;
               return (
                 <button
                   key={t.value}
@@ -655,21 +682,21 @@ export default function EventEditorPage() {
 
       {(isNew || event) && !locked && (
         <>
-          {tab === 'general' && (
+          {activeTab === 'general' && canEditAll && (
             <GeneralTab
               key={event?.id ?? 'new'}
               event={event}
               onCreated={(newId) => navigate(`/admin/events/${newId}/edit?tab=levels`, { replace: true })}
             />
           )}
-          {tab === 'levels' && event && levelsRows && (
-            <LevelsTab key={event.id} event={event} rows={levelsRows} setRows={setLevelsRows} />
+          {activeTab === 'levels' && canEditAll && event && levelsRows && (
+            <LevelsTab key={event.id} event={event} rows={levelsRows} setRows={setLevelsRows} onSaved={() => setLevelsRows(null)} />
           )}
-          {tab === 'poster' && event && (
-            <PosterTab event={event} />
+          {activeTab === 'poster' && event && (
+            <PosterTab key={event.id} event={event} />
           )}
-          {tab === 'form' && event && (
-            <FormBuilder event={event} hasRegistrations={hasRegistrations} />
+          {activeTab === 'form' && canEditAll && event && (
+            <FormBuilder key={event.id} event={event} hasRegistrations={hasRegistrations} />
           )}
         </>
       )}

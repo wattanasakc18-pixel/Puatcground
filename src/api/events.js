@@ -26,19 +26,24 @@ export async function createEvent(payload) {
   return data;
 }
 
+const ROW_AFFECTED_ERROR = 'ไม่สามารถบันทึกหรือลบข้อมูลได้ อาจไม่มีสิทธิ์หรือรายการถูกเปลี่ยนแปลงไปแล้ว';
+
 export async function updateEvent(id, patch) {
-  const { error } = await supabase.from('events').update(patch).eq('id', id);
+  const { count, error } = await supabase.from('events').update(patch, { count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 export async function approveEvent(id) {
-  const { error } = await supabase.from('events').update({ approval_status: 'approved' }).eq('id', id);
+  const { count, error } = await supabase.from('events').update({ approval_status: 'approved' }, { count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 export async function deleteEvent(id) {
-  const { error } = await supabase.from('events').delete().eq('id', id);
+  const { count, error } = await supabase.from('events').delete({ count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 export async function copyEvent(eventId, newYear) {
@@ -54,13 +59,15 @@ export async function createEventLevel(payload) {
 }
 
 export async function updateEventLevel(id, patch) {
-  const { error } = await supabase.from('event_levels').update(patch).eq('id', id);
+  const { count, error } = await supabase.from('event_levels').update(patch, { count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 export async function deleteEventLevel(id) {
-  const { error } = await supabase.from('event_levels').delete().eq('id', id);
+  const { count, error } = await supabase.from('event_levels').delete({ count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 // ช่องฟอร์ม
@@ -91,14 +98,16 @@ export async function createFormField(payload) {
 }
 
 export async function updateFormField(id, patch) {
-  const { error } = await supabase.from('event_form_fields').update(patch).eq('id', id);
+  const { count, error } = await supabase.from('event_form_fields').update(patch, { count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 // ลบแบบ soft delete เพื่อไม่ให้คำตอบเก่าหาย
 export async function softDeleteFormField(id) {
-  const { error } = await supabase.from('event_form_fields').update({ is_active: false }).eq('id', id);
+  const { count, error } = await supabase.from('event_form_fields').update({ is_active: false }, { count: 'exact' }).eq('id', id);
   if (error) throw error;
+  if (count === 0) throw new Error(ROW_AFFECTED_ERROR);
 }
 
 // ผู้จัดกิจกรรม

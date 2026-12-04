@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, X, Loader2 } from 'lucide-react';
 import { Field, Input, Select, Textarea, DateInput } from './ui/Field.jsx';
 import { uploadFormImage } from '../api/storage.js';
@@ -8,6 +8,14 @@ import { toThaiError } from '../lib/errors.js';
 function ImageField({ field, value, onChange, disabled, userId, error }) {
   const [uploading, setUploading] = useState(false);
   const [localError, setLocalError] = useState('');
+  const mountedRef = useRef(true);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const pick = async (e) => {
     const file = e.target.files?.[0];
@@ -19,11 +27,11 @@ function ImageField({ field, value, onChange, disabled, userId, error }) {
     setUploading(true);
     try {
       const url = await uploadFormImage(userId, file);
-      onChange(url);
+      if (mountedRef.current) onChangeRef.current(url);
     } catch (err) {
-      setLocalError(toThaiError(err, 'อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่'));
+      if (mountedRef.current) setLocalError(toThaiError(err, 'อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่'));
     } finally {
-      setUploading(false);
+      if (mountedRef.current) setUploading(false);
     }
   };
 
@@ -51,7 +59,14 @@ function ImageField({ field, value, onChange, disabled, userId, error }) {
 
 // ฟอร์มลงชื่อแบบ dynamic ใช้ซ้ำทั้ง ลงชื่อ แก้คำตอบ และ preview ใน Form Builder
 export default function DynamicForm({ fields, value = {}, onChange, errors = {}, disabled = false, userId }) {
-  const set = (id, v) => onChange({ ...value, [id]: v });
+  // เก็บ value ล่าสุดใน ref เพื่อกัน stale closure ทับค่าช่องอื่นเมื่ออัปโหลดรูปเสร็จแบบ async
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const set = (id, v) => {
+    const next = { ...valueRef.current, [id]: v };
+    valueRef.current = next;
+    onChange(next);
+  };
 
   return (
     <div className="space-y-4">
@@ -80,12 +95,13 @@ export default function DynamicForm({ fields, value = {}, onChange, errors = {},
                 </Select>
               </Field>
             );
-          case 'multiselect':
+          case 'multiselect': {
+            const arr = Array.isArray(v) ? v : [];
             return (
               <Field key={f.id} label={f.label} required={f.required} error={error}>
                 <div className="space-y-1.5">
                   {(f.options ?? []).map((opt) => {
-                    const checked = Array.isArray(v) && v.includes(opt);
+                    const checked = arr.includes(opt);
                     return (
                       <label key={opt} className={`flex items-center gap-2 min-h-11 px-3 rounded-xl border cursor-pointer ${checked ? 'border-cobalt bg-cobalt/5' : 'border-line bg-white'}`}>
                         <input
@@ -93,7 +109,7 @@ export default function DynamicForm({ fields, value = {}, onChange, errors = {},
                           className="w-5 h-5 accent-cobalt"
                           checked={checked}
                           disabled={disabled}
-                          onChange={(e) => set(f.id, e.target.checked ? [...(v ?? []), opt] : (v ?? []).filter((x) => x !== opt))}
+                          onChange={(e) => set(f.id, e.target.checked ? [...arr, opt] : arr.filter((x) => x !== opt))}
                         />
                         <span>{opt}</span>
                       </label>
@@ -102,6 +118,7 @@ export default function DynamicForm({ fields, value = {}, onChange, errors = {},
                 </div>
               </Field>
             );
+          }
           case 'checkbox':
             return (
               <div key={f.id}>

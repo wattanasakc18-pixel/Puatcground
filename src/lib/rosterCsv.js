@@ -13,7 +13,10 @@ export function exportRosterCsv({ event, levelLabel, rows, fields }) {
     r.department_name,
     r.level,
     excelText(r.class_room),
-    ...fields.map((f) => excelText(formatAnswer(f, r.answers?.[f.id]))),
+    ...fields.map((f) => {
+      const formatted = formatAnswer(f, r.answers?.[f.id]);
+      return f.field_type === 'textarea' || f.field_type === 'image' ? formatted : excelText(formatted);
+    }),
   ]);
   const title = event?.title ?? 'รายชื่อตัวแทน';
   exportCsv(`${title}_${levelLabel}_${date}.csv`, headers, data);

@@ -2,17 +2,24 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 
 const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-async function sendEmail(type: string, to: string, data: Record<string, string>) {
-  if (!to) return;
+async function sendEmail(type: string, to: string, data: Record<string, string>): Promise<boolean> {
+  if (!to) return false;
   try {
-    await admin.functions.invoke('send-email', { body: { type, to, data } });
+    const { error } = await admin.functions.invoke('send-email', { body: { type, to, data } });
+    if (error) {
+      console.error(`sendEmail failed for ${to}:`, error);
+      return false;
+    }
+    return true;
   } catch (e) {
     console.error(`sendEmail failed for ${to}:`, e);
+    return false;
   }
 }
 
@@ -28,49 +35,72 @@ function fmtThaiDate(dateStr: string) {
 }
 
 function fmtThaiTime(timeStr: string) {
-  // timeStr เช่น "14:00:00"
   return timeStr.slice(0, 5) + ' น.';
 }
 
-Deno.serve(async (_req) => {
-  // เวลาปัจจุบันใน Bangkok (UTC+7)
-  const nowUTC = new Date();
-  const nowBKK = new Date(nowUTC.getTime() + 7 * 3600 * 1000);
-  const todayDate = nowBKK.toISOString().slice(0, 10); // YYYY-MM-DD
+function bkkDateOffset(baseBkk: Date, deltaDays: number) {
+  return new Date(baseBkk.getTime() + deltaDays * 24 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function normalizeTime(t: string, fallback: string) {
+  const parts = String(t || fallback).trim().split(':');
+  const hh = (parts[0] ?? '00').padStart(2, '0');
+  const mm = (parts[1] ?? '00').padStart(2, '0');
+  const ss = (parts[2] ?? '00').slice(0, 2).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+function toBkkMs(dateStr: string, timeStr: string) {
+  return new Date(`${dateStr}T${normalizeTime(timeStr, '00:00:00')}+07:00`).getTime();
+}
+
+Deno.serve(async (req) => {
+  // ป้องกันการเรียกจากภายนอกโดยไม่ได้รับอนุญาต
+  const auth = req.headers.get('Authorization') ?? '';
+  const validTokens = [SERVICE_ROLE_KEY, CRON_SECRET].filter(Boolean);
+  const authorized = validTokens.some((tok) => auth === `Bearer ${tok}`);
+  if (!authorized) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
+  const nowMs = Date.now();
+  const nowBKK = new Date(nowMs + 7 * 3600 * 1000);
+  const yesterdayDate = bkkDateOffset(nowBKK, -1);
+  const todayDate = bkkDateOffset(nowBKK, 0);
+  const tomorrowDate = bkkDateOffset(nowBKK, 1);
   const currentHour = nowBKK.getUTCHours();
-  const currentMin = nowBKK.getUTCMinutes();
-  // เวลาตอนนี้เป็น HH:MM
-  const nowTimeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMin).padStart(2, '0')}`;
 
-  // หา window ±15 นาที สำหรับ start_time และ end_time
-  const windowMs = 15 * 60 * 1000;
-  const startWindowBegin = new Date(nowUTC.getTime() - windowMs);
-  const startWindowEnd = new Date(nowUTC.getTime() + windowMs);
-
-  // ── 1. ใกล้ปิดรับสมัคร (ปิดพรุ่งนี้) — รันครั้งเดียวต่อวัน ──────────────
-  // รันเฉพาะตอน 08:00-08:59 Bangkok เพื่อป้องกันส่งซ้ำ
+  // ── 1. ใกล้ปิดรับสมัคร (ปิดพรุ่งนี้) — รันตอน 08:00-08:59 Bangkok ─────────
   if (currentHour === 8) {
-    const tomorrowBKK = new Date(nowBKK.getTime() + 24 * 3600 * 1000);
-    const tomorrowDate = tomorrowBKK.toISOString().slice(0, 10);
-
-    const { data: closingLevels } = await admin
+    const { data: closingLevels, error: closingErr } = await admin
       .from('event_levels')
-      .select('id, level, reg_close_at, event_id, events(title)')
+      .select('id, level, reg_close_at, event_id, events!inner(title, approval_status)')
+      .eq('events.approval_status', 'approved')
       .gte('reg_close_at', `${tomorrowDate}T00:00:00+07:00`)
-      .lt('reg_close_at', `${tomorrowDate}T23:59:59+07:00`);
+      .lte('reg_close_at', `${tomorrowDate}T23:59:59.999+07:00`);
+
+    if (closingErr) console.error('closing_soon query error:', closingErr);
 
     for (const level of closingLevels ?? []) {
-      const { data: regs } = await admin
+      const { data: regs, error: regErr } = await admin
         .from('registrations')
-        .select('profiles(first_name, last_name, email)')
+        .select('user_id, profiles!user_id(first_name, last_name, email)')
         .eq('event_level_id', level.id)
         .is('cancelled_at', null);
+      if (regErr) {
+        console.error('closing_soon regs error:', regErr);
+        continue;
+      }
 
+      const event = level.events as { title: string } | null;
       for (const reg of regs ?? []) {
         const p = reg.profiles as { first_name?: string; last_name?: string; email?: string } | null;
-        if (!p?.email) continue;
-        const event = level.events as { title: string } | null;
-        await sendEmail('closing_soon', p.email, {
+        const email = p?.email?.trim();
+        if (!email) continue;
+        await sendEmail('closing_soon', email, {
           name: fullName(p),
           eventTitle: event?.title ?? '',
           closeDate: fmtThaiDate(tomorrowDate),
@@ -80,33 +110,45 @@ Deno.serve(async (_req) => {
     console.log(`closing_soon: checked ${closingLevels?.length ?? 0} levels`);
   }
 
-  // ── 2. แจ้งเตือนก่อนกิจกรรมเริ่ม 10 นาที ───────────────────────────────
-  // หา event_levels ที่ event_date = วันนี้ และ event_start_time อยู่ใน +10-25 นาทีข้างหน้า
-  const startMin10 = new Date(nowUTC.getTime() + 10 * 60 * 1000);
-  const startMin25 = new Date(nowUTC.getTime() + 25 * 60 * 1000);
-  const startTime10 = `${String(startMin10.getUTCHours() + 7 > 23 ? (startMin10.getUTCHours() + 7 - 24) : startMin10.getUTCHours() + 7).padStart(2, '0')}:${String(startMin10.getUTCMinutes()).padStart(2, '0')}`;
-  const startTime25 = `${String(startMin25.getUTCHours() + 7 > 23 ? (startMin25.getUTCHours() + 7 - 24) : startMin25.getUTCHours() + 7).padStart(2, '0')}:${String(startMin25.getUTCMinutes()).padStart(2, '0')}`;
-
-  const { data: startingLevels } = await admin
+  // ── 2. ดึงระดับกิจกรรมที่อนุมัติแล้วช่วงเมื่อวาน–พรุ่งนี้ (รองรับข้ามเที่ยงคืนได้แม่นยำ) ──
+  const { data: nearbyLevels, error: nearbyErr } = await admin
     .from('event_levels')
-    .select('id, level, event_date, event_start_time, event_id, events(title)')
-    .eq('event_date', todayDate)
-    .not('event_start_time', 'is', null)
-    .gte('event_start_time', startTime10)
-    .lte('event_start_time', startTime25);
+    .select('id, level, event_date, event_start_time, event_end_time, event_id, events!inner(title, approval_status)')
+    .eq('events.approval_status', 'approved')
+    .in('event_date', [yesterdayDate, todayDate, tomorrowDate]);
 
-  for (const level of startingLevels ?? []) {
-    const { data: regs } = await admin
+  if (nearbyErr) console.error('nearbyLevels query error:', nearbyErr);
+
+  // แจ้งเตือนก่อนกิจกรรมเริ่ม 10–25 นาที (ใช้ตาราง event_notification_logs กันส่งซ้ำ)
+  const startingLevels = (nearbyLevels ?? []).filter((l) => {
+    if (!l.event_start_time || !l.event_date) return false;
+    const startMs = toBkkMs(l.event_date, l.event_start_time);
+    return startMs >= nowMs + 10 * 60_000 && startMs <= nowMs + 25 * 60_000;
+  });
+
+  for (const level of startingLevels) {
+    const { data: regs, error: regErr } = await admin
       .from('registrations')
-      .select('profiles(first_name, last_name, email)')
+      .select('user_id, profiles!user_id(first_name, last_name, email)')
       .eq('event_level_id', level.id)
       .is('cancelled_at', null);
+    if (regErr) {
+      console.error('starting regs error:', regErr);
+      continue;
+    }
 
+    const event = level.events as { title: string } | null;
     for (const reg of regs ?? []) {
       const p = reg.profiles as { first_name?: string; last_name?: string; email?: string } | null;
-      if (!p?.email) continue;
-      const event = level.events as { title: string } | null;
-      await sendEmail('event_starting', p.email, {
+      const email = p?.email?.trim();
+      if (!email) continue;
+
+      const { error: logErr } = await admin
+        .from('event_notification_logs')
+        .insert({ event_level_id: level.id, user_id: reg.user_id, kind: 'started' });
+      if (logErr) continue; // ส่งไปแล้วหรือ insert ซ้ำ
+
+      await sendEmail('event_starting', email, {
         name: fullName(p),
         eventTitle: event?.title ?? '',
         eventDate: fmtThaiDate(level.event_date),
@@ -116,32 +158,36 @@ Deno.serve(async (_req) => {
     }
   }
 
-  // ── 3. แจ้งเตือนหลังกิจกรรมจบ 10 นาที ──────────────────────────────────
-  const endMin = new Date(nowUTC.getTime() - 10 * 60 * 1000);
-  const endMinEnd = new Date(nowUTC.getTime() + 5 * 60 * 1000);
-  const endTime = `${String(endMin.getUTCHours() + 7 > 23 ? (endMin.getUTCHours() + 7 - 24) : endMin.getUTCHours() + 7).padStart(2, '0')}:${String(endMin.getUTCMinutes()).padStart(2, '0')}`;
-  const endTimeEnd = `${String(endMinEnd.getUTCHours() + 7 > 23 ? (endMinEnd.getUTCHours() + 7 - 24) : endMinEnd.getUTCHours() + 7).padStart(2, '0')}:${String(endMinEnd.getUTCMinutes()).padStart(2, '0')}`;
+  // ── 3. แจ้งเตือนหลังกิจกรรมจบแล้ว (ภายใน 15 นาทีที่ผ่านมา ไม่ส่งก่อนจบ) ──
+  const endedLevels = (nearbyLevels ?? []).filter((l) => {
+    if (!l.event_end_time || !l.event_date) return false;
+    const endMs = toBkkMs(l.event_date, l.event_end_time);
+    return endMs <= nowMs && endMs >= nowMs - 15 * 60_000;
+  });
 
-  const { data: endedLevels } = await admin
-    .from('event_levels')
-    .select('id, level, event_date, event_end_time, event_id, events(title)')
-    .eq('event_date', todayDate)
-    .not('event_end_time', 'is', null)
-    .gte('event_end_time', endTime)
-    .lte('event_end_time', endTimeEnd);
-
-  for (const level of endedLevels ?? []) {
-    const { data: regs } = await admin
+  for (const level of endedLevels) {
+    const { data: regs, error: regErr } = await admin
       .from('registrations')
-      .select('profiles(first_name, last_name, email)')
+      .select('user_id, profiles!user_id(first_name, last_name, email)')
       .eq('event_level_id', level.id)
       .is('cancelled_at', null);
+    if (regErr) {
+      console.error('ended regs error:', regErr);
+      continue;
+    }
 
+    const event = level.events as { title: string } | null;
     for (const reg of regs ?? []) {
       const p = reg.profiles as { first_name?: string; last_name?: string; email?: string } | null;
-      if (!p?.email) continue;
-      const event = level.events as { title: string } | null;
-      await sendEmail('event_ended', p.email, {
+      const email = p?.email?.trim();
+      if (!email) continue;
+
+      const { error: logErr } = await admin
+        .from('event_notification_logs')
+        .insert({ event_level_id: level.id, user_id: reg.user_id, kind: 'ended' });
+      if (logErr) continue;
+
+      await sendEmail('event_ended', email, {
         name: fullName(p),
         eventTitle: event?.title ?? '',
         eventDate: fmtThaiDate(level.event_date),
@@ -149,8 +195,8 @@ Deno.serve(async (_req) => {
     }
   }
 
-  console.log(`cron done: starting=${startingLevels?.length ?? 0}, ended=${endedLevels?.length ?? 0}`);
-  return new Response(JSON.stringify({ ok: true }), {
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+  console.log(`cron done: starting=${startingLevels.length}, ended=${endedLevels.length}`);
+  return new Response(JSON.stringify({ ok: true, starting: startingLevels.length, ended: endedLevels.length }), {
+    headers: { 'Content-Type': 'application/json' },
   });
 });

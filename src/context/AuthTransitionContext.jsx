@@ -46,6 +46,7 @@ export function AuthTransitionProvider({ children }) {
   useEffect(() => () => clearAll(), []);
 
   const beginExit = useCallback(() => {
+    clearAll();
     readyToExitRef.current = false;
     setPhase('exit');
     const tDone = setTimeout(() => setPhase(null), 760);

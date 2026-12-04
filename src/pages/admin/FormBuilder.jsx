@@ -48,6 +48,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
   );
   const inactive = fields.filter((f) => !f.is_active);
   const eventLevels = (event.event_levels ?? []).map((l) => l.level);
+  const activePreviewLevel = eventLevels.includes(previewLevel) ? previewLevel : (eventLevels[0] ?? LEVELS[0]);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['form-fields', event.id] });
@@ -246,9 +247,10 @@ export default function FormBuilder({ event, hasRegistrations }) {
               {eventLevels.map((lv) => (
                 <button
                   key={lv}
+                  type="button"
                   onClick={() => setPreviewLevel(lv)}
-                  aria-pressed={previewLevel === lv}
-                  className={`min-h-9 px-3 rounded-lg text-sm ${previewLevel === lv ? 'bg-cobalt text-white' : 'bg-bg text-ink/70'}`}
+                  aria-pressed={activePreviewLevel === lv}
+                  className={`min-h-9 px-3 rounded-lg text-sm ${activePreviewLevel === lv ? 'bg-cobalt text-white' : 'bg-bg text-ink/70'}`}
                 >
                   {lv}
                 </button>
@@ -261,7 +263,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
           <p className="text-sm text-ink/60">เพิ่มช่องทางซ้ายเพื่อดูตัวอย่างฟอร์มที่นี่</p>
         ) : (
           <DynamicForm
-            fields={fieldsForLevel(fields, previewLevel)}
+            fields={fieldsForLevel(fields, activePreviewLevel)}
             value={previewValues}
             onChange={setPreviewValues}
             errors={{}}
@@ -270,7 +272,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
         )}
       </div>
 
-      <Modal open={Boolean(editing)} onClose={saving ? undefined : () => setEditing(null)} title={editing?.id ? 'แก้ไขช่อง' : 'เพิ่มช่อง'} wide>
+      <Modal open={Boolean(editing) && !pendingSave} onClose={saving ? undefined : () => setEditing(null)} title={editing?.id ? 'แก้ไขช่อง' : 'เพิ่มช่อง'} wide>
         {form && (
           <div className="space-y-4">
             <Field label="ชื่อช่อง (label)" required htmlFor="fb-label">

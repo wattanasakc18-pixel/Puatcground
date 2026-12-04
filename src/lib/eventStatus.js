@@ -41,7 +41,7 @@ function normalizeTime(t, fallback) {
  * - null       : ยังไม่ถึงวันและเวลาจัด
  */
 export function eventRunStatus(eventLevels = [], now = new Date()) {
-  if (!eventLevels.length) return null;
+  if (!eventLevels?.length) return null;
   const nowMs = now.getTime();
   const ranges = eventLevels
     .filter((l) => Boolean(l?.event_date))

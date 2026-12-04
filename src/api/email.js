@@ -10,8 +10,9 @@ import { stripHtmlBrackets } from '../lib/sanitize.js';
  */
 export async function sendEmail(type, to, data = {}) {
   if (!to) return; // ไม่มีอีเมลข้ามไปเลย
+  // อย่าตัด < > ออกจากรหัสผ่านจริง (ฝั่ง Edge Function ทำ escapeHtml ให้อยู่แล้ว)
   const safeData = Object.fromEntries(
-    Object.entries(data ?? {}).map(([k, v]) => [k, stripHtmlBrackets(v)]),
+    Object.entries(data ?? {}).map(([k, v]) => [k, k === 'newPassword' ? String(v ?? '') : stripHtmlBrackets(v)]),
   );
   const { error } = await supabase.functions.invoke('send-email', {
     body: { type, to: String(to).trim(), data: safeData },
@@ -113,6 +114,7 @@ export async function notifyEventApproved(eventId) {
       .select('first_name, last_name, email')
       .eq('role', 'student')
       .neq('email', '')
+      .order('id', { ascending: true })
       .range(from, from + 999);
 
     if (studentErr) {

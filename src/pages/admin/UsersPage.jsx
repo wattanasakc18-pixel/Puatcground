@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search, Users, CalendarCheck, KeyRound, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Users, CalendarCheck, KeyRound, Trash2, ChevronLeft, ChevronRight, ShieldCheck, GraduationCap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useUsers, useDepartments, useEvents, useOrganizerLevels } from '../../hooks/useQueries.js';
 import { setUserRole, resetUserPassword, deleteUser } from '../../api/profiles.js';
@@ -46,12 +46,12 @@ function OrganizerModal({ target, onClose }) {
       const removes = original.filter((id) => !selected.includes(id));
       for (const id of adds) await addOrganizer(id, target.id);
       for (const id of removes) await removeOrganizer(id, target.id);
-      queryClient.invalidateQueries({ queryKey: ['organizer-levels', target.id] });
       toast('บันทึกผู้จัดกิจกรรมแล้ว');
       onClose();
     } catch (err) {
       toast(toThaiError(err, 'บันทึกไม่สำเร็จ'), 'error');
     } finally {
+      if (target?.id) queryClient.invalidateQueries({ queryKey: ['organizer-levels', target.id] });
       setSaving(false);
     }
   };
@@ -61,8 +61,14 @@ function OrganizerModal({ target, onClose }) {
       <p className="text-sm text-ink/60 mb-3">
         เลือกระดับกิจกรรมที่ให้ผู้ใช้นี้ดูแล (ดูรายงานและส่งออก CSV ได้) การกำหนดนี้ไม่เปลี่ยนบทบาท — ตั้งบทบาทเป็น "ผู้จัดกิจกรรม" ด้วยถ้าต้องการให้ผู้ใช้นี้สร้างกิจกรรมเองได้
       </p>
-      {events.isLoading || assigned.isLoading ? <LoadingState /> : events.isError ? (
-        <ErrorState message={toThaiError(events.error)} onRetry={events.refetch} />
+      {events.isPending || assigned.isPending ? <LoadingState /> : events.isError || assigned.isError ? (
+        <ErrorState
+          message={toThaiError(events.error ?? assigned.error)}
+          onRetry={() => {
+            events.refetch();
+            if (target?.id) assigned.refetch();
+          }}
+        />
       ) : (events.data ?? []).length === 0 ? (
         <EmptyState icon={CalendarCheck} title="ยังไม่มีกิจกรรม" hint="สร้างกิจกรรมก่อนจึงจะกำหนดผู้ดูแลได้" />
       ) : (
@@ -104,6 +110,28 @@ function OrganizerModal({ target, onClose }) {
 
 const PAGE_SIZE = 30;
 
+// สีสถานะและไอคอนของแต่ละบทบาท (สอดคล้องกับหน้าโปรไฟล์: Admin ส้ม-ทอง, ผู้จัด เขียวมรกต, นักเรียน น้ำเงิน)
+const ROLE_STYLES = {
+  admin: {
+    border: 'border-l-amber-500',
+    badge: 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-2xs',
+    select: '!bg-amber-50/75 !border-amber-300/80 hover:!border-amber-400',
+    icon: ShieldCheck,
+  },
+  organizer: {
+    border: 'border-l-emerald-500',
+    badge: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-2xs',
+    select: '!bg-emerald-50/75 !border-emerald-300/80 hover:!border-emerald-400',
+    icon: CalendarCheck,
+  },
+  student: {
+    border: 'border-l-cobalt/45',
+    badge: 'bg-cobalt/10 text-cobalt border border-cobalt/20',
+    select: '!bg-blue-50/45 !border-cobalt/25 hover:!border-cobalt/45',
+    icon: GraduationCap,
+  },
+};
+
 export default function UsersPage() {
   const { user, refreshProfile } = useAuth();
   const [search, setSearch] = useState('');
@@ -126,6 +154,13 @@ export default function UsersPage() {
   const userItems = users.data?.items ?? [];
   const totalUsers = users.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
+
+  // ถ้าลบผู้ใช้คนสุดท้ายในหน้าปัจจุบันแล้วจำนวนหน้าลดลง ให้ย้อนกลับหน้าสุดท้ายที่มีข้อมูลอัตโนมัติ
+  useEffect(() => {
+    if (!users.isPending && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [users.isPending, page, totalPages]);
   const departments = useDepartments();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -197,6 +232,13 @@ export default function UsersPage() {
     try {
       await deleteUser(deleteTarget.id);
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['roster'] });
+      queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['event-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['all-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
+      queryClient.invalidateQueries({ queryKey: ['organizer-levels'] });
       toast(`ลบบัญชี ${fullName(deleteTarget)} แล้ว`);
       setDeleteTarget(null);
     } catch (err) {
@@ -215,7 +257,7 @@ export default function UsersPage() {
           </span>
           <span>ผู้ใช้</span>
         </h1>
-        {!users.isLoading && !users.isError && (
+        {!users.isPending && !users.isError && (
           <span className="text-xs font-semibold text-ink/65 bg-white border border-line/85 rounded-full px-3 py-1 shadow-2xs tabular-nums">
             ทั้งหมด {totalUsers.toLocaleString()} คน
           </span>
@@ -249,53 +291,68 @@ export default function UsersPage() {
         </Field>
       </div>
 
-      {users.isLoading ? <LoadingState /> : users.isError ? (
+      {users.isPending ? <LoadingState /> : users.isError ? (
         <ErrorState message={toThaiError(users.error)} onRetry={users.refetch} />
       ) : userItems.length === 0 ? (
         <EmptyState icon={Users} title="ไม่พบผู้ใช้" hint="ลองเปลี่ยนคำค้นหาหรือตัวกรอง หรือนักศึกษายังไม่ได้สมัครสมาชิก" />
       ) : (
-        <div className={`space-y-2 transition-opacity ${users.isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
-          {userItems.map((u) => (
-            <div key={u.id} className="bg-white rounded-2xl border border-line p-4 flex flex-col lg:flex-row lg:items-center gap-3">
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                <Avatar url={u.avatar_url} name={fullName(u)} />
-                <div className="min-w-0">
-                  <p className="font-medium text-sm truncate">
-                    {fullName(u)} {u.id === user.id && <span className="text-xs text-cobalt">(คุณ)</span>}
-                  </p>
-                  <p className="text-xs text-ink/60 truncate">
-                    {u.student_code} · {u.department_name || 'ไม่ระบุแผนก'} · {u.level} ห้อง {u.class_room}
-                  </p>
+        <div className={`space-y-2.5 transition-opacity ${users.isPlaceholderData ? 'opacity-60' : 'opacity-100'}`}>
+          {userItems.map((u) => {
+            const rs = ROLE_STYLES[u.role] ?? ROLE_STYLES.student;
+            const RoleIcon = rs.icon;
+            return (
+              <div
+                key={u.id}
+                className={`bg-white rounded-2xl border border-line/85 border-l-4 ${rs.border} p-4 flex flex-col lg:flex-row lg:items-center gap-3 shadow-2xs hover:shadow-sm transition-shadow`}
+              >
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <Avatar url={u.avatar_url} name={fullName(u)} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-sm text-ink truncate">
+                        {fullName(u)} {u.id === user.id && <span className="text-xs font-medium text-cobalt">(คุณ)</span>}
+                      </p>
+                      <span className={`inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2.5 py-0.5 shrink-0 ${rs.badge}`}>
+                        <RoleIcon className="w-3 h-3" aria-hidden />
+                        {ROLE_LABELS[u.role] ?? u.role}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/60 truncate mt-0.5">
+                      {u.student_code} · {u.department_name || 'ไม่ระบุแผนก'} · {u.level} ห้อง {u.class_room}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="w-full sm:w-36">
+                    <Select
+                      value={u.role}
+                      onChange={(e) => requestRoleChange(u, e.target.value)}
+                      aria-label={`บทบาทของ ${fullName(u)}`}
+                      className={`min-h-11 text-sm ${rs.select}`}
+                    >
+                      {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </Select>
+                  </div>
+                  <Button variant="secondary" onClick={() => setOrgTarget(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
+                    <CalendarCheck className="w-4 h-4" /> ดูแลกิจกรรม
+                  </Button>
+                  <Button variant="secondary" onClick={() => openReset(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
+                    <KeyRound className="w-4 h-4" /> รีเซ็ตรหัส
+                  </Button>
+                  {u.id !== user.id && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => setDeleteTarget(u)}
+                      className="text-sm text-coral hover:bg-coral/10 hover:border-coral/30"
+                      aria-label={`ลบบัญชี ${fullName(u)}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Select
-                  value={u.role}
-                  onChange={(e) => requestRoleChange(u, e.target.value)}
-                  aria-label={`บทบาทของ ${fullName(u)}`}
-                  className="min-h-11 text-sm w-full sm:w-36"
-                >
-                  {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </Select>
-                <Button variant="secondary" onClick={() => setOrgTarget(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
-                  <CalendarCheck className="w-4 h-4" /> ดูแลกิจกรรม
-                </Button>
-                <Button variant="secondary" onClick={() => openReset(u)} className="text-xs sm:text-sm flex-1 sm:flex-none">
-                  <KeyRound className="w-4 h-4" /> รีเซ็ตรหัส
-                </Button>
-                {u.id !== user.id && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setDeleteTarget(u)}
-                    className="text-sm text-coral hover:bg-coral/10 hover:border-coral/30"
-                    aria-label={`ลบบัญชี ${fullName(u)}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
 
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 px-1">

@@ -19,6 +19,7 @@ export function toThaiError(error, fallback = 'เกิดข้อผิดพ
   for (const [re, thai] of MAP) {
     if (re.test(msg)) return thai;
   }
+  if (error.code === '42501') return 'คุณไม่มีสิทธิ์ทำรายการนี้';
   if (error.code === '23505') return 'มีข้อมูลนี้อยู่ในระบบแล้ว (ข้อมูลซ้ำ)';
   if (error.code === '23503') return 'ลบไม่ได้ เนื่องจากยังมีการใช้งานข้อมูลนี้อยู่';
   return fallback;
