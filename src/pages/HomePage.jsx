@@ -103,13 +103,25 @@ export default function HomePage() {
     <div className="space-y-8">
       {/* ── Aurora Hero Banner ── */}
       <header className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient p-6 sm:p-10 shadow-xl shadow-indigo-600/25">
+        {/* ภาพมุมสูงอาคารและลานกิจกรรมวิทยาลัยเทคนิคปัวซ้อนเป็น overlay แบบเดียวกับหน้า Login */}
+        <img
+          src="/home-hero-bg.jpg"
+          alt=""
+          aria-hidden
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-[center_42%] opacity-28 mix-blend-luminosity scale-[1.02] pointer-events-none select-none"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-blue-700/55 via-indigo-700/40 to-fuchsia-900/65 pointer-events-none"
+          aria-hidden
+        />
         {/* floating vibrant orbs */}
         <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
         <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
         <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
         {/* dot pattern overlay */}
         <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
+          className="absolute inset-0 opacity-15 pointer-events-none"
           style={{
             backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px), radial-gradient(circle at 75% 75%, white 1.5px, transparent 1.5px)',
             backgroundSize: '34px 34px',
