@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { Eye, EyeOff, ImagePlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
@@ -11,8 +11,6 @@ import { toThaiError } from '../../lib/errors.js';
 import { LEVELS, TITLES, MAX_AVATAR_SIZE } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
-import { AppSplashScreen } from '../../components/ui/States.jsx';
-import AuthPanel from '../../components/auth/AuthPanel.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 
 const initial = {
@@ -22,8 +20,9 @@ const initial = {
 };
 
 export default function RegisterPage() {
-  const { session, loading, refreshProfile } = useAuth();
-  const { triggerAuthTransition, isTransitioning } = useAuthTransition();
+  const { setCompleting } = useOutletContext() ?? {};
+  const { refreshProfile } = useAuth();
+  const { triggerAuthTransition } = useAuthTransition();
   const navigate = useNavigate();
   const submitBtnRef = useRef(null);
   const toast = useToast();
@@ -31,8 +30,6 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  // ระหว่าง signUp → อัปโหลดรูป → อัปเดตโปรไฟล์ ห้าม redirect ออกจากหน้านี้
-  const [completing, setCompleting] = useState(false);
   const [departments, setDepartments] = useState([]);
   const [deptLoading, setDeptLoading] = useState(true);
   const [deptError, setDeptError] = useState('');
@@ -52,9 +49,6 @@ export default function RegisterPage() {
   useEffect(loadDepartments, [loadDepartments]);
 
   useEffect(() => () => { if (avatarPreview) URL.revokeObjectURL(avatarPreview); }, [avatarPreview]);
-
-  if (loading && !completing && !isTransitioning) return <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
-  if (session && !completing && !isTransitioning) return <Navigate to="/" replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -96,7 +90,7 @@ export default function RegisterPage() {
     setSubmitError('');
     if (!validate()) return;
     setSubmitting(true);
-    setCompleting(true);
+    setCompleting?.(true);
     try {
       const meta = {
         title: form.title,
@@ -123,23 +117,20 @@ export default function RegisterPage() {
         await refreshProfile(data.session.user.id);
         triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
       } else {
+        setCompleting?.(false);
         toast('สมัครสำเร็จ กรุณาเข้าสู่ระบบ');
         navigate('/login', { replace: true });
       }
     } catch (err) {
       setSubmitError(toThaiError(err));
-      setCompleting(false);
+      setCompleting?.(false);
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-bg">
-      <div className="lg:sticky lg:top-0 lg:h-screen">
-        <AuthPanel note="สมัครครั้งเดียว ใช้ลงชื่อได้ทุกกิจกรรม" />
-      </div>
-      <main className="flex justify-center p-5 sm:p-10">
-        <div className="w-full max-w-lg">
+    <main className="flex justify-center p-5 sm:p-10">
+      <div className="w-full max-w-lg">
           <div className="mb-6 animate-fade-up">
             <h2 className="text-3xl font-bold text-ink">สมัครสมาชิก</h2>
             <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนได้เลย</p>
@@ -258,9 +249,8 @@ export default function RegisterPage() {
               มีบัญชีแล้ว?{' '}
               <Link to="/login" className="text-cobalt font-semibold">เข้าสู่ระบบ</Link>
             </p>
-          </form>
-        </div>
-      </main>
-    </div>
+        </form>
+      </div>
+    </main>
   );
 }

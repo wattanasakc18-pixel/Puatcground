@@ -1,7 +1,7 @@
 import { todayStr, startOfWeek, weekDays, WEEKDAY_LABELS } from '../../lib/format.js';
 import Crest from '../Crest.jsx';
 
-export default function AuthPanel({ note }) {
+export default function AuthPanel({ note, animate = true }) {
   const today = todayStr();
   const days = weekDays(startOfWeek(today));
 
@@ -30,14 +30,14 @@ export default function AuthPanel({ note }) {
         }}
       />
 
-      <div className="relative flex items-center gap-3 animate-fade-up">
+      <div className={`relative flex items-center gap-3 ${animate ? 'animate-fade-up' : ''}`}>
         <div className="p-1.5 rounded-xl bg-white/95 shadow-md">
           <Crest className="w-8 h-8 shrink-0" />
         </div>
         <span className="text-sm font-medium text-white/85">ระบบตัวแทนกิจกรรมของวิทยาลัยเทคนิคปัว</span>
       </div>
 
-      <div className="relative animate-fade-up stagger-2">
+      <div className={`relative ${animate ? 'animate-fade-up stagger-2' : ''}`}>
         <h1 className="font-bold tracking-tight text-4xl sm:text-5xl lg:text-6xl text-white drop-shadow-sm">
           Puatc Ground
         </h1>
@@ -46,7 +46,7 @@ export default function AuthPanel({ note }) {
         </p>
       </div>
 
-      <div className="relative animate-fade-up stagger-4">
+      <div className={`relative ${animate ? 'animate-fade-up stagger-4' : ''}`}>
         <div className="flex items-end justify-between gap-3 mb-3">
           <span className="text-sm font-semibold text-white">ปฏิทินสัปดาห์นี้</span>
           {note && <span className="text-xs text-white/70 text-right">{note}</span>}

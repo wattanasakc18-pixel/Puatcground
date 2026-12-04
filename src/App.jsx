@@ -6,6 +6,7 @@ import { signOut } from './api/auth.js';
 import { useAuth } from './context/AuthContext.jsx';
 import { useAuthTransition } from './context/AuthTransitionContext.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
+import AuthLayout from './components/auth/AuthLayout.jsx';
 import { AppSplashScreen, ErrorState, LoadingState } from './components/ui/States.jsx';
 import Button from './components/ui/Button.jsx';
 
@@ -127,9 +128,11 @@ export default function App() {
       <RouteCanonical />
       <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          </Route>
           <Route path="/about" element={<AboutPage />} />
           <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
             <Route index element={<HomePage />} />

@@ -1,17 +1,14 @@
 import { useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signIn } from '../../api/auth.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input } from '../../components/ui/Field.jsx';
-import { AppSplashScreen } from '../../components/ui/States.jsx';
-import AuthPanel from '../../components/auth/AuthPanel.jsx';
 
 export default function LoginPage() {
-  const { session, loading } = useAuth();
-  const { triggerAuthTransition, isTransitioning } = useAuthTransition();
+  const { setCompleting } = useOutletContext() ?? {};
+  const { triggerAuthTransition } = useAuthTransition();
   const navigate = useNavigate();
   const submitBtnRef = useRef(null);
   const [studentCode, setStudentCode] = useState('');
@@ -19,10 +16,6 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [completing, setCompleting] = useState(false);
-
-  if (loading && !completing && !isTransitioning) return <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
-  if (session && !completing && !isTransitioning) return <Navigate to="/" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,22 +25,20 @@ export default function LoginPage() {
       return;
     }
     setSubmitting(true);
-    setCompleting(true);
+    setCompleting?.(true);
     try {
       await signIn(studentCode, password);
       triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
     } catch (err) {
       setError(toThaiError(err));
-      setCompleting(false);
+      setCompleting?.(false);
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-bg">
-      <AuthPanel />
-      <main className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-sm bg-white rounded-3xl border border-line/85 p-6 sm:p-8 shadow-lg shadow-slate-900/5 animate-fade-up">
+    <main className="flex items-center justify-center p-6 sm:p-10">
+      <div className="w-full max-w-sm bg-white rounded-3xl border border-line/85 p-6 sm:p-8 shadow-lg shadow-slate-900/5 animate-fade-up">
           <h2 className="text-3xl font-bold text-ink">เข้าสู่ระบบ</h2>
           <p className="text-ink/60 text-sm mt-1 mb-6">ใช้รหัสนักศึกษาและรหัสผ่านที่สมัครไว้</p>
           <form onSubmit={submit} className="space-y-4">
@@ -94,8 +85,7 @@ export default function LoginPage() {
             ยังไม่มีบัญชี?{' '}
             <Link to="/register" className="text-cobalt font-semibold hover:underline">สมัครสมาชิก</Link>
           </p>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
