@@ -214,8 +214,28 @@ export default function ProfilePage() {
         <div className="relative h-28 sm:h-36 bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient overflow-hidden">
           <div className="absolute -top-16 -left-10 w-64 h-64 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
           <div className="absolute -bottom-20 -right-10 w-72 h-72 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+          {/* ตราสัญลักษณ์วิทยาลัยเทคนิคปัวซ้อนเป็น overlay กลางแบนเนอร์ */}
           <div
-            className="absolute inset-0 opacity-20 pointer-events-none"
+            className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
+            aria-hidden
+          >
+            <div className="relative flex items-center justify-center">
+              <div className="w-40 h-40 sm:w-56 sm:h-56 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center">
+                <img
+                  src="/logo.png"
+                  alt=""
+                  decoding="async"
+                  className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-24 mix-blend-luminosity brightness-110"
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-blue-700/30 via-transparent to-fuchsia-800/35 pointer-events-none"
+            aria-hidden
+          />
+          <div
+            className="absolute inset-0 opacity-15 pointer-events-none"
             style={{
               backgroundImage: 'radial-gradient(circle at 25% 25%, white 1.5px, transparent 1.5px), radial-gradient(circle at 75% 75%, white 1.5px, transparent 1.5px)',
               backgroundSize: '30px 30px',
