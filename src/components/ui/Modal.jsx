@@ -72,7 +72,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 border border-line/80 shadow-2xl will-change-transform transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 border border-line/80 shadow-2xl will-change-transform transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible
             ? 'opacity-100 translate-y-0 sm:scale-100'
             : 'opacity-0 translate-y-8 sm:translate-y-3 sm:scale-95'

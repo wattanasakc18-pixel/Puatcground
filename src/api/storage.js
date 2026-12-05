@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase.js';
+import { safeUUID } from '../lib/safeBrowser.js';
 
 // อนุญาตเฉพาะไฟล์ภาพแบบ Raster ที่ปลอดภัยเท่านั้น (บล็อก SVG ที่อาจฝัง <script> XSS)
 const ALLOWED_MIME_TO_EXT = {
@@ -7,9 +8,10 @@ const ALLOWED_MIME_TO_EXT = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
+  'image/avif': 'avif',
 };
 
-const ALLOWED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
+const ALLOWED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif']);
 
 function assertSafeImage(file) {
   if (!file) throw new Error('กรุณาเลือกไฟล์รูปภาพ');
@@ -19,6 +21,10 @@ function assertSafeImage(file) {
 
   if (mime === 'image/svg+xml' || rawExt === 'svg') {
     throw new Error('ไม่รองรับไฟล์ SVG กรุณาใช้รูปภาพ JPG, PNG หรือ WEBP');
+  }
+
+  if (mime === 'image/heic' || mime === 'image/heif' || rawExt === 'heic' || rawExt === 'heif') {
+    throw new Error('ไฟล์รูป HEIC/HEIF จากมือถือไม่รองรับโดยตรง กรุณาบันทึกเป็น JPG หรือ PNG แล้วลองใหม่');
   }
 
   const extFromMime = ALLOWED_MIME_TO_EXT[mime];
@@ -55,7 +61,7 @@ export function uploadAvatar(userId, file) {
 
 export function uploadFormImage(userId, file) {
   const { ext, contentType } = assertSafeImage(file);
-  return upload('form-uploads', `${userId}/${crypto.randomUUID()}.${ext}`, file, contentType);
+  return upload('form-uploads', `${userId}/${safeUUID()}.${ext}`, file, contentType);
 }
 
 export function uploadEventPoster(eventId, file) {

@@ -9,6 +9,7 @@ import AppLayout from './components/layout/AppLayout.jsx';
 import AuthLayout from './components/auth/AuthLayout.jsx';
 import { AppSplashScreen, ErrorState, LoadingState } from './components/ui/States.jsx';
 import Button from './components/ui/Button.jsx';
+import NetworkStatusBanner from './components/NetworkStatusBanner.jsx';
 
 // Route-level code splitting ลดขนาด bundle เริ่มต้นให้โหลดไวแม้มีผู้ใช้พร้อมกัน 1,500–2,500 คน
 const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
@@ -142,6 +143,7 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <RouteCanonical />
+      <NetworkStatusBanner />
       <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
         <Routes>
           <Route element={<AuthLayout />}>

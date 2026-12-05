@@ -225,10 +225,17 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
       const el = triggerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const effectiveW = popWidth > 0 ? popWidth : Math.max(rect.width, 160);
-      const flipUp = rect.bottom + popHeight > window.innerHeight && rect.top > popHeight;
-      const left = Math.max(12, Math.min(rect.left, window.innerWidth - effectiveW - 12));
-      const top = flipUp ? rect.top - 8 : rect.bottom + 6;
+      // ใช้ visualViewport เพื่อคำนวณพื้นที่จริงตอนคีย์บอร์ดมือถือ (Android/iOS) เปิดขึ้นมา
+      const vv = window.visualViewport;
+      const viewW = vv?.width ?? window.innerWidth;
+      const viewH = vv?.height ?? window.innerHeight;
+      const effectiveW = popWidth > 0 ? Math.min(popWidth, viewW - 24) : Math.max(rect.width, 160);
+      const spaceBelow = viewH - rect.bottom;
+      const spaceAbove = rect.top;
+      const flipUp = spaceBelow < popHeight && spaceAbove > spaceBelow;
+      const left = Math.max(12, Math.min(rect.left, viewW - effectiveW - 12));
+      const rawTop = flipUp ? rect.top - 8 : rect.bottom + 6;
+      const top = Math.max(12, Math.min(rawTop, viewH - 12));
       setPos({ top, left, flipUp, triggerWidth: rect.width });
     };
     let rafId = 0;
@@ -240,12 +247,17 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
       });
     };
     updatePosition();
+    const vv = window.visualViewport;
     window.addEventListener('scroll', scheduleUpdate, true);
     window.addEventListener('resize', scheduleUpdate);
+    vv?.addEventListener('resize', scheduleUpdate);
+    vv?.addEventListener('scroll', scheduleUpdate);
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', scheduleUpdate, true);
       window.removeEventListener('resize', scheduleUpdate);
+      vv?.removeEventListener('resize', scheduleUpdate);
+      vv?.removeEventListener('scroll', scheduleUpdate);
     };
   }, [open, popWidth, popHeight, triggerRef]);
 

@@ -9,6 +9,7 @@ import { exportRosterCsv } from '../../lib/rosterCsv.js';
 import { isSafeHttpUrl } from '../../lib/sanitize.js';
 import { LEVELS } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
+import { safeStorage } from '../../lib/safeBrowser.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
@@ -36,13 +37,13 @@ export default function RosterPage() {
   const [level, setLevel] = useState('all');
   const [dept, setDept] = useState('');
   const [showMissingDepts, setShowMissingDepts] = useState(() => {
-    return localStorage.getItem('roster_show_missing_depts') === 'true';
+    return safeStorage.getItem('roster_show_missing_depts') === 'true';
   });
 
   const toggleMissingDepts = () => {
     setShowMissingDepts((prev) => {
       const next = !prev;
-      localStorage.setItem('roster_show_missing_depts', String(next));
+      safeStorage.setItem('roster_show_missing_depts', String(next));
       return next;
     });
   };

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
+import { safeUUID } from '../../lib/safeBrowser.js';
 
 const ToastContext = createContext(null);
 
@@ -33,7 +34,7 @@ export function ToastProvider({ children }) {
   }, []);
 
   const push = useCallback((message, type = 'success') => {
-    const id = crypto.randomUUID();
+    const id = safeUUID();
     setToasts((prev) => [...prev, { id, message, type, leaving: false }]);
     const autoTimer = setTimeout(() => {
       autoTimersRef.current.delete(id);
@@ -47,7 +48,7 @@ export function ToastProvider({ children }) {
       {children}
       {toasts.length > 0 && createPortal(
         <div
-          className="fixed top-4 inset-x-4 flex flex-col items-center md:top-auto md:inset-x-auto md:bottom-6 md:right-6 md:items-end z-[80] gap-2.5 md:max-w-md pointer-events-none"
+          className="fixed top-[calc(1rem+env(safe-area-inset-top))] inset-x-4 flex flex-col items-center md:top-auto md:inset-x-auto md:bottom-6 md:right-6 md:items-end z-[80] gap-2.5 md:max-w-md pointer-events-none"
           role="status"
         >
           {toasts.map((t) => (

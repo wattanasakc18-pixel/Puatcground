@@ -32,8 +32,8 @@ export default function AuthLayout() {
   const isRegister = pathname === '/register';
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-bg">
-      <div className="lg:sticky lg:top-0 lg:h-screen">
+    <div className="min-h-dvh grid lg:grid-cols-2 bg-bg pb-[env(safe-area-inset-bottom)]">
+      <div className="lg:sticky lg:top-0 lg:h-dvh">
         <AuthPanel
           note={isRegister ? 'สมัครครั้งเดียว ใช้ลงชื่อได้ทุกกิจกรรม' : undefined}
           animate={animateLeft}

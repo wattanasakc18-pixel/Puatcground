@@ -12,6 +12,7 @@ import { notifyEventApproved } from '../../api/email.js';
 import { LEVELS, REGISTRATION_TYPES } from '../../lib/constants.js';
 import { toDatetimeLocal, localToTimestamptz, todayStr } from '../../lib/format.js';
 import { toThaiError } from '../../lib/errors.js';
+import { safeStorage } from '../../lib/safeBrowser.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ImageCropperModal from '../../components/ui/ImageCropperModal.jsx';
@@ -206,7 +207,7 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
     setSaving(true);
     try {
       const isInitialSetup = (event.event_levels?.length ?? 0) === 0;
-      const isCopiedNew = Boolean(event.copied_from && !localStorage.getItem(`notified_${event.id}`));
+      const isCopiedNew = Boolean(event.copied_from && !safeStorage.getItem(`notified_${event.id}`));
       for (const r of rows) {
         if (r.enabled) {
           const payload = {
@@ -240,9 +241,9 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
       toast('บันทึกระดับที่เข้าร่วมแล้ว');
 
       // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และเพิ่งตั้งระดับครั้งแรกหรือเพิ่งคัดลอกมา ให้ส่งแจ้งเตือนนักศึกษาอัตโนมัติ (ส่งแค่ครั้งเดียว)
-      const alreadyNotified = localStorage.getItem(`notified_${event.id}`);
+      const alreadyNotified = safeStorage.getItem(`notified_${event.id}`);
       if (!alreadyNotified && (isInitialSetup || isCopiedNew) && event.approval_status === 'approved' && rows.some((r) => r.enabled)) {
-        localStorage.setItem(`notified_${event.id}`, 'true');
+        safeStorage.setItem(`notified_${event.id}`, 'true');
         notifyEventApproved(event.id)
           .then((res) => {
             if (res?.sentStudents > 0) {
@@ -250,7 +251,7 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
             }
           })
           .catch((e) => {
-            localStorage.removeItem(`notified_${event.id}`);
+            safeStorage.removeItem(`notified_${event.id}`);
             console.warn('Auto notify new event failed:', e);
           });
       }
@@ -552,7 +553,7 @@ export default function EventEditorPage() {
       toast('อนุมัติกิจกรรมแล้ว');
 
       // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
-      localStorage.setItem(`notified_${event.id}`, 'true');
+      safeStorage.setItem(`notified_${event.id}`, 'true');
 
       // ส่งแจ้งเตือน organizer + นักศึกษาทุกคนอัตโนมัติ
       notifyEventApproved(event.id)

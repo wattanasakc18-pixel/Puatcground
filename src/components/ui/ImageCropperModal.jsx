@@ -24,6 +24,8 @@ export default function ImageCropperModal({
   const boxRef = useRef(null);
   const imgRef = useRef(null);
   const dragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
 
   const [aspect, setAspect] = useState(defaultAspect);
   const [natural, setNatural] = useState({ w: 0, h: 0 });
@@ -45,6 +47,9 @@ export default function ImageCropperModal({
     setImgError(false);
     setExportError('');
     setExporting(false);
+    pointersRef.current.clear();
+    pinchRef.current = null;
+    dragRef.current = null;
     const imgEl = imgRef.current;
     if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
       setNatural({ w: imgEl.naturalWidth, h: imgEl.naturalHeight });
@@ -100,16 +105,42 @@ export default function ImageCropperModal({
     if (!ready || busy) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: clampedX,
-      origY: clampedY,
-    };
-    setDragging(true);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2) {
+      // ซูมด้วย 2 นิ้ว (Pinch-to-zoom) บนมือถือ Android & iOS
+      const [p1, p2] = [...pointersRef.current.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      pinchRef.current = { startDist: Math.max(dist, 1), startZoom: zoom };
+      dragRef.current = null;
+      setDragging(true);
+      return;
+    }
+
+    if (pointersRef.current.size === 1) {
+      pinchRef.current = null;
+      dragRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: clampedX,
+        origY: clampedY,
+      };
+      setDragging(true);
+    }
   };
 
   const onPointerMove = (e) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size >= 2 && pinchRef.current) {
+      const [p1, p2] = [...pointersRef.current.values()];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const ratio = dist / pinchRef.current.startDist;
+      setZoom(clamp(Number((pinchRef.current.startZoom * ratio).toFixed(2)), 1, 3));
+      return;
+    }
+
     if (!dragRef.current) return;
     const dx = e.clientX - dragRef.current.startX;
     const dy = e.clientY - dragRef.current.startY;
@@ -119,7 +150,25 @@ export default function ImageCropperModal({
     });
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
+    if (e?.pointerId != null) {
+      pointersRef.current.delete(e.pointerId);
+    } else {
+      pointersRef.current.clear();
+    }
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
+    if (pointersRef.current.size === 1) {
+      const [rem] = [...pointersRef.current.values()];
+      dragRef.current = {
+        startX: rem.x,
+        startY: rem.y,
+        origX: clampedX,
+        origY: clampedY,
+      };
+      return;
+    }
     dragRef.current = null;
     setDragging(false);
   };

@@ -218,7 +218,7 @@ export default function AppLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+    <div className="min-h-dvh flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
       <a
         href="#main"
         className="absolute left-2 top-2 z-[70] -translate-y-20 focus:translate-y-0 transition-transform bg-white border border-cobalt rounded-md px-3 py-2 text-sm font-medium"
@@ -468,8 +468,8 @@ export default function AppLayout({ children }) {
 
       <Footer />
 
-      {/* แถบเมนูล่างสำหรับมือถือ */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 backdrop-blur-md border-t border-line/80 shadow-[0_-6px_24px_-8px_rgb(37_99_235/0.12)]" aria-label="เมนูหลัก">
+      {/* แถบเมนูล่างสำหรับมือถือ (รองรับ safe-area ของ iPhone Home Indicator) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 backdrop-blur-md border-t border-line/80 shadow-[0_-6px_24px_-8px_rgb(37_99_235/0.12)] pb-[env(safe-area-inset-bottom)]" aria-label="เมนูหลัก">
         {/* แถบสไลด์ด้านบนของเมนูล่างมือถือ */}
         <div
           aria-hidden

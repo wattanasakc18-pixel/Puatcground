@@ -7,6 +7,7 @@ import { useEvents, useCategories, useAllCounts } from '../../hooks/useQueries.j
 import { deleteEvent, copyEvent, approveEvent } from '../../api/events.js';
 import { notifyEventApproved } from '../../api/email.js';
 import { toThaiError } from '../../lib/errors.js';
+import { safeStorage } from '../../lib/safeBrowser.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
@@ -115,7 +116,7 @@ export default function AdminEventsPage() {
       toast('อนุมัติกิจกรรมแล้ว');
 
       // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
-      localStorage.setItem(`notified_${target.id}`, 'true');
+      safeStorage.setItem(`notified_${target.id}`, 'true');
 
       // ส่งอีเมลแจ้ง organizer + นักศึกษาทุกคนอัตโนมัติ (fire-and-forget)
       notifyEventApproved(target.id)

@@ -1,4 +1,4 @@
-// แปล error จาก Supabase/ฐานข้อมูล เป็นข้อความไทยที่ผู้ใช้เข้าใจได้
+// แปล error จาก Supabase/ฐานข้อมูล/เบราว์เซอร์ (Android & iOS Safari) เป็นข้อความไทยที่ผู้ใช้เข้าใจได้
 const THAI_RE = /[฀-๿]/;
 
 const MAP = [
@@ -6,16 +6,21 @@ const MAP = [
   [/already (?:been )?registered|User already exists/i, 'รหัสนักศึกษานี้สมัครไว้แล้ว'],
   [/Password should be at least (\d+)/i, 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'],
   [/Email not confirmed/i, 'ระบบยังเปิดยืนยันอีเมลอยู่ กรุณาให้ผู้ดูแลปิด "Confirm email" ใน Supabase ตาม README'],
-  [/Failed to fetch|NetworkError|network/i, 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'],
+  [/rate limit|too many requests|429/i, 'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณารอสัก 5–10 วินาทีแล้วลองใหม่อีกครั้ง'],
+  [/Failed to fetch|Load failed|NetworkError|network|offline|The Internet connection/i, 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาตรวจสอบสัญญาณ Wi-Fi หรือเน็ตมือถือแล้วลองใหม่'],
+  [/AbortError|Request timeout|timed?\s*out/i, 'การเชื่อมต่อใช้เวลานานเกินไป (เน็ตอาจช้าหรือกำลังสลับสัญญาณ) กรุณาลองใหม่อีกครั้ง'],
+  [/Payload too large|Entity Too Large|413/i, 'ไฟล์มีขนาดใหญ่เกินไป กรุณาลดขนาดไฟล์แล้วลองใหม่'],
   [/JWT|session.*expired|refresh_token/i, 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่'],
   [/row-level security|42501/i, 'คุณไม่มีสิทธิ์ทำรายการนี้'],
 ];
 
 export function toThaiError(error, fallback = 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง') {
   if (!error) return fallback;
-  const msg = error.message ?? '';
+  const msg = String(error.message ?? error.error_description ?? '');
   // ข้อความจาก trigger/RPC ฝั่งฐานข้อมูลเป็นภาษาไทยอยู่แล้ว แสดงตรงๆ
   if (THAI_RE.test(msg)) return msg;
+  if (error.status === 429) return 'มีผู้ใช้งานพร้อมกันจำนวนมาก กรุณารอสัก 5–10 วินาทีแล้วลองใหม่อีกครั้ง';
+  if (error.status === 413) return 'ไฟล์มีขนาดใหญ่เกินไป กรุณาลดขนาดไฟล์แล้วลองใหม่';
   for (const [re, thai] of MAP) {
     if (re.test(msg)) return thai;
   }

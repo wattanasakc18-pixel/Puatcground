@@ -40,6 +40,6 @@ export function exportCsv(filename, headers, rows) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  // หน่วงเวลา revokeObjectURL เพื่อให้ Safari/Firefox/มือถืออ่าน blob เสร็จก่อน
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // หน่วงเวลา revokeObjectURL 60 วินาที เพื่อให้ iOS Safari/Android แสดงหน้าต่างยืนยันดาวน์โหลดได้ทัน
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
