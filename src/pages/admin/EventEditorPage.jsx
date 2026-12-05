@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Copy, Crop, ImagePlus, X, FileText, Layers, Image, ClipboardList } from 'lucide-react';
@@ -596,6 +596,68 @@ export default function EventEditorPage() {
         : TABS;
 
   const activeTab = visibleTabs.some((t) => t.value === tab) ? tab : visibleTabs[0].value;
+  const showTabs = Boolean((isNew || event) && !locked);
+
+  const tabListRef = useRef(null);
+  const tabItemRefs = useRef(new Map());
+  const [tabPill, setTabPill] = useState({ left: 0, top: 0, width: 0, height: 0, visible: false });
+  const [tabPillAnimated, setTabPillAnimated] = useState(false);
+
+  const setTabItemRef = (value) => (el) => {
+    if (el) tabItemRefs.current.set(value, el);
+    else tabItemRefs.current.delete(value);
+  };
+
+  const measureTabPill = useCallback(() => {
+    const listEl = tabListRef.current;
+    const itemEl = tabItemRefs.current.get(activeTab);
+    if (!listEl || !itemEl) return false;
+    const listRect = listEl.getBoundingClientRect();
+    const itemRect = itemEl.getBoundingClientRect();
+    if (listRect.width === 0 || itemRect.width === 0) return false;
+    const next = {
+      left: itemRect.left - listRect.left,
+      top: itemRect.top - listRect.top,
+      width: itemRect.width,
+      height: itemRect.height,
+      visible: true,
+    };
+    setTabPill((prev) => (
+      prev.visible === next.visible
+      && Math.abs(prev.left - next.left) < 0.5
+      && Math.abs(prev.top - next.top) < 0.5
+      && Math.abs(prev.width - next.width) < 0.5
+      && Math.abs(prev.height - next.height) < 0.5
+        ? prev
+        : next
+    ));
+    return true;
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
+    if (!showTabs) return undefined;
+    const measured = measureTabPill();
+    if (measured && !tabPillAnimated) {
+      const r1 = requestAnimationFrame(() => setTabPillAnimated(true));
+      return () => cancelAnimationFrame(r1);
+    }
+    return undefined;
+  }, [showTabs, measureTabPill, visibleTabs.length, tabPillAnimated]);
+
+  useEffect(() => {
+    if (!showTabs) return undefined;
+    const listEl = tabListRef.current;
+    if (!listEl) return undefined;
+    const onResize = () => measureTabPill();
+    window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(listEl);
+    document.fonts?.ready?.then(onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [showTabs, measureTabPill]);
 
   useEffect(() => {
     if (isNew && tab !== 'general') {
@@ -633,9 +695,10 @@ export default function EventEditorPage() {
           )}
         </div>
 
-        {(isNew || event) && !locked && (
+        {showTabs && (
           <div
-            className={`border-t border-line/70 bg-surface/55 p-1.5 grid gap-1.5 ${
+            ref={tabListRef}
+            className={`relative border-t border-line/70 bg-surface/55 p-1.5 grid gap-1.5 ${
               visibleTabs.length >= 4
                 ? 'grid-cols-2 sm:grid-cols-4'
                 : visibleTabs.length === 1
@@ -644,19 +707,34 @@ export default function EventEditorPage() {
             }`}
             role="tablist"
           >
+            {/* แถบพื้นหลังสไลด์ตามแท็บที่เลือก */}
+            <span
+              aria-hidden
+              style={{
+                transform: `translate3d(${tabPill.left}px, ${tabPill.top}px, 0)`,
+                width: `${tabPill.width}px`,
+                height: `${tabPill.height}px`,
+                opacity: tabPill.visible ? 1 : 0,
+                transition: tabPillAnimated
+                  ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), height 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease'
+                  : 'none',
+              }}
+              className="pointer-events-none absolute left-0 top-0 z-0 rounded-xl bg-gradient-to-r from-cobalt to-indigo-600 shadow-sm shadow-cobalt/25 will-change-transform"
+            />
             {visibleTabs.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.value;
               return (
                 <button
                   key={t.value}
+                  ref={setTabItemRef(t.value)}
                   type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => setSearchParams({ tab: t.value })}
-                  className={`min-h-11 px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  className={`relative z-10 min-h-11 px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-200 cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-sm shadow-cobalt/25'
+                      ? 'text-white'
                       : 'text-ink/70 hover:text-ink hover:bg-white/80'
                   }`}
                 >

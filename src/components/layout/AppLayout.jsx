@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
@@ -11,6 +11,7 @@ import Avatar from '../Avatar.jsx';
 import Crest from '../Crest.jsx';
 import Footer from './Footer.jsx';
 import Modal from '../ui/Modal.jsx';
+import { LoadingState } from '../ui/States.jsx';
 
 // จำตำแหน่งแถบสไลด์ล่าสุดข้ามการ mount (เช่น ตอนสลับไป/กลับหน้า /about) เพื่อให้สไลด์ต่อเนืองไม่มีสะดุด
 let lastDesktopPill = null;
@@ -38,6 +39,7 @@ export default function AppLayout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [pendingNavKey, setPendingNavKey] = useState(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const role = profile?.role ?? 'student';
   const isAdmin = role === 'admin';
@@ -50,6 +52,7 @@ export default function AppLayout({ children }) {
     setMenuOpen(false);
     setManageOpen(false);
     setProfileDropdownOpen(false);
+    setPendingNavKey(null);
   }, [location.pathname]);
 
   // กด Escape ปิดดรอปดาวน์บนเดสก์ท็อป
@@ -103,17 +106,18 @@ export default function AppLayout({ children }) {
   const [pillAnimated, setPillAnimated] = useState(() => Boolean(lastDesktopPill));
 
   const isManageRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/reports');
-  const activeNavKey = (manageOpen || isManageRoute) && manageLinks.length > 0
-    ? 'manage'
-    : location.pathname === '/'
-      ? '/'
-      : location.pathname === '/events' || location.pathname.startsWith('/events/')
-        ? '/events'
-        : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
-          ? '/roster'
-          : location.pathname === '/about'
-            ? '/about'
-            : null;
+  const activeNavKey = pendingNavKey
+    ?? ((manageOpen || isManageRoute) && manageLinks.length > 0
+      ? 'manage'
+      : location.pathname === '/'
+        ? '/'
+        : location.pathname === '/events' || location.pathname.startsWith('/events/')
+          ? '/events'
+          : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
+            ? '/roster'
+            : location.pathname === '/about'
+              ? '/about'
+              : null);
 
   const activeMobileIdx = location.pathname === '/'
     ? 0
@@ -227,7 +231,14 @@ export default function AppLayout({ children }) {
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex items-center gap-3 h-14">
             {/* Logo */}
-            <Link to="/" className="group flex items-center gap-2.5 shrink-0">
+            <Link
+              to="/"
+              onClick={() => {
+                setManageOpen(false);
+                setProfileDropdownOpen(false);
+              }}
+              className="group flex items-center gap-2.5 shrink-0"
+            >
               <Crest className="w-9 h-9 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
               <div className="leading-tight hidden sm:block">
                 <span className="block font-display font-bold text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
@@ -266,6 +277,11 @@ export default function AppLayout({ children }) {
                   ref={setNavItemRef(l.to)}
                   to={l.to}
                   end={l.end}
+                  onClick={() => {
+                    setManageOpen(false);
+                    setProfileDropdownOpen(false);
+                    if (l.to !== location.pathname) setPendingNavKey(l.to);
+                  }}
                   className={() => navLinkClass(l.to)}
                 >
                   {l.label}
@@ -310,7 +326,10 @@ export default function AppLayout({ children }) {
                         <NavLink
                           key={l.to}
                           to={l.to}
-                          onClick={() => setManageOpen(false)}
+                          onClick={() => {
+                            if (l.to !== location.pathname) setPendingNavKey('manage');
+                            setManageOpen(false);
+                          }}
                           className={({ isActive }) =>
                             `flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                               isActive ? 'text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xs' : 'text-ink/80 hover:bg-cobalt/8 hover:text-cobalt'
@@ -383,7 +402,10 @@ export default function AppLayout({ children }) {
                         <Link
                           key={l.to}
                           to={l.to}
-                          onClick={() => setProfileDropdownOpen(false)}
+                          onClick={() => {
+                            if (l.to !== location.pathname) setPendingNavKey('manage');
+                            setProfileDropdownOpen(false);
+                          }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-ink/80 hover:bg-cobalt/8 hover:text-cobalt"
                         >
                           <l.icon className="w-4 h-4 text-ink/50 shrink-0" />
@@ -426,9 +448,11 @@ export default function AppLayout({ children }) {
       </header>
 
       <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 md:py-8">
-        <div key={location.pathname} className="page-enter">
-          {children ?? <Outlet />}
-        </div>
+        <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center"><LoadingState /></div>}>
+          <div key={location.pathname} className="page-enter">
+            {children ?? <Outlet />}
+          </div>
+        </Suspense>
       </main>
 
       <Footer />
