@@ -341,9 +341,9 @@ export default function UsersPage() {
                   </Button>
                   {u.id !== user.id && (
                     <Button
-                      variant="secondary"
+                      variant="danger"
                       onClick={() => setDeleteTarget(u)}
-                      className="text-sm text-coral hover:bg-coral/10 hover:border-coral/30"
+                      className="!px-3"
                       aria-label={`ลบบัญชี ${fullName(u)}`}
                     >
                       <Trash2 className="w-4 h-4" />

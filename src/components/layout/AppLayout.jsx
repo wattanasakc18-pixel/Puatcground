@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
@@ -11,6 +11,9 @@ import Avatar from '../Avatar.jsx';
 import Crest from '../Crest.jsx';
 import Footer from './Footer.jsx';
 import Modal from '../ui/Modal.jsx';
+
+// จำตำแหน่งแถบสไลด์ล่าสุดข้ามการ mount (เช่น ตอนสลับไป/กลับหน้า /about) เพื่อให้สไลด์ต่อเนืองไม่มีสะดุด
+let lastDesktopPill = null;
 
 const MAIN_LINKS = [
   { to: '/', label: 'หน้าแรก', icon: Home, end: true },
@@ -91,12 +94,114 @@ export default function AppLayout({ children }) {
     }
   };
 
-  const navLinkClass = ({ isActive }) =>
-    `px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap btn-press ${
+  const navRef = useRef(null);
+  const navItemRefs = useRef(new Map());
+  const mountedWithPrevPillRef = useRef(Boolean(lastDesktopPill));
+  const [pill, setPill] = useState(() => (
+    lastDesktopPill ? { ...lastDesktopPill, visible: true } : { left: 0, top: 0, width: 0, height: 0, visible: false }
+  ));
+  const [pillAnimated, setPillAnimated] = useState(() => Boolean(lastDesktopPill));
+
+  const isManageRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/reports');
+  const activeNavKey = (manageOpen || isManageRoute) && manageLinks.length > 0
+    ? 'manage'
+    : location.pathname === '/'
+      ? '/'
+      : location.pathname === '/events' || location.pathname.startsWith('/events/')
+        ? '/events'
+        : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
+          ? '/roster'
+          : location.pathname === '/about'
+            ? '/about'
+            : null;
+
+  const activeMobileIdx = location.pathname === '/'
+    ? 0
+    : location.pathname === '/events' || location.pathname.startsWith('/events/')
+      ? 1
+      : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
+        ? 2
+        : location.pathname === '/about'
+          ? 3
+          : location.pathname === '/profile'
+            ? 4
+            : -1;
+
+  const setNavItemRef = (key) => (el) => {
+    if (el) navItemRefs.current.set(key, el);
+    else navItemRefs.current.delete(key);
+  };
+
+  const measurePill = useCallback(() => {
+    const navEl = navRef.current;
+    if (!navEl) return;
+    const navRect = navEl.getBoundingClientRect();
+    if (navRect.width === 0) return; // ซ่อนอยู่บนมือถือ
+
+    if (!activeNavKey) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const itemEl = navItemRefs.current.get(activeNavKey);
+    if (!itemEl) return;
+    const itemRect = itemEl.getBoundingClientRect();
+    const next = {
+      left: itemRect.left - navRect.left,
+      top: itemRect.top - navRect.top,
+      width: itemRect.width,
+      height: itemRect.height,
+      visible: true,
+    };
+    lastDesktopPill = next;
+    setPill((prev) => (
+      prev.visible === next.visible
+      && Math.abs(prev.left - next.left) < 0.5
+      && Math.abs(prev.top - next.top) < 0.5
+      && Math.abs(prev.width - next.width) < 0.5
+      && Math.abs(prev.height - next.height) < 0.5
+        ? prev
+        : next
+    ));
+  }, [activeNavKey]);
+
+  useLayoutEffect(() => {
+    if (mountedWithPrevPillRef.current) {
+      // เพิ่ง remount ข้ามหน้า (เช่น ไป/กลับ /about) โดยแสดงที่ตำแหน่งเดิมก่อน แล้วสไลด์ไปปุ่มใหม่ในเฟรมถัดไป
+      mountedWithPrevPillRef.current = false;
+      const r1 = requestAnimationFrame(() => measurePill());
+      return () => cancelAnimationFrame(r1);
+    }
+    measurePill();
+    if (!pillAnimated) {
+      const r1 = requestAnimationFrame(() => setPillAnimated(true));
+      return () => cancelAnimationFrame(r1);
+    }
+    return undefined;
+  }, [measurePill, adminBadgeTotal, manageLinks.length]);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) return undefined;
+    const onResize = () => measurePill();
+    window.addEventListener('resize', onResize);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
+    ro?.observe(navEl);
+    document.fonts?.ready?.then(onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      ro?.disconnect();
+    };
+  }, [measurePill]);
+
+  const navLinkClass = (to) => {
+    const isActive = activeNavKey === to;
+    return `relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 whitespace-nowrap btn-press ${
       isActive
-        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-sm shadow-cobalt/25'
+        ? 'text-white font-semibold'
         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
     }`;
+  };
 
   return (
     <div className="min-h-screen flex flex-col pb-16 md:pb-0">
@@ -136,21 +241,49 @@ export default function AppLayout({ children }) {
             <div className="hidden md:block w-px h-5 bg-line shrink-0 mx-1" />
 
             {/* Nav links — desktop */}
-            <nav className="hidden md:flex items-center gap-1 flex-1 min-w-0" aria-label="เมนูหลัก">
+            <nav ref={navRef} className="relative hidden md:flex items-center gap-1 flex-1 min-w-0" aria-label="เมนูหลัก">
+              {/* แถบพื้นหลังสไลด์ตามเมนูที่เลือก */}
+              <span
+                aria-hidden
+                style={{
+                  transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
+                  width: `${pill.width}px`,
+                  height: `${pill.height}px`,
+                  opacity: pill.visible ? 1 : 0,
+                  transition: pillAnimated
+                    ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease'
+                    : 'none',
+                }}
+                className={`pointer-events-none absolute left-0 top-0 z-0 rounded-xl shadow-sm shadow-cobalt/25 will-change-transform ${
+                  manageOpen
+                    ? 'bg-gradient-to-r from-indigo-600 to-fuchsia-600'
+                    : 'bg-gradient-to-r from-blue-600 to-indigo-600'
+                }`}
+              />
               {MAIN_LINKS.map((l) => (
-                <NavLink key={l.to} to={l.to} end={l.end} className={navLinkClass}>{l.label}</NavLink>
+                <NavLink
+                  key={l.to}
+                  ref={setNavItemRef(l.to)}
+                  to={l.to}
+                  end={l.end}
+                  className={() => navLinkClass(l.to)}
+                >
+                  {l.label}
+                </NavLink>
               ))}
               {manageLinks.length > 0 && (
                 <div className="relative">
                   <button
+                    ref={setNavItemRef('manage')}
+                    type="button"
                     onClick={() => {
                       setProfileDropdownOpen(false);
                       setManageOpen((v) => !v);
                     }}
                     aria-expanded={manageOpen}
-                    className={`px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-all btn-press ${
-                      manageOpen
-                        ? 'bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow-sm'
+                    className={`relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors duration-200 btn-press ${
+                      activeNavKey === 'manage'
+                        ? 'text-white font-semibold'
                         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
                     }`}
                   >
@@ -302,6 +435,17 @@ export default function AppLayout({ children }) {
 
       {/* แถบเมนูล่างสำหรับมือถือ */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 backdrop-blur-md border-t border-line/80 shadow-[0_-6px_24px_-8px_rgb(37_99_235/0.12)]" aria-label="เมนูหลัก">
+        {/* แถบสไลด์ด้านบนของเมนูล่างมือถือ */}
+        <div
+          aria-hidden
+          style={{
+            transform: `translate3d(${Math.max(0, activeMobileIdx) * 100}%, 0, 0)`,
+            opacity: activeMobileIdx >= 0 ? 1 : 0,
+          }}
+          className="pointer-events-none absolute top-0 left-0 w-1/5 flex justify-center transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        >
+          <span className="h-[3px] w-10 rounded-b-full bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-500" />
+        </div>
         <div className="grid grid-cols-5">
           {MAIN_LINKS.map((l) => (
             <NavLink
