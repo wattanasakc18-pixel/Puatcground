@@ -103,7 +103,9 @@ export default function EventCard({
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[70%]">
           {registered && <RegisteredBadge />}
           {runMeta && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-white/90 backdrop-blur-sm text-ink shadow-xs">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-white/95 backdrop-blur-sm shadow-xs ${
+              runStatus === 'ongoing' ? 'text-emerald-700' : 'text-rose-700'
+            }`}>
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
               {runMeta.label}
             </span>

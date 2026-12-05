@@ -55,7 +55,7 @@ function TabBar({ active, onChange }) {
 
 // ── การ์ดสถานะลงชื่อ (sidebar) ───────────────────────────────────────────────
 function RegistrationCard({
-  event, effectiveLevel, status, canSubmit, canModify,
+  event, effectiveLevel, status, runStatus, canSubmit, canModify,
   isAdmin, profile, currentUserId, myRegs, roster = [], rosterReady = true, fields,
   onOpenCreate, onOpenEdit, onCancelRequest,
   adminLevelId, setAdminLevelId,
@@ -65,13 +65,27 @@ function RegistrationCard({
   const individualReg = !isBooth ? myRegs[0] : null;
 
   const statusMeta = status ? STATUS_META[status] : null;
+  const bannerMeta = runStatus === 'completed' && status !== 'open'
+    ? {
+        label: 'กิจกรรมจบไปแล้ว',
+        className: 'bg-rose-50 text-rose-700 border border-rose-200',
+        dot: 'bg-rose-500',
+      }
+    : effectiveLevel && statusMeta
+      ? {
+          label: statusMeta.bannerLabel ?? statusMeta.label,
+          className: statusMeta.className,
+          dot: statusMeta.dot,
+        }
+      : null;
 
   return (
     <div className="bg-white rounded-2xl border border-line p-5 space-y-4 shadow-xs">
-      {/* สถานะลงชื่อ */}
-      {effectiveLevel && statusMeta && (
-        <div className={`rounded-xl px-4 py-3 text-center font-semibold text-sm ${statusMeta.className}`}>
-          {statusMeta.label}
+      {/* สถานะลงชื่อ / สถานะกิจกรรม */}
+      {bannerMeta && (
+        <div className={`rounded-xl px-4 py-3 flex items-center justify-center gap-2 font-semibold text-sm ${bannerMeta.className}`}>
+          {bannerMeta.dot && <span className={`w-2 h-2 rounded-full shrink-0 ${bannerMeta.dot}`} aria-hidden />}
+          <span>{bannerMeta.label}</span>
         </div>
       )}
 
@@ -855,7 +869,11 @@ export default function EventDetailPage() {
                 {typeLabel}
               </span>
               {runMeta && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/20 text-white backdrop-blur-sm border border-white/20">
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-sm border ${
+                  runStatus === 'ongoing'
+                    ? 'bg-emerald-500/25 text-emerald-100 border-emerald-300/40'
+                    : 'bg-rose-500/25 text-rose-100 border-rose-300/40'
+                }`}>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
                   {runMeta.label}
                 </span>
@@ -914,6 +932,7 @@ export default function EventDetailPage() {
             event={event}
             effectiveLevel={effectiveLevel}
             status={status}
+            runStatus={runStatus}
             canSubmit={canSubmit}
             canModify={canModify}
             isAdmin={isAdmin}

@@ -7,8 +7,8 @@ export function StatusBadge({ status }) {
   if (!meta) return null;
   return (
     <span className={`${PILL} ${meta.className}`}>
-      {status === 'open' && (
-        <span className="w-1.5 h-1.5 rounded-full bg-cobalt animate-pulse" aria-hidden />
+      {meta.dot && (
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dot}`} aria-hidden />
       )}
       {meta.label}
     </span>

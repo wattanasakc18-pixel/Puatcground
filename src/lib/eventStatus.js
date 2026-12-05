@@ -12,10 +12,30 @@ export function registrationStatus(eventLevel, countRow, now = new Date()) {
 }
 
 export const STATUS_META = {
-  'not-open': { label: 'ยังไม่เปิด', className: 'bg-sun/10 text-sun' },
-  open: { label: 'เปิดรับ', className: 'bg-cobalt/10 text-cobalt' },
-  closed: { label: 'ปิดแล้ว', className: 'bg-ink/5 text-ink/60' },
-  full: { label: 'เต็ม', className: 'bg-coral/10 text-coral' },
+  'not-open': {
+    label: 'ยังไม่เปิด',
+    bannerLabel: 'ยังไม่เปิดรับสมัคร',
+    className: 'bg-amber-50 text-amber-700 border border-amber-200',
+    dot: 'bg-amber-500',
+  },
+  open: {
+    label: 'เปิดรับ',
+    bannerLabel: 'เปิดรับสมัคร',
+    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    dot: 'bg-emerald-500 animate-pulse',
+  },
+  closed: {
+    label: 'ปิดแล้ว',
+    bannerLabel: 'ปิดรับสมัครแล้ว',
+    className: 'bg-rose-50 text-rose-700 border border-rose-200',
+    dot: 'bg-rose-500',
+  },
+  full: {
+    label: 'เต็ม',
+    bannerLabel: 'เต็มแล้ว',
+    className: 'bg-orange-50 text-orange-700 border border-orange-200',
+    dot: 'bg-orange-500',
+  },
 };
 
 export const STATUS_REASONS = {
@@ -65,12 +85,12 @@ export function eventRunStatus(eventLevels = [], now = new Date()) {
 export const RUN_STATUS_META = {
   ongoing: {
     label: 'กำลังดำเนินการ',
-    className: 'bg-leaf/10 text-leaf border border-leaf/20',
-    dot: 'bg-leaf animate-pulse',
+    className: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+    dot: 'bg-emerald-500 animate-pulse',
   },
   completed: {
     label: 'ดำเนินการเสร็จสิ้น',
-    className: 'bg-ink/5 text-ink/60 border border-line',
-    dot: 'bg-ink/40',
+    className: 'bg-rose-50 text-rose-700 border border-rose-200',
+    dot: 'bg-rose-500',
   },
 };
