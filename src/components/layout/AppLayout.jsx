@@ -13,9 +13,6 @@ import Footer from './Footer.jsx';
 import Modal from '../ui/Modal.jsx';
 import { LoadingState } from '../ui/States.jsx';
 
-// จำตำแหน่งแถบสไลด์ล่าสุดข้ามการ mount (เช่น ตอนสลับไป/กลับหน้า /about) เพื่อให้สไลด์ต่อเนืองไม่มีสะดุด
-let lastDesktopPill = null;
-
 const MAIN_LINKS = [
   { to: '/', label: 'หน้าแรก', icon: Home, end: true },
   { to: '/events', label: 'กิจกรรมและลงชื่อ', icon: CalendarDays },
@@ -99,11 +96,8 @@ export default function AppLayout({ children }) {
 
   const navRef = useRef(null);
   const navItemRefs = useRef(new Map());
-  const mountedWithPrevPillRef = useRef(Boolean(lastDesktopPill));
-  const [pill, setPill] = useState(() => (
-    lastDesktopPill ? { ...lastDesktopPill, visible: true } : { left: 0, top: 0, width: 0, height: 0, visible: false }
-  ));
-  const [pillAnimated, setPillAnimated] = useState(() => Boolean(lastDesktopPill));
+  const [pill, setPill] = useState({ left: 0, top: 0, width: 0, height: 0, visible: false });
+  const [pillAnimated, setPillAnimated] = useState(false);
 
   const isManageRoute = location.pathname.startsWith('/admin') || location.pathname.startsWith('/reports');
   const activeNavKey = pendingNavKey
@@ -115,7 +109,7 @@ export default function AppLayout({ children }) {
           ? '/events'
           : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
             ? '/roster'
-            : location.pathname === '/about'
+            : location.pathname === '/about' || location.pathname === '/about/'
               ? '/about'
               : null);
 
@@ -125,7 +119,7 @@ export default function AppLayout({ children }) {
       ? 1
       : location.pathname === '/roster' || location.pathname.startsWith('/roster/')
         ? 2
-        : location.pathname === '/about'
+        : location.pathname === '/about' || location.pathname === '/about/'
           ? 3
           : location.pathname === '/profile'
             ? 4
@@ -138,9 +132,7 @@ export default function AppLayout({ children }) {
 
   const measurePill = useCallback(() => {
     const navEl = navRef.current;
-    if (!navEl) return;
-    const navRect = navEl.getBoundingClientRect();
-    if (navRect.width === 0) return; // ซ่อนอยู่บนมือถือ
+    if (!navEl || navEl.offsetWidth === 0) return; // ซ่อนอยู่บนมือถือ
 
     if (!activeNavKey) {
       setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
@@ -149,15 +141,28 @@ export default function AppLayout({ children }) {
 
     const itemEl = navItemRefs.current.get(activeNavKey);
     if (!itemEl) return;
-    const itemRect = itemEl.getBoundingClientRect();
-    const next = {
-      left: itemRect.left - navRect.left,
-      top: itemRect.top - navRect.top,
-      width: itemRect.width,
-      height: itemRect.height,
-      visible: true,
-    };
-    lastDesktopPill = next;
+
+    // ใช้ offsetLeft/offsetTop/offsetWidth/offsetHeight เพื่อไม่ได้รับผลกระทบจาก transform: scale() ตอนกดปุ่ม
+    let left = 0;
+    let top = 0;
+    let el = itemEl;
+    while (el && el !== navEl) {
+      left += el.offsetLeft;
+      top += el.offsetTop;
+      el = el.offsetParent;
+    }
+    let width = itemEl.offsetWidth;
+    let height = itemEl.offsetHeight;
+    if (el !== navEl) {
+      const navRect = navEl.getBoundingClientRect();
+      const itemRect = itemEl.getBoundingClientRect();
+      left = itemRect.left - navRect.left;
+      top = itemRect.top - navRect.top;
+      width = itemRect.width;
+      height = itemRect.height;
+    }
+
+    const next = { left, top, width, height, visible: true };
     setPill((prev) => (
       prev.visible === next.visible
       && Math.abs(prev.left - next.left) < 0.5
@@ -170,19 +175,24 @@ export default function AppLayout({ children }) {
   }, [activeNavKey]);
 
   useLayoutEffect(() => {
-    if (mountedWithPrevPillRef.current) {
-      // เพิ่ง remount ข้ามหน้า (เช่น ไป/กลับ /about) โดยแสดงที่ตำแหน่งเดิมก่อน แล้วสไลด์ไปปุ่มใหม่ในเฟรมถัดไป
-      mountedWithPrevPillRef.current = false;
-      const r1 = requestAnimationFrame(() => measurePill());
-      return () => cancelAnimationFrame(r1);
-    }
     measurePill();
-    if (!pillAnimated) {
-      const r1 = requestAnimationFrame(() => setPillAnimated(true));
-      return () => cancelAnimationFrame(r1);
-    }
-    return undefined;
   }, [measurePill, adminBadgeTotal, manageLinks.length]);
+
+  // เปิด transition สไลด์หลังวาดเฟรมแรกเสร็จแล้ว และรีเซ็ตเมื่อ pill ซ่อน (เช่น หน้า /profile)
+  useEffect(() => {
+    if (!pill.visible) {
+      setPillAnimated(false);
+      return undefined;
+    }
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => setPillAnimated(true));
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+    };
+  }, [pill.visible]);
 
   useEffect(() => {
     const navEl = navRef.current;
@@ -200,9 +210,9 @@ export default function AppLayout({ children }) {
 
   const navLinkClass = (to) => {
     const isActive = activeNavKey === to;
-    return `relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium transition-colors duration-200 whitespace-nowrap btn-press ${
+    return `relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 whitespace-nowrap btn-press ${
       isActive
-        ? 'text-white font-semibold'
+        ? 'text-white'
         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
     }`;
   };
@@ -236,6 +246,7 @@ export default function AppLayout({ children }) {
               onClick={() => {
                 setManageOpen(false);
                 setProfileDropdownOpen(false);
+                if (location.pathname !== '/') setPendingNavKey('/');
               }}
               className="group flex items-center gap-2.5 shrink-0"
             >
@@ -262,8 +273,8 @@ export default function AppLayout({ children }) {
                   height: `${pill.height}px`,
                   opacity: pill.visible ? 1 : 0,
                   transition: pillAnimated
-                    ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease'
-                    : 'none',
+                    ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), width 340ms cubic-bezier(0.22, 1, 0.36, 1), height 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease'
+                    : 'opacity 200ms ease',
                 }}
                 className={`pointer-events-none absolute left-0 top-0 z-0 rounded-xl shadow-sm shadow-cobalt/25 will-change-transform ${
                   manageOpen
@@ -297,9 +308,9 @@ export default function AppLayout({ children }) {
                       setManageOpen((v) => !v);
                     }}
                     aria-expanded={manageOpen}
-                    className={`relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-medium flex items-center gap-1 whitespace-nowrap transition-colors duration-200 btn-press ${
+                    className={`relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-1 whitespace-nowrap transition-colors duration-200 btn-press ${
                       activeNavKey === 'manage'
-                        ? 'text-white font-semibold'
+                        ? 'text-white'
                         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
                     }`}
                   >

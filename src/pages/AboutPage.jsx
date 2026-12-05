@@ -8,7 +8,6 @@ import { about } from '../content/about.js';
 import { toThaiError } from '../lib/errors.js';
 import Button from '../components/ui/Button.jsx';
 import { Field, Textarea } from '../components/ui/Field.jsx';
-import AppLayout from '../components/layout/AppLayout.jsx';
 import Footer from '../components/layout/Footer.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 
@@ -202,11 +201,11 @@ function Content() {
   );
 }
 
-// เข้าได้ทั้งก่อนและหลัง login
+// เข้าได้ทั้งก่อนและหลัง login (หลัง login จะครอบด้วย AppLayout จาก MainShell ใน App.jsx)
 export default function AboutPage() {
-  const { session, loading } = useAuth();
-  if (!loading && session) {
-    return <AppLayout><Content /></AppLayout>;
+  const { session, profile, loading } = useAuth();
+  if (!loading && session && profile) {
+    return <Content />;
   }
   return (
     <div className="min-h-screen flex flex-col">

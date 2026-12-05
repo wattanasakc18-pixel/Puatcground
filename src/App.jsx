@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldX } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { signOut } from './api/auth.js';
@@ -121,6 +121,22 @@ class AppErrorBoundary extends Component {
   }
 }
 
+function MainShell() {
+  const { session, profile, loading } = useAuth();
+  const { pathname } = useLocation();
+  const isAbout = pathname === '/about' || pathname === '/about/';
+  // หน้า /about เปิดได้ทั้งก่อนและหลังเข้าสู่ระบบ:
+  // เมื่อเข้าสู่ระบบแล้ว ใช้ AppLayout ตัวเดียวกับทุกหน้า เพื่อไม่ให้ Navbar unmount ตอนสลับไป/กลับหน้า /about
+  if (isAbout && (loading || !session || !profile)) {
+    return (
+      <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
+        <Outlet />
+      </Suspense>
+    );
+  }
+  return <RequireAuth><AppLayout /></RequireAuth>;
+}
+
 export default function App() {
   if (!isSupabaseConfigured) return <ConfigNotice />;
   return (
@@ -133,9 +149,9 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           </Route>
-          <Route path="/about" element={<AboutPage />} />
-          <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+          <Route element={<MainShell />}>
             <Route index element={<HomePage />} />
+            <Route path="about" element={<AboutPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="events/:eventId" element={<EventDetailPage />} />
             <Route path="roster" element={<RosterPage />} />
