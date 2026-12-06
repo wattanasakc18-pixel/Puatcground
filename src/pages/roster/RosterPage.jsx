@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Users, Search, CheckCircle2, ListChecks, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Download, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useRoster, useFormFields, useEventCounts, useDepartments } from '../../hooks/useQueries.js';
 import { fieldsForLevel, formatAnswer } from '../../lib/answers.js';
@@ -12,6 +12,7 @@ import { toThaiError } from '../../lib/errors.js';
 import { safeStorage } from '../../lib/safeBrowser.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import DeptSummaryBar from '../../components/DeptSummaryBar.jsx';
 import Avatar from '../../components/Avatar.jsx';
@@ -254,7 +255,7 @@ export default function RosterPage() {
                 missingDeptsInfo.list.length === 0 ? (
                   <div className="bg-white rounded-xl border border-leaf/30 p-3 text-leaf flex items-center gap-2 text-sm font-medium">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>ทุกแผนกลงชื่อครบแล้ว 🎉</span>
+                    <span>ทุกแผนกลงชื่อครบแล้ว</span>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -285,7 +286,7 @@ export default function RosterPage() {
                         </div>
                         {missingForLv.length === 0 ? (
                           <p className="text-xs text-leaf font-medium flex items-center gap-1 pl-1">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> ทุกแผนกลงชื่อครบแล้ว 🎉
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> ทุกแผนกลงชื่อครบแล้ว
                           </p>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
@@ -412,24 +413,15 @@ export default function RosterPage() {
                     </li>
                   ))}
                 </ul>
-                {totalPages > 1 && (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-line bg-bg/30">
-                    <p className="text-xs text-ink/60 tabular-nums">
-                      แสดง {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE_SIZE, rows.length).toLocaleString()} จากทั้งหมด {rows.length.toLocaleString()} รายการ
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <Button variant="secondary" size="sm" disabled={safePage <= 1} onClick={() => goPage(safePage - 1)}>
-                        <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
-                      </Button>
-                      <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
-                        หน้า {safePage} / {totalPages}
-                      </span>
-                      <Button variant="secondary" size="sm" disabled={safePage >= totalPages} onClick={() => goPage(safePage + 1)}>
-                        ถัดไป <ChevronRight className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
+                <Pagination
+                  page={safePage}
+                  totalPages={totalPages}
+                  totalItems={rows.length}
+                  pageSize={PAGE_SIZE}
+                  unit="รายการ"
+                  onPageChange={goPage}
+                  className="px-4 py-3 border-t border-line bg-bg/30"
+                />
               </>
             )}
           </div>

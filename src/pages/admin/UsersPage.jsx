@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search, Users, CalendarCheck, KeyRound, Trash2, ChevronLeft, ChevronRight, ShieldCheck, GraduationCap } from 'lucide-react';
+import { Search, Users, CalendarCheck, KeyRound, Trash2, ShieldCheck, GraduationCap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useUsers, useDepartments, useEvents, useOrganizerLevels } from '../../hooks/useQueries.js';
 import { setUserRole, resetUserPassword, deleteUser } from '../../api/profiles.js';
@@ -12,6 +12,7 @@ import { toThaiError } from '../../lib/errors.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import Avatar from '../../components/Avatar.jsx';
@@ -354,40 +355,19 @@ export default function UsersPage() {
             );
           })}
 
-          {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 px-1">
-              <p className="text-xs text-ink/60 tabular-nums">
-                แสดง {((page - 1) * PAGE_SIZE + 1).toLocaleString()}–{Math.min(page * PAGE_SIZE, totalUsers).toLocaleString()} จากทั้งหมด {totalUsers.toLocaleString()} คน
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1 || users.isFetching}
-                  onClick={() => {
-                    setPage((p) => Math.max(1, p - 1));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                >
-                  <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
-                </Button>
-                <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
-                  หน้า {page} / {totalPages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= totalPages || users.isFetching}
-                  onClick={() => {
-                    setPage((p) => Math.min(totalPages, p + 1));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                >
-                  ถัดไป <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalItems={totalUsers}
+            pageSize={PAGE_SIZE}
+            unit="คน"
+            disabled={users.isFetching}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="pt-3 px-1"
+          />
         </div>
       )}
 

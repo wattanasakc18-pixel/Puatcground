@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, ChevronRight, Trophy, Image, ExternalLink, Save, Search } from 'lucide-react';
+import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useEventCounts } from '../../hooks/useQueries.js';
 import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
@@ -15,6 +15,7 @@ import { toThaiError } from '../../lib/errors.js';
 import { isSafeHttpUrl } from '../../lib/sanitize.js';
 import Button from '../../components/ui/Button.jsx';
 import { Input, Select } from '../../components/ui/Field.jsx';
+import Pagination from '../../components/ui/Pagination.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { LoadingState, ErrorState, EmptyState } from '../../components/ui/States.jsx';
@@ -437,24 +438,15 @@ function ParticipantsTab({ eventId, rosterQuery }) {
             ))}
           </ul>
 
-          {totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-4 py-3 border-t border-line bg-bg/30">
-              <p className="text-xs text-ink/60 tabular-nums">
-                แสดง {(start + 1).toLocaleString()}–{Math.min(start + PARTICIPANTS_PAGE_SIZE, filtered.length).toLocaleString()} จาก {filtered.length.toLocaleString()} คน
-              </p>
-              <div className="flex items-center gap-2">
-                <Button variant="secondary" size="sm" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
-                  <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
-                </Button>
-                <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
-                  {safePage} / {totalPages}
-                </span>
-                <Button variant="secondary" size="sm" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
-                  ถัดไป <ChevronRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            pageSize={PARTICIPANTS_PAGE_SIZE}
+            unit="คน"
+            onPageChange={setPage}
+            className="px-4 py-3 border-t border-line bg-bg/30"
+          />
         </div>
       )}
     </div>
