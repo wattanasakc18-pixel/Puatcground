@@ -27,8 +27,8 @@ export default function ReportsPage() {
   }, [events.data, isAdmin, assigned.data, user?.id]);
 
   const event = visibleEvents.find((e) => e.id === eventId) ?? null;
-  const counts = useEventCounts(eventId, { refetchInterval: 15_000 });
-  const roster = useRoster(eventId, { refetchInterval: 15_000 });
+  const counts = useEventCounts(eventId, { refetchInterval: 30_000 });
+  const roster = useRoster(eventId, { refetchInterval: 30_000 });
   const fields = useFormFields(eventId);
   const departmentsQuery = useDepartments();
 
@@ -36,6 +36,16 @@ export default function ReportsPage() {
     const rows = counts.data ?? [];
     return levelFilter === 'all' ? rows : rows.filter((c) => c.level === levelFilter);
   }, [counts.data, levelFilter]);
+
+  const filteredRosterRows = useMemo(
+    () => (roster.data ?? []).filter((r) => levelFilter === 'all' || r.level === levelFilter),
+    [roster.data, levelFilter],
+  );
+
+  const visibleLevels = useMemo(
+    () => (event?.event_levels ?? []).filter((l) => levelFilter === 'all' || l.level === levelFilter),
+    [event?.event_levels, levelFilter],
+  );
 
   const total = filteredCounts.reduce((sum, c) => sum + c.registered, 0);
 
@@ -48,21 +58,22 @@ export default function ReportsPage() {
   const deptRows = useMemo(() => {
     const map = {};
     for (const c of filteredCounts) {
-      if (!map[c.department_id]) map[c.department_id] = { name: c.department_name, levels: {} };
+      if (!map[c.department_id]) map[c.department_id] = { name: c.department_name, levels: {}, rowTotal: 0 };
       map[c.department_id].levels[c.level] = c;
+      map[c.department_id].rowTotal += c.registered ?? 0;
     }
     return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }, [filteredCounts]);
 
   const exportCsv = () => {
-    const rows = (roster.data ?? []).filter((r) => levelFilter === 'all' || r.level === levelFilter);
+    if (filteredRosterRows.length === 0) return;
     const activeFields = levelFilter === 'all'
       ? (fields.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order)
       : fieldsForLevel(fields.data, levelFilter);
     exportRosterCsv({
       event,
       levelLabel: levelFilter === 'all' ? 'ทั้งหมด' : levelFilter,
-      rows,
+      rows: filteredRosterRows,
       fields: activeFields,
     });
   };
@@ -134,41 +145,65 @@ export default function ReportsPage() {
 
               <div className="bg-white rounded-2xl border border-line overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm min-w-[480px]">
+                  <table className="w-full text-sm min-w-[440px]">
                     <thead>
                       <tr className="bg-bg text-left">
                         <th className="px-4 py-3 font-semibold">แผนกวิชา</th>
-                        {(event.event_levels ?? [])
-                          .filter((l) => levelFilter === 'all' || l.level === levelFilter)
-                          .map((l) => <th key={l.id} className="px-4 py-3 font-semibold text-center">{l.level}</th>)}
+                        {visibleLevels.map((l) => (
+                          <th key={l.id} className="px-4 py-3 font-semibold text-center">{l.level}</th>
+                        ))}
+                        {visibleLevels.length > 1 && (
+                          <th className="px-4 py-3 font-semibold text-center">รวม</th>
+                        )}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
                       {deptRows.map((d) => (
                         <tr key={d.name}>
                           <td className="px-4 py-2.5">{d.name}</td>
-                          {(event.event_levels ?? [])
-                            .filter((l) => levelFilter === 'all' || l.level === levelFilter)
-                            .map((l) => {
-                              const c = d.levels[l.level];
-                              if (!c) return <td key={l.id} className="px-4 py-2.5 text-center text-ink/40">-</td>;
-                              return (
-                                <td key={l.id} className={`px-4 py-2.5 text-center ${c.is_below_min ? 'text-coral font-semibold' : ''}`}>
-                                  {c.registered}{c.min_per_dept != null ? `/${c.min_per_dept}` : ''}
-                                  {c.is_full && <span className="block text-xs text-coral">เต็ม</span>}
-                                </td>
-                              );
-                            })}
+                          {visibleLevels.map((l) => {
+                            const c = d.levels[l.level];
+                            if (!c) return <td key={l.id} className="px-4 py-2.5 text-center text-ink/40">-</td>;
+                            return (
+                              <td key={l.id} className={`px-4 py-2.5 text-center tabular-nums ${c.is_below_min ? 'text-coral font-semibold' : ''}`}>
+                                {c.registered}{c.min_per_dept != null ? `/${c.min_per_dept}` : ''}
+                                {c.is_full && <span className="block text-xs text-coral">เต็ม</span>}
+                              </td>
+                            );
+                          })}
+                          {visibleLevels.length > 1 && (
+                            <td className="px-4 py-2.5 text-center font-semibold tabular-nums">{d.rowTotal.toLocaleString()}</td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      <tr className="bg-bg/70 border-t border-line font-bold">
+                        <td className="px-4 py-3">รวมทั้งหมด</td>
+                        {visibleLevels.map((l) => (
+                          <td key={l.id} className="px-4 py-3 text-center tabular-nums">
+                            {(perLevel[l.level] ?? 0).toLocaleString()}
+                          </td>
+                        ))}
+                        {visibleLevels.length > 1 && (
+                          <td className="px-4 py-3 text-center text-cobalt tabular-nums">{total.toLocaleString()}</td>
+                        )}
+                      </tr>
+                    </tfoot>
                   </table>
                 </div>
               </div>
 
+              {roster.isError && (
+                <ErrorState message={toThaiError(roster.error, 'โหลดรายชื่อสำหรับส่งออก CSV ไม่สำเร็จ')} onRetry={roster.refetch} />
+              )}
+
               <div className="flex justify-end">
-                <Button onClick={exportCsv} disabled={roster.isLoading || fields.isLoading || !roster.data}>
-                  <Download className="w-4 h-4" /> ส่งออก CSV
+                <Button
+                  onClick={exportCsv}
+                  disabled={roster.isLoading || fields.isLoading || roster.isError || filteredRosterRows.length === 0}
+                >
+                  <Download className="w-4 h-4" /> ส่งออก CSV{roster.data ? ` (${filteredRosterRows.length.toLocaleString()} รายชื่อ)` : ''}
                 </Button>
               </div>
             </>

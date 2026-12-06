@@ -318,7 +318,7 @@ export default function UsersPage() {
                       </span>
                     </div>
                     <p className="text-xs text-ink/60 truncate mt-0.5">
-                      {u.student_code} · {u.department_name || 'ไม่ระบุแผนก'} · {u.level} ห้อง {u.class_room}
+                      {[u.student_code, u.department_name || 'ไม่ระบุแผนก', u.level, u.class_room ? `ห้อง ${u.class_room}` : null].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                 </div>
@@ -364,7 +364,10 @@ export default function UsersPage() {
                   variant="secondary"
                   size="sm"
                   disabled={page <= 1 || users.isFetching}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                 >
                   <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
                 </Button>
@@ -375,7 +378,10 @@ export default function UsersPage() {
                   variant="secondary"
                   size="sm"
                   disabled={page >= totalPages || users.isFetching}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() => {
+                    setPage((p) => Math.min(totalPages, p + 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                 >
                   ถัดไป <ChevronRight className="w-4 h-4" />
                 </Button>

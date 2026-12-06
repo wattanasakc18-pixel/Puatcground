@@ -190,14 +190,24 @@
   }
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+/* แถบเลื่อนสไตล์ธีม Puatc Ground (ฟ้า Cobalt -> ม่วง Indigo/Violet) */
+/* ใช้ @supports เพื่อไม่ให้ Chrome/Edge 121+ ปิดการใช้งาน ::-webkit-scrollbar แบบไล่เฉดสี */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #818cf8 transparent;
+  }
+
+  html,
+  body {
+    scrollbar-width: thin;
+    scrollbar-color: #6366f1 #eef4ff;
+  }
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -205,25 +215,44 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 8px;
-  border: 2px solid var(--color-bg);
+  background: linear-gradient(180deg, #93c5fd 0%, #818cf8 100%);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: linear-gradient(180deg, #3b82f6 0%, #6366f1 100%);
+  background-clip: content-box;
 }
 
-/* ซ่อนแถบเลื่อนหลักของหน้าเว็บ (ประกาศหลัง * เพื่อให้มีผลจริงทุกเบราว์เซอร์) */
-html,
-body {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+/* แถบเลื่อนหลักด้านข้างของหน้าเว็บ */
+html::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
+html::-webkit-scrollbar-track {
+  background: linear-gradient(180deg, #eef4ff 0%, #f3f0ff 100%);
+}
+
+html::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #60a5fa 0%, #6366f1 55%, #a855f7 100%);
+  border-radius: 9999px;
+  border: 2.5px solid #eef4ff;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #4f46e5 55%, #c026d3 100%);
+  border: 2px solid #eef4ff;
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #1d4ed8 0%, #4338ca 55%, #a21caf 100%);
+  border: 2px solid #eef4ff;
+  background-clip: padding-box;
 }
 
 /* Reusable animation classes */

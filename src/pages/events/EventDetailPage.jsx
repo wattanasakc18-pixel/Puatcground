@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save } from 'lucide-react';
+import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, ChevronRight, Trophy, Image, ExternalLink, Save, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useEventCounts } from '../../hooks/useQueries.js';
 import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
@@ -14,7 +14,7 @@ import { REGISTRATION_TYPES } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
 import { isSafeHttpUrl } from '../../lib/sanitize.js';
 import Button from '../../components/ui/Button.jsx';
-import { Select } from '../../components/ui/Field.jsx';
+import { Input, Select } from '../../components/ui/Field.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { LoadingState, ErrorState, EmptyState } from '../../components/ui/States.jsx';
@@ -327,8 +327,36 @@ function InfoTab({ event }) {
 }
 
 // ── Tab: ผู้เข้าร่วม ─────────────────────────────────────────────────────────
+const PARTICIPANTS_PAGE_SIZE = 25;
+
 function ParticipantsTab({ eventId, rosterQuery }) {
   const roster = rosterQuery.data ?? [];
+  const [search, setSearch] = useState('');
+  const [levelFilter, setLevelFilter] = useState('all');
+  const [page, setPage] = useState(1);
+
+  const levels = useMemo(() => [...new Set(roster.map((r) => r.level).filter(Boolean))], [roster]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return roster.filter((r) => {
+      if (levelFilter !== 'all' && r.level !== levelFilter) return false;
+      if (q) {
+        const hay = `${r.student_code ?? ''} ${fullName(r)} ${r.department_name ?? ''} ${r.class_room ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [roster, search, levelFilter]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, levelFilter, eventId]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PARTICIPANTS_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PARTICIPANTS_PAGE_SIZE;
+  const pageItems = filtered.slice(start, start + PARTICIPANTS_PAGE_SIZE);
 
   if (rosterQuery.isPending) return <LoadingState text="กำลังโหลดรายชื่อ..." />;
   if (rosterQuery.isError) return <ErrorState message={toThaiError(rosterQuery.error)} onRetry={() => rosterQuery.refetch()} />;
@@ -338,31 +366,97 @@ function ParticipantsTab({ eventId, rosterQuery }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-ink/50">{roster.length} คน</p>
-        <Link to={`/roster?event=${eventId}`} className="text-sm text-cobalt font-medium hover:underline">
-          ดูทั้งหมด
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-sm text-ink/60 font-medium tabular-nums">
+          ทั้งหมด {roster.length.toLocaleString()} คน
+          {filtered.length !== roster.length ? ` (ตรงเงื่อนไข ${filtered.length.toLocaleString()} คน)` : ''}
+        </p>
+        <Link to={`/roster?event=${eventId}`} className="text-sm text-cobalt font-semibold hover:underline">
+          ดูตารางเต็ม / ส่งออก CSV
         </Link>
       </div>
-      <ul className="bg-white rounded-2xl border border-line divide-y divide-line overflow-hidden">
-        {roster.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 px-4 py-3">
-            <Avatar url={r.avatar_url} name={fullName(r)} size="w-9 h-9 text-xs" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="font-medium truncate text-sm">{fullName(r)}</p>
-                {r.team_id && (
-                  <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5 shrink-0">
-                    {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
-                  </span>
-                )}
+
+      {/* ค้นหา & กรองระดับ (ช่วยให้หาชื่อเจอไวแม้มีผู้เข้าร่วม 500–2,500 คน) */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ค้นหาชื่อ / รหัสนักศึกษา / แผนก..."
+            aria-label="ค้นหาผู้เข้าร่วม"
+            className="pl-9 min-h-10 text-sm"
+          />
+        </div>
+        {levels.length > 1 && (
+          <div className="flex gap-1 bg-white border border-line rounded-xl p-1 w-fit shrink-0" role="group" aria-label="กรองตามระดับ">
+            {['all', ...levels].map((lv) => (
+              <button
+                key={lv}
+                type="button"
+                onClick={() => setLevelFilter(lv)}
+                className={`px-3 min-h-8 rounded-lg text-xs font-semibold transition-all ${
+                  levelFilter === lv
+                    ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-2xs'
+                    : 'text-ink/60 hover:text-cobalt hover:bg-cobalt/8'
+                }`}
+              >
+                {lv === 'all' ? 'ทั้งหมด' : lv}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-line">
+          <EmptyState icon={Users} title="ไม่พบผู้เข้าร่วมที่ค้นหา" hint="ลองเปลี่ยนคำค้นหาหรือตัวกรองระดับ" />
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-line overflow-hidden">
+          <ul className="divide-y divide-line">
+            {pageItems.map((r, i) => (
+              <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+                <span className="text-xs text-ink/40 font-medium w-7 text-right shrink-0 tabular-nums">
+                  {start + i + 1}
+                </span>
+                <Avatar url={r.avatar_url} name={fullName(r)} size="w-9 h-9 text-xs" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-medium truncate text-sm">{fullName(r)}</p>
+                    {r.team_id && (
+                      <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5 shrink-0">
+                        {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-ink/50 truncate">{r.student_code} · {r.department_name} · ห้อง {r.class_room}</p>
+                </div>
+                <LevelBadge level={r.level} />
+              </li>
+            ))}
+          </ul>
+
+          {totalPages > 1 && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-4 py-3 border-t border-line bg-bg/30">
+              <p className="text-xs text-ink/60 tabular-nums">
+                แสดง {(start + 1).toLocaleString()}–{Math.min(start + PARTICIPANTS_PAGE_SIZE, filtered.length).toLocaleString()} จาก {filtered.length.toLocaleString()} คน
+              </p>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
+                  <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
+                </Button>
+                <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <Button variant="secondary" size="sm" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
+                  ถัดไป <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
-              <p className="text-xs text-ink/50">{r.department_name} · {r.level} · ห้อง {r.class_room}</p>
             </div>
-            <LevelBadge level={r.level} />
-          </li>
-        ))}
-      </ul>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -449,8 +543,8 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                 <p className="text-xs text-ink/60">รวมทั้งหมด</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-line overflow-hidden">
-              <table className="w-full text-sm">
+            <div className="rounded-2xl border border-line overflow-x-auto">
+              <table className="w-full text-sm min-w-[360px]">
                 <thead className="bg-bg border-b border-line">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-bold text-ink/80">แผนกวิชา</th>

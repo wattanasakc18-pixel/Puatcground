@@ -49,6 +49,9 @@ export default function LoginPage() {
                 value={studentCode}
                 onChange={(e) => setStudentCode(e.target.value)}
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder=""
                 className="min-h-12"
               />

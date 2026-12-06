@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
+import { Download, Users, Search, CheckCircle2, ListChecks, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useRoster, useFormFields, useEventCounts, useDepartments } from '../../hooks/useQueries.js';
 import { fieldsForLevel, formatAnswer } from '../../lib/answers.js';
@@ -28,17 +28,26 @@ function AnswerCell({ field, value }) {
   return <span className="break-words">{formatAnswer(field, value)}</span>;
 }
 
+const PAGE_SIZE = 50;
+
 export default function RosterPage() {
   const { profile } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const eventId = searchParams.get('event') ?? '';
   const [eventSearch, setEventSearch] = useState('');
+  const [memberSearch, setMemberSearch] = useState('');
   const [year, setYear] = useState('');
   const [level, setLevel] = useState('all');
   const [dept, setDept] = useState('');
+  const [page, setPage] = useState(1);
+  const listTopRef = useRef(null);
   const [showMissingDepts, setShowMissingDepts] = useState(() => {
     return safeStorage.getItem('roster_show_missing_depts') === 'true';
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [eventId, level, dept, memberSearch]);
 
   const toggleMissingDepts = () => {
     setShowMissingDepts((prev) => {
@@ -50,9 +59,9 @@ export default function RosterPage() {
 
   const eventsQuery = useEvents();
   const departmentsQuery = useDepartments();
-  const rosterQuery = useRoster(eventId, { refetchInterval: 15_000 });
+  const rosterQuery = useRoster(eventId, { refetchInterval: 30_000 });
   const fieldsQuery = useFormFields(eventId);
-  const countsQuery = useEventCounts(eventId, { refetchInterval: 15_000 });
+  const countsQuery = useEventCounts(eventId, { refetchInterval: 30_000 });
 
   const canExport = ['admin', 'organizer'].includes(profile?.role);
   const events = eventsQuery.data ?? [];
@@ -67,10 +76,31 @@ export default function RosterPage() {
     [fieldsQuery.data, level],
   );
 
-  const rows = useMemo(
-    () => (rosterQuery.data ?? []).filter((r) => (level === 'all' || r.level === level) && (!dept || r.department_id === dept)),
-    [rosterQuery.data, level, dept],
+  const rows = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    return (rosterQuery.data ?? []).filter((r) => {
+      if (level !== 'all' && r.level !== level) return false;
+      if (dept && r.department_id !== dept) return false;
+      if (q) {
+        const hay = `${r.student_code ?? ''} ${fullName(r)} ${r.department_name ?? ''} ${r.class_room ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [rosterQuery.data, level, dept, memberSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const pageRows = useMemo(
+    () => rows.slice(pageStart, pageStart + PAGE_SIZE),
+    [rows, pageStart],
   );
+
+  const goPage = (nextPage) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const selectableEvents = events.filter(
     (e) => (!year || e.academic_year === year) && (!eventSearch.trim() || e.title.toLowerCase().includes(eventSearch.trim().toLowerCase())),
@@ -122,7 +152,7 @@ export default function RosterPage() {
         </h1>
         {canExport && event && rows.length > 0 && (
           <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })}>
-            <Download className="w-4 h-4" /> ส่งออก CSV
+            <Download className="w-4 h-4" /> ส่งออก CSV ({rows.length.toLocaleString()})
           </Button>
         )}
       </div>
@@ -286,11 +316,30 @@ export default function RosterPage() {
             />
           )}
 
-          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+          <div ref={listTopRef} className="bg-white rounded-2xl border border-line overflow-hidden scroll-mt-20">
+            {!rosterQuery.isPending && !rosterQuery.isError && allRoster.length > 0 && (
+              <div className="p-3 sm:p-4 border-b border-line/80 bg-bg/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="relative flex-1 sm:max-w-xs">
+                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
+                  <Input
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="ค้นหาชื่อ / รหัสนักศึกษา / ห้อง..."
+                    aria-label="ค้นหารายชื่อตัวแทน"
+                    className="pl-9 min-h-10 text-sm"
+                  />
+                </div>
+                <p className="text-xs font-semibold text-ink/60 tabular-nums">
+                  {rows.length > 0
+                    ? `แสดง ${(pageStart + 1).toLocaleString()}–${Math.min(pageStart + PAGE_SIZE, rows.length).toLocaleString()} จาก ${rows.length.toLocaleString()} รายการ`
+                    : '0 รายการ'}
+                </p>
+              </div>
+            )}
             {rosterQuery.isPending || fieldsQuery.isPending ? <LoadingState /> : rosterQuery.isError ? (
               <ErrorState message={toThaiError(rosterQuery.error)} onRetry={() => rosterQuery.refetch()} />
             ) : rows.length === 0 ? (
-              <EmptyState icon={Users} title="ยังไม่มีผู้ลงชื่อ" hint="เมื่อมีผู้ลงชื่อเป็นตัวแทน รายชื่อจะแสดงที่นี่ ลองปรับตัวกรองระดับ/แผนก" />
+              <EmptyState icon={Users} title="ไม่พบรายชื่อผู้ลงชื่อ" hint="ลองปรับคำค้นหาหรือตัวกรองระดับ/แผนก" />
             ) : (
               <>
                 {/* เดสก์ท็อป: ตาราง */}
@@ -308,9 +357,9 @@ export default function RosterPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((r, i) => (
+                      {pageRows.map((r, i) => (
                         <tr key={r.id} className="border-b border-line last:border-0">
-                          <td className="px-3 py-2.5 text-ink/50">{i + 1}</td>
+                          <td className="px-3 py-2.5 text-ink/50 tabular-nums">{pageStart + i + 1}</td>
                           <td className="px-3 py-2.5">
                             <span className="flex items-center gap-2">
                               <Avatar url={r.avatar_url} name={fullName(r)} size="w-8 h-8 text-xs" />
@@ -322,7 +371,7 @@ export default function RosterPage() {
                               )}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5">{r.student_code}</td>
+                          <td className="px-3 py-2.5 tabular-nums">{r.student_code}</td>
                           <td className="px-3 py-2.5">{r.department_name}</td>
                           <td className="px-3 py-2.5">{r.level}</td>
                           <td className="px-3 py-2.5">{r.class_room}</td>
@@ -334,13 +383,13 @@ export default function RosterPage() {
                 </div>
                 {/* มือถือ: การ์ดต่อคน */}
                 <ul className="md:hidden divide-y divide-line">
-                  {rows.map((r, i) => (
+                  {pageRows.map((r, i) => (
                     <li key={r.id} className="p-4">
                       <div className="flex items-center gap-3">
                         <Avatar url={r.avatar_url} name={fullName(r)} />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-medium">{i + 1}. {fullName(r)}</p>
+                            <p className="font-medium">{pageStart + i + 1}. {fullName(r)}</p>
                             {r.team_id && (
                               <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-600 border border-indigo-200/70 rounded-full px-2 py-0.5">
                                 {r.registered_by === r.user_id ? 'หัวหน้าทีม' : 'สมาชิกทีม'}
@@ -363,10 +412,28 @@ export default function RosterPage() {
                     </li>
                   ))}
                 </ul>
+                {totalPages > 1 && (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-line bg-bg/30">
+                    <p className="text-xs text-ink/60 tabular-nums">
+                      แสดง {(pageStart + 1).toLocaleString()}–{Math.min(pageStart + PAGE_SIZE, rows.length).toLocaleString()} จากทั้งหมด {rows.length.toLocaleString()} รายการ
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" size="sm" disabled={safePage <= 1} onClick={() => goPage(safePage - 1)}>
+                        <ChevronLeft className="w-4 h-4" /> ก่อนหน้า
+                      </Button>
+                      <span className="text-xs font-semibold text-ink/75 bg-white border border-line rounded-xl px-3 py-2 tabular-nums">
+                        หน้า {safePage} / {totalPages}
+                      </span>
+                      <Button variant="secondary" size="sm" disabled={safePage >= totalPages} onClick={() => goPage(safePage + 1)}>
+                        ถัดไป <ChevronRight className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
-          {event && <p className="text-sm text-ink/50">รวม {rows.length} รายการ · {event.title} · อัปเดตล่าสุด ณ วันที่โหลด ({fmtDate(new Date())})</p>}
+          {event && <p className="text-sm text-ink/50">รวม {rows.length.toLocaleString()} รายการ · {event.title} · อัปเดตล่าสุด ณ วันที่โหลด ({fmtDate(new Date())})</p>}
         </>
       )}
     </div>

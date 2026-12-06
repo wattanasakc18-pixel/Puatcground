@@ -158,6 +158,9 @@ export default function ForgotPasswordPage() {
                       value={studentCode}
                       onChange={(e) => setStudentCode(e.target.value)}
                       autoComplete="username"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       placeholder="เช่น 66209010001"
                       className="min-h-12"
                     />

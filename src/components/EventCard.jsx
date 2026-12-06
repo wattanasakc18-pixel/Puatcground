@@ -183,7 +183,7 @@ export default function EventCard({
               <div className="flex items-center gap-2 min-w-0">
                 <Users className="w-3.5 h-3.5 shrink-0 text-leaf" aria-hidden />
                 <span className="truncate">
-                  {totalRegistered != null ? `ลงชื่อแล้ว ${totalRegistered} คน` : ''}
+                  {totalRegistered != null ? `ลงชื่อแล้ว ${totalRegistered.toLocaleString()} คน` : ''}
                   {totalRegistered != null && quotaLevel ? ' · ' : ''}
                   {quotaLevel
                     ? quotaLevel.max_per_dept != null

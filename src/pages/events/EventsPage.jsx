@@ -12,10 +12,10 @@ import EventCard, { EventCardRail } from '../../components/EventCard.jsx';
 import { toThaiError } from '../../lib/errors.js';
 
 const CHIP_STYLES = {
-  open: 'border-l-cobalt bg-cobalt/8 hover:bg-cobalt/14',
-  'not-open': 'border-l-sun bg-sun/10 hover:bg-sun/16',
-  full: 'border-l-coral bg-coral/8 hover:bg-coral/14',
-  closed: 'border-l-ink/30 bg-bg hover:bg-ink/8',
+  open: 'border-l-emerald-500 bg-emerald-50/90 hover:bg-emerald-100/80',
+  'not-open': 'border-l-amber-500 bg-amber-50/90 hover:bg-amber-100/80',
+  full: 'border-l-orange-500 bg-orange-50/90 hover:bg-orange-100/80',
+  closed: 'border-l-rose-400 bg-rose-50/75 hover:bg-rose-100/75',
 };
 
 export default function EventsPage() {
@@ -148,9 +148,9 @@ export default function EventsPage() {
       {openNow.length > 0 && (
         <section aria-label="กำลังเปิดรับสมัคร" className="animate-fade-up">
           <h2 className="font-semibold mb-3 flex items-center gap-2 text-ink">
-            <span className="w-2.5 h-2.5 rounded-full bg-cobalt animate-pulse" aria-hidden />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden />
             <span>กำลังเปิดรับสมัคร</span>
-            <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-0.5 rounded-full">{openNow.length}</span>
+            <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">{openNow.length}</span>
           </h2>
           <EventCardRail colsClass="sm:grid-cols-2 lg:grid-cols-3">
             {openNow.map((event, idx) => renderCard({ event, levels: event.event_levels ?? [] }, idx))}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Copy, Trash2, CalendarCog, Search, Check, Lock } from 'lucide-react';
@@ -20,9 +20,20 @@ export default function AdminEventsPage() {
   const { user, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [year, setYear] = useState('');
+  const [debouncedYear, setDebouncedYear] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const events = useEvents({ search, year, categoryId, approvedOnly: false, createdBy: isAdmin ? '' : user?.id });
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+      setDebouncedYear(year);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [search, year]);
+
+  const events = useEvents({ search: debouncedSearch, year: debouncedYear, categoryId, approvedOnly: false, createdBy: isAdmin ? '' : user?.id });
   const categories = useCategories();
   const counts = useAllCounts();
   const [copyTarget, setCopyTarget] = useState(null);
@@ -229,7 +240,7 @@ export default function AdminEventsPage() {
                     ปีการศึกษา {ev.academic_year}
                     {ev.event_categories?.name ? ` · ${ev.event_categories.name}` : ''}
                     {' · '}{ev.registration_type === 'booth' ? 'รายทีม' : 'รายบุคคล'}
-                    {' · '}ลงชื่อแล้ว {totals[ev.id] ?? 0} คน
+                    {' · '}ลงชื่อแล้ว {(totals[ev.id] ?? 0).toLocaleString()} คน
                   </p>
                 </div>
                 <div className="flex gap-2 shrink-0 flex-wrap">
