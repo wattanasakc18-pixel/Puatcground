@@ -197,20 +197,27 @@ export default function AppLayout({ children }) {
   useEffect(() => {
     const navEl = navRef.current;
     if (!navEl) return undefined;
-    const onResize = () => measurePill();
+    let rafId = 0;
+    const onResize = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => measurePill());
+    };
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
     ro?.observe(navEl);
     document.fonts?.ready?.then(onResize);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
       ro?.disconnect();
     };
   }, [measurePill]);
 
   const navLinkClass = (to) => {
     const isActive = activeNavKey === to;
-    return `relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors duration-200 whitespace-nowrap btn-press ${
+    return `relative z-10 px-2 lg:px-2.5 xl:px-3 py-2 rounded-xl text-[13px] lg:text-sm font-semibold transition-colors duration-200 whitespace-nowrap btn-press ${
       isActive
         ? 'text-white'
         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
@@ -238,8 +245,8 @@ export default function AppLayout({ children }) {
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80 shadow-[0_4px_20px_-8px_rgb(37_99_235/0.12)]">
         {/* แถบสีไล่ระดับด้านบนสุด */}
         <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 animate-gradient" aria-hidden />
-        <div className="max-w-6xl mx-auto px-4">
-          <div className="flex items-center gap-3 h-14">
+        <div className="max-w-6xl xl:max-w-7xl mx-auto px-3 lg:px-4">
+          <div className="flex items-center gap-2 lg:gap-3 h-14">
             {/* Logo */}
             <Link
               to="/"
@@ -248,22 +255,22 @@ export default function AppLayout({ children }) {
                 setProfileDropdownOpen(false);
                 if (location.pathname !== '/') setPendingNavKey('/');
               }}
-              className="group flex items-center gap-2.5 shrink-0"
+              className="group flex items-center gap-2 lg:gap-2.5 shrink-0"
             >
-              <Crest className="w-9 h-9 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
+              <Crest className="w-8 h-8 lg:w-9 lg:h-9 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
               <div className="leading-tight hidden sm:block">
-                <span className="block font-display font-bold text-base bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
+                <span className="block font-display font-bold text-[15px] lg:text-base whitespace-nowrap bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">
                   Puatc Ground
                 </span>
-                <span className="hidden xl:block text-[11px] text-ink/55 -mt-0.5">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัยเทคนิคปัว</span>
+                <span className="hidden xl:block text-[11px] text-ink/55 -mt-0.5 whitespace-nowrap">ระบบลงชื่อตัวแทนทำกิจกรรม · วิทยาลัยเทคนิคปัว</span>
               </div>
             </Link>
 
             {/* Divider */}
-            <div className="hidden md:block w-px h-5 bg-line shrink-0 mx-1" />
+            <div className="hidden lg:block w-px h-5 bg-line shrink-0 mx-0.5 xl:mx-1" />
 
-            {/* Nav links — desktop */}
-            <nav ref={navRef} className="relative hidden md:flex items-center gap-1 flex-1 min-w-0" aria-label="เมนูหลัก">
+            {/* Nav links — desktop / tablet */}
+            <nav ref={navRef} className="relative hidden md:flex items-center gap-0.5 lg:gap-1 flex-1 min-w-0" aria-label="เมนูหลัก">
               {/* แถบพื้นหลังสไลด์ตามเมนูที่เลือก */}
               <span
                 aria-hidden
@@ -308,7 +315,7 @@ export default function AppLayout({ children }) {
                       setManageOpen((v) => !v);
                     }}
                     aria-expanded={manageOpen}
-                    className={`relative z-10 px-2.5 lg:px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-1 whitespace-nowrap transition-colors duration-200 btn-press ${
+                    className={`relative z-10 px-2 lg:px-2.5 xl:px-3 py-2 rounded-xl text-[13px] lg:text-sm font-semibold flex items-center gap-1 whitespace-nowrap transition-colors duration-200 btn-press ${
                       activeNavKey === 'manage'
                         ? 'text-white'
                         : 'text-ink/70 hover:text-cobalt hover:bg-cobalt/8'
@@ -363,12 +370,12 @@ export default function AppLayout({ children }) {
             </nav>
 
             {/* Right side */}
-            <div className="ml-auto flex items-center gap-2.5 shrink-0">
+            <div className="ml-auto flex items-center gap-2 lg:gap-2.5 shrink-0">
               <span className="hidden xl:inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/70 rounded-full px-3 py-1 whitespace-nowrap">
                 {fmtDate(todayStr())}
               </span>
 
-              {/* Desktop Profile Menu */}
+              {/* Desktop / Tablet Profile Menu */}
               <div className="relative hidden md:block">
                 <button
                   onClick={() => {
@@ -377,11 +384,12 @@ export default function AppLayout({ children }) {
                   }}
                   aria-expanded={profileDropdownOpen}
                   aria-label="เมนูโปรไฟล์"
-                  className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-white/80 hover:bg-cobalt/8 border border-line/80 hover:border-cobalt/30 transition-all btn-press shadow-2xs"
+                  title={fullName(profile)}
+                  className="flex items-center gap-1.5 lg:gap-2 px-1.5 lg:px-2.5 py-1 rounded-xl bg-white hover:bg-cobalt/8 border border-line/80 hover:border-cobalt/30 transition-all btn-press shadow-2xs"
                 >
                   <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-7 h-7 text-xs" />
-                  <span className="text-sm font-medium text-ink max-w-[130px] truncate">{fullName(profile)}</span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-ink/50 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                  <span className="hidden lg:inline text-sm font-medium text-ink max-w-[120px] xl:max-w-[130px] truncate">{fullName(profile)}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-ink/50 shrink-0 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 <div
