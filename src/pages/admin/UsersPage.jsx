@@ -211,15 +211,25 @@ export default function UsersPage() {
     setResetError('');
     try {
       await resetUserPassword(resetTarget.id, newPassword);
-      // ส่งอีเมลแจ้งรหัสผ่านใหม่ (ไม่บล็อกถ้าส่งไม่สำเร็จ)
-      if (resetTarget.email) {
-        emailPasswordReset({
-          email: resetTarget.email,
-          name: fullName(resetTarget),
-          newPassword,
-        }).catch(() => {});
+      // ส่งอีเมลแจ้งรหัสผ่านใหม่ (ไม่บล็อกการรีเซ็ต แต่แจ้งเตือนแอดมินหากส่งเมลไม่สำเร็จ)
+      let emailFailed = false;
+      if (resetTarget.email?.trim()) {
+        try {
+          await emailPasswordReset({
+            email: resetTarget.email,
+            name: fullName(resetTarget),
+            newPassword,
+          });
+        } catch (mailErr) {
+          emailFailed = true;
+          console.warn('emailPasswordReset failed:', mailErr);
+        }
       }
-      toast(`รีเซ็ตรหัสผ่านของ ${fullName(resetTarget)} แล้ว`);
+      if (emailFailed) {
+        toast(`รีเซ็ตรหัสผ่านของ ${fullName(resetTarget)} แล้ว แต่ส่งอีเมลไม่สำเร็จ กรุณาแจ้งรหัสใหม่ให้ผู้ใช้โดยตรง`, 'error');
+      } else {
+        toast(`รีเซ็ตรหัสผ่านของ ${fullName(resetTarget)} แล้ว`);
+      }
       setResetTarget(null);
     } catch (err) {
       setResetError(toThaiError(err, 'รีเซ็ตรหัสผ่านไม่สำเร็จ'));

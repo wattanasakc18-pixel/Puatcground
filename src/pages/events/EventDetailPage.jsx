@@ -812,7 +812,7 @@ export default function EventDetailPage() {
             notifyTeamMembersAdded({
               eventLevelId: modalLevel.id,
               memberIds: newlyAddedIds,
-            }).catch(() => {});
+            }).catch((e) => console.warn('notifyTeamMembersAdded failed:', e));
           }
         } else {
           await updateAnswers(editing.id, answers);
@@ -836,7 +836,7 @@ export default function EventDetailPage() {
             notifyTeamMembersAdded({
               eventLevelId: effectiveLevel.id,
               memberIds: selectedMembers.map((m) => m.id),
-            }).catch(() => {});
+            }).catch((e) => console.warn('notifyTeamMembersAdded failed:', e));
           }
         } else {
           await register(effectiveLevel.id, user.id, answers);
@@ -850,7 +850,7 @@ export default function EventDetailPage() {
             eventTitle: event.title,
             eventDate: fmtDate(effectiveLevel.event_date),
             level: effectiveLevel.level,
-          }).catch(() => { });
+          }).catch((e) => console.warn('emailRegistered failed:', e));
         }
       }
       invalidate();

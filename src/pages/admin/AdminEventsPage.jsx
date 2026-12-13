@@ -129,14 +129,18 @@ export default function AdminEventsPage() {
       // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
       safeStorage.setItem(`notified_${target.id}`, 'true');
 
-      // ส่งอีเมลแจ้ง organizer + นักศึกษาทุกคนอัตโนมัติ (fire-and-forget)
+      // ส่งอีเมลแจ้ง organizer + นักศึกษาในระดับที่เปิดรับผ่านเซิร์ฟเวอร์ (กันส่งซ้ำระดับฐานข้อมูล)
       notifyEventApproved(target.id)
         .then((res) => {
+          if (res?.alreadySent) return;
           if (res?.sentStudents > 0) {
             toast(`ส่งอีเมลแจ้งเตือนให้นักศึกษาแล้ว (${res.sentStudents} คน)`);
           }
         })
-        .catch((e) => console.warn('notifyEventApproved failed:', e));
+        .catch((e) => {
+          console.warn('notifyEventApproved failed:', e);
+          toast('อนุมัติแล้ว แต่ส่งอีเมลแจ้งเตือนไม่สำเร็จ กรุณาตรวจสอบระบบอีเมล', 'error');
+        });
     } catch (err) {
       toast(toThaiError(err, 'อนุมัติไม่สำเร็จ'), 'error');
       setApproveTarget(null);

@@ -240,12 +240,13 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       toast('บันทึกระดับที่เข้าร่วมแล้ว');
 
-      // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และเพิ่งตั้งระดับครั้งแรกหรือเพิ่งคัดลอกมา ให้ส่งแจ้งเตือนนักศึกษาอัตโนมัติ (ส่งแค่ครั้งเดียว)
+      // ถ้าเป็นกิจกรรมที่อนุมัติแล้ว และเพิ่งตั้งระดับครั้งแรกหรือเพิ่งคัดลอกมา ให้ส่งแจ้งเตือนนักศึกษาอัตโนมัติ (กันส่งซ้ำทั้ง localStorage และฐานข้อมูล)
       const alreadyNotified = safeStorage.getItem(`notified_${event.id}`);
       if (!alreadyNotified && (isInitialSetup || isCopiedNew) && event.approval_status === 'approved' && rows.some((r) => r.enabled)) {
         safeStorage.setItem(`notified_${event.id}`, 'true');
         notifyEventApproved(event.id)
           .then((res) => {
+            if (res?.alreadySent) return;
             if (res?.sentStudents > 0) {
               toast(`ส่งอีเมลแจ้งเตือนกิจกรรมใหม่ให้นักศึกษาอัตโนมัติแล้ว (${res.sentStudents} คน)`);
             }
@@ -253,6 +254,7 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
           .catch((e) => {
             safeStorage.removeItem(`notified_${event.id}`);
             console.warn('Auto notify new event failed:', e);
+            toast('บันทึกแล้ว แต่ส่งอีเมลแจ้งเตือนไม่สำเร็จ กรุณาตรวจสอบระบบอีเมล', 'error');
           });
       }
     } catch (err) {
@@ -555,14 +557,18 @@ export default function EventEditorPage() {
       // ทำเครื่องหมายว่าส่งแจ้งเตือนแล้ว กัน LevelsTab ยิงอีเมลซ้ำเมื่อแก้ไขภายหลัง
       safeStorage.setItem(`notified_${event.id}`, 'true');
 
-      // ส่งแจ้งเตือน organizer + นักศึกษาทุกคนอัตโนมัติ
+      // ส่งแจ้งเตือน organizer + นักศึกษาในระดับที่เปิดรับผ่านเซิร์ฟเวอร์
       notifyEventApproved(event.id)
         .then((res) => {
+          if (res?.alreadySent) return;
           if (res?.sentStudents > 0) {
             toast(`ส่งอีเมลแจ้งเตือนให้นักศึกษาแล้ว (${res.sentStudents} คน)`);
           }
         })
-        .catch((e) => console.warn('notifyEventApproved failed:', e));
+        .catch((e) => {
+          console.warn('notifyEventApproved failed:', e);
+          toast('อนุมัติแล้ว แต่ส่งอีเมลแจ้งเตือนไม่สำเร็จ กรุณาตรวจสอบระบบอีเมล', 'error');
+        });
     } catch (err) {
       toast(toThaiError(err, 'อนุมัติไม่สำเร็จ'), 'error');
     } finally {

@@ -106,6 +106,11 @@ export default function ProfilePage() {
       setSaveError('กรุณากรอกชื่อ นามสกุล และชั้นปี/ห้องให้ครบ');
       return;
     }
+    const trimmedEmail = form.email?.trim() || '';
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setSaveError('รูปแบบอีเมลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {

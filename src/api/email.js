@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase.js';
-import { fmtDate } from '../lib/format.js';
 import { stripHtmlBrackets } from '../lib/sanitize.js';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * ส่งอีเมลผ่าน Edge Function send-email
@@ -9,13 +10,14 @@ import { stripHtmlBrackets } from '../lib/sanitize.js';
  * data: ข้อมูลสำหรับ template (กรองอักขระ < > กัน HTML Injection ทุกฟิลด์)
  */
 export async function sendEmail(type, to, data = {}) {
-  if (!to) return; // ไม่มีอีเมลข้ามไปเลย
+  const recipient = String(to ?? '').trim();
+  if (!recipient || !EMAIL_RE.test(recipient)) return; // ไม่มีอีเมลหรือรูปแบบไม่ถูกต้อง ข้ามไป
   // อย่าตัด < > ออกจากรหัสผ่านจริง (ฝั่ง Edge Function ทำ escapeHtml ให้อยู่แล้ว)
   const safeData = Object.fromEntries(
     Object.entries(data ?? {}).map(([k, v]) => [k, k === 'newPassword' ? String(v ?? '') : stripHtmlBrackets(v)]),
   );
   const { error } = await supabase.functions.invoke('send-email', {
-    body: { type, to: String(to).trim(), data: safeData },
+    body: { type, to: recipient, data: safeData },
   });
   if (error) throw error;
 }
@@ -57,114 +59,28 @@ export async function notifyTeamMembersAdded({ eventLevelId, memberIds = [] }) {
   if (error) throw error;
 }
 
+/**
+ * แจ้งเตือนผู้จัดกิจกรรม + นักศึกษาในระดับที่เปิดรับ ผ่าน Edge Function ฝั่งเซิร์ฟเวอร์
+ * (ทำงานต่อได้แม้แอดมินปิดแท็บ, กรองเฉพาะระดับ ปวช./ปวส. ที่เปิดรับ, และกันส่งซ้ำระดับฐานข้อมูล)
+ */
 export async function notifyEventApproved(eventId) {
-  // ดึงข้อมูลกิจกรรมพร้อมระดับ
-  const { data: event, error: eventErr } = await supabase
-    .from('events')
-    .select('id, title, academic_year, created_by, event_levels(level, event_date, reg_close_at)')
-    .eq('id', eventId)
-    .single();
+  if (!eventId) throw new Error('missing eventId');
 
-  if (eventErr || !event) {
-    throw eventErr || new Error('ไม่พบข้อมูลกิจกรรม');
-  }
+  const { data, error } = await supabase.functions.invoke('notify-event-approved', {
+    body: { event_id: eventId },
+  });
+  if (error) throw error;
 
-  const eventTitle = event.title || 'กิจกรรมใหม่';
-  const academicYear = String(event.academic_year || '');
-  const levels = event.event_levels ?? [];
-  const levelNames = levels.map((l) => l.level).filter(Boolean);
-  const levelStr = levelNames.length > 0 ? levelNames.join(' / ') : 'ทุกระดับ';
-  const firstLevel = levels[0];
-  const eventDateStr = firstLevel?.event_date ? fmtDate(firstLevel.event_date) : `ปีการศึกษา ${academicYear}`;
-  const closeDateStr = firstLevel?.reg_close_at ? fmtDate(firstLevel.reg_close_at) : 'ตามประกาศ';
-
-  // 1. แจ้งผู้จัดกิจกรรม (organizer ที่สร้างกิจกรรม) ถ้ามีอีเมล
-  let creatorNotified = false;
-  let creatorEmail = null;
-  if (event.created_by) {
-    const { data: creator } = await supabase
-      .from('profiles')
-      .select('first_name, last_name, email')
-      .eq('id', event.created_by)
-      .maybeSingle();
-
-    if (creator?.email && creator.email.trim()) {
-      creatorEmail = creator.email.trim();
-      const creatorName = `${creator.first_name ?? ''} ${creator.last_name ?? ''}`.trim() || 'ผู้จัดกิจกรรม';
-      try {
-        await sendEmail('event_open', creatorEmail, {
-          name: creatorName,
-          eventTitle,
-          eventDate: eventDateStr,
-          closeDate: closeDateStr,
-          level: levelStr,
-        });
-        creatorNotified = true;
-      } catch (err) {
-        console.warn('Failed to send email to creator:', err);
-      }
-    }
-  }
-
-  // 2. ดึงรายชื่อนักศึกษาทุกคนที่มีอีเมล (แบ่งหน้าทีละ 1,000 แถวเพื่อรองรับผู้ใช้ 1,500–2,500+ คน)
-  const students = [];
-  for (let from = 0; ; from += 1000) {
-    const { data: chunk, error: studentErr } = await supabase
-      .from('profiles')
-      .select('first_name, last_name, email')
-      .eq('role', 'student')
-      .neq('email', '')
-      .order('id', { ascending: true })
-      .range(from, from + 999);
-
-    if (studentErr) {
-      console.warn('Failed to fetch students for event notification:', studentErr);
-      throw studentErr;
-    }
-    if (!chunk || chunk.length === 0) break;
-    students.push(...chunk);
-    if (chunk.length < 1000) break;
-  }
-
-  // กรองเฉพาะคนที่มีอีเมล ไม่ซ้ำกัน และไม่ซ้ำกับอีเมลผู้จัด
-  const seenEmails = new Set();
-  const notifyList = [];
-  for (const s of students ?? []) {
-    const email = s.email?.trim().toLowerCase();
-    if (!email) continue;
-    if (creatorEmail && email === creatorEmail.toLowerCase()) continue;
-    if (seenEmails.has(email)) continue;
-    seenEmails.add(email);
-    notifyList.push({ ...s, email: s.email.trim() });
-  }
-
-  // ส่งอีเมลให้นักศึกษาทีละชุด (5 คนต่อชุด) ด้วย template 'event_open' ที่รองรับบน Cloud
-  const results = [];
-  const batchSize = 5;
-  for (let i = 0; i < notifyList.length; i += batchSize) {
-    const batch = notifyList.slice(i, i + batchSize);
-    const batchResults = await Promise.allSettled(
-      batch.map((s) => {
-        const name = `${s.first_name ?? ''} ${s.last_name ?? ''}`.trim() || 'นักศึกษา';
-        return sendEmail('event_open', s.email, {
-          name,
-          eventTitle,
-          eventDate: eventDateStr,
-          closeDate: closeDateStr,
-          level: levelStr,
-        });
-      }),
-    );
-    results.push(...batchResults);
-  }
-
-  const sentStudents = results.filter((r) => r.status === 'fulfilled').length;
+  const sentStudents = Number(data?.sentStudents ?? 0);
+  const creatorNotified = Boolean(data?.creatorNotified);
+  const notified = Number(data?.notified ?? sentStudents + (creatorNotified ? 1 : 0));
 
   return {
     success: true,
-    totalStudents: notifyList.length,
+    alreadySent: Boolean(data?.alreadySent),
+    totalStudents: Number(data?.totalStudents ?? 0),
     sentStudents,
-    sentCount: sentStudents + (creatorNotified ? 1 : 0),
+    sentCount: notified,
     creatorNotified,
   };
 }
