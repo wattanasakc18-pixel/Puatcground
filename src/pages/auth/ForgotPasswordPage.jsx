@@ -86,13 +86,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="w-full max-w-md mx-auto">
-      <div className="w-full bg-white/97 backdrop-blur-xl rounded-3xl border border-white/65 shadow-[0_24px_64px_-16px_rgba(30,27,75,0.45)] overflow-hidden animate-card-enter">
-        <div
-          className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-cobalt via-indigo-500 to-fuchsia-500 animate-gradient"
-          aria-hidden
-        />
-        <div className="p-6 sm:p-8">
+    <div>
           {step === 'done' ? (
             <div className="text-center py-4 space-y-4 animate-scale-in">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/25">
@@ -267,8 +261,6 @@ export default function ForgotPasswordPage() {
               </div>
             </>
           )}
-        </div>
-      </div>
-    </main>
+    </div>
   );
 }

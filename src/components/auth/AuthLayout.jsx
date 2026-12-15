@@ -1,23 +1,41 @@
-import { Suspense, useEffect, useState } from 'react';
-import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays } from 'lucide-react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, CalendarDays, LogIn, UserPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { AppSplashScreen } from '../ui/States.jsx';
 import Crest from '../Crest.jsx';
 import PurpleBackdrop from './PurpleBackdrop.jsx';
 
+const ROUTE_ORDER = {
+  '/login': 0,
+  '/register': 1,
+  '/forgot-password': 2,
+};
+
 /**
  * Layout ร่วมสำหรับหน้า /login, /register และ /forgot-password
- * ใช้พื้นหลังสีม่วง-น้ำเงินเต็มหน้าจอแบบเดียวกับหน้าปฏิทินกิจกรรม (/)
- * เพื่อให้เปลี่ยนผ่านระหว่างหน้าปฏิทิน → สมัครสมาชิก / เข้าสู่ระบบ ได้ลื่นไหลและรองรับทุกขนาดจอ (มือถือ / iPad / คอม)
+ * - การ์ดสีขาวกลางจอคงอยู่ตลอดและปรับขนาดความกว้างอย่างนุ่มนวล (Morphing Card) เมื่อสลับ Login ↔ Register
+ * - มีแถบสลับโหมด "เข้าสู่ระบบ / สมัครสมาชิก" แบบพื้นหลังสไลด์ (Sliding Pill) พร้อมอนิเมชันสไลด์ฟอร์มซ้าย–ขวาตามทิศทางจริง
+ * - รองรับทุกขนาดจอ (มือถือ / iPad / คอม) และส่งต่อพารามิเตอร์ ?next=...&event=... ครบถ้วน
  */
 export default function AuthLayout() {
   const { session, loading } = useAuth();
   const { isTransitioning } = useAuthTransition();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [completing, setCompleting] = useState(false);
+
+  // ติดตามทิศทางการเปลี่ยนหน้าเพื่อเล่นอนิเมชันสไลด์ซ้าย/ขวาให้ตรงทิศทาง
+  const prevPathRef = useRef(pathname);
+  const slideDirRef = useRef('none');
+  if (prevPathRef.current !== pathname) {
+    const prevOrder = ROUTE_ORDER[prevPathRef.current] ?? 0;
+    const nextOrder = ROUTE_ORDER[pathname] ?? 0;
+    slideDirRef.current = nextOrder >= prevOrder ? 'right' : 'left';
+    prevPathRef.current = pathname;
+  }
 
   const rawNext = searchParams.get('next') || '';
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
@@ -32,6 +50,15 @@ export default function AuthLayout() {
   if (session && !completing && !isTransitioning) {
     return <Navigate to={safeNext} replace />;
   }
+
+  const isRegister = pathname === '/register';
+  const isLoginOrRegister = pathname === '/login' || pathname === '/register';
+  const slideAnimClass =
+    slideDirRef.current === 'right'
+      ? 'animate-auth-from-right'
+      : slideDirRef.current === 'left'
+        ? 'animate-auth-from-left'
+        : '';
 
   return (
     <div className="relative min-h-dvh flex flex-col overflow-x-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-violet-800 animate-gradient">
@@ -65,20 +92,85 @@ export default function AuthLayout() {
         </div>
       </header>
 
-      {/* Centered Auth Card Area */}
+      {/* Centered Morphing Auth Card */}
       <div
         id="auth-form-panel"
         className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom))]"
       >
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-sm text-sky-100/90 font-medium">
-              กำลังโหลด...
-            </div>
-          }
+        <main
+          className={`w-full mx-auto transition-[max-width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isRegister ? 'max-w-xl' : 'max-w-md'
+          }`}
         >
-          <Outlet context={{ setCompleting }} />
-        </Suspense>
+          <div className="w-full bg-white/97 backdrop-blur-xl rounded-3xl border border-white/65 shadow-[0_24px_64px_-16px_rgba(30,27,75,0.45)] overflow-hidden animate-card-enter">
+            {/* แถบสี Aurora ด้านบนของการ์ด (คงอยู่ต่อเนื่องเมื่อสลับ Login ↔ Register) */}
+            <div
+              className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-cobalt via-indigo-500 to-fuchsia-500 animate-gradient"
+              aria-hidden
+            />
+
+            <div className="p-5 sm:p-8">
+              {/* แถบสลับโหมด เข้าสู่ระบบ ↔ สมัครสมาชิก แบบพื้นหลังสไลด์สมูท */}
+              {isLoginOrRegister && (
+                <div
+                  className="relative grid grid-cols-2 p-1 mb-6 rounded-2xl bg-bg/95 border border-line/90 shadow-inner"
+                  role="tablist"
+                  aria-label="สลับหน้าเข้าสู่ระบบและสมัครสมาชิก"
+                >
+                  <span
+                    aria-hidden
+                    className="absolute top-1 bottom-1 left-1 rounded-xl bg-gradient-to-r from-cobalt via-indigo-600 to-violet-600 shadow-md shadow-indigo-500/25 pointer-events-none will-change-transform transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      width: 'calc((100% - 0.5rem) / 2)',
+                      transform: `translate3d(${isRegister ? 100 : 0}%, 0, 0)`,
+                    }}
+                  />
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isRegister}
+                    onClick={() => {
+                      if (isRegister) navigate(`/login${search}`);
+                    }}
+                    className={`relative z-10 min-h-10 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
+                      !isRegister ? 'text-white' : 'text-ink/65 hover:text-ink'
+                    }`}
+                  >
+                    <LogIn className="w-4 h-4 shrink-0" aria-hidden />
+                    <span>เข้าสู่ระบบ</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isRegister}
+                    onClick={() => {
+                      if (!isRegister) navigate(`/register${search}`);
+                    }}
+                    className={`relative z-10 min-h-10 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
+                      isRegister ? 'text-white' : 'text-ink/65 hover:text-ink'
+                    }`}
+                  >
+                    <UserPlus className="w-4 h-4 shrink-0" aria-hidden />
+                    <span>สมัครสมาชิก</span>
+                  </button>
+                </div>
+              )}
+
+              {/* ฟอร์มด้านในสไลด์เข้าซ้าย/ขวาตามทิศทางการสลับหน้า */}
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center text-sm text-ink/55 font-medium">
+                    กำลังโหลดแบบฟอร์ม...
+                  </div>
+                }
+              >
+                <div key={pathname} className={slideAnimClass}>
+                  <Outlet context={{ setCompleting }} />
+                </div>
+              </Suspense>
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );
