@@ -108,9 +108,50 @@
   100% { transform: translate3d(220%, 0, 0); }
 }
 
+@keyframes card-enter {
+  0%   { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.97); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes shake-x {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20%      { transform: translate3d(-6px, 0, 0); }
+  40%      { transform: translate3d(6px, 0, 0); }
+  60%      { transform: translate3d(-4px, 0, 0); }
+  80%      { transform: translate3d(4px, 0, 0); }
+}
+
+@keyframes twinkle-drift {
+  0%, 100% { opacity: 0.22; transform: translate3d(0, 0, 0) scale(0.85); }
+  50%      { opacity: 0.78; transform: translate3d(0, -14px, 0) scale(1.15); }
+}
+
+@keyframes calendar-swap {
+  0%   { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.99); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
 .animate-progress-slide {
   animation: progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform;
+}
+
+.animate-card-enter {
+  animation: card-enter 0.52s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-shake {
+  animation: shake-x 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-twinkle {
+  animation: twinkle-drift 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-calendar-swap {
+  animation: calendar-swap 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @layer base {

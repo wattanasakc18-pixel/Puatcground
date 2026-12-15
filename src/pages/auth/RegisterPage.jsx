@@ -138,8 +138,13 @@ export default function RegisterPage() {
     <main className="w-full max-w-xl mx-auto">
       <form
         onSubmit={submit}
-        className="w-full bg-white/98 backdrop-blur-md rounded-3xl border border-white/60 p-5 sm:p-8 space-y-4 shadow-2xl shadow-indigo-950/30 animate-fade-up"
+        className="w-full bg-white/97 backdrop-blur-xl rounded-3xl border border-white/65 shadow-[0_24px_64px_-16px_rgba(30,27,75,0.45)] overflow-hidden animate-card-enter"
       >
+        <div
+          className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-cobalt via-indigo-500 to-fuchsia-500 animate-gradient"
+          aria-hidden
+        />
+        <div className="p-5 sm:p-8 space-y-4">
         <div className="pb-1">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">สมัครสมาชิก</h1>
           <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนกิจกรรมได้เลย</p>
@@ -152,7 +157,7 @@ export default function RegisterPage() {
             </div>
           )}
         </div>
-        {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 border border-coral/20 rounded-xl px-3 py-2">{submitError}</p>}
+        {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 border border-coral/25 rounded-xl px-3.5 py-2.5 animate-shake">{submitError}</p>}
 
             <div className="flex items-center gap-4">
               <label className="relative w-20 h-20 rounded-2xl bg-bg border border-dashed border-line flex items-center justify-center overflow-hidden cursor-pointer shrink-0">
@@ -259,12 +264,13 @@ export default function RegisterPage() {
             </Field>
 
             <div ref={submitBtnRef}>
-              <Button type="submit" loading={submitting} className="w-full min-h-12 text-base rounded-xl">สมัครสมาชิก</Button>
+              <Button type="submit" loading={submitting} className="shine-hover w-full min-h-12 text-base rounded-xl shadow-md shadow-cobalt/25 hover:shadow-lg hover:-translate-y-0.5 transition-all">สมัครสมาชิก</Button>
             </div>
             <p className="text-sm text-center text-ink/60">
               มีบัญชีแล้ว?{' '}
-              <Link to={`/login${location.search}`} className="text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
+              <Link to={`/login${location.search}`} className="text-cobalt font-bold hover:underline">เข้าสู่ระบบ</Link>
             </p>
+        </div>
       </form>
     </main>
   );

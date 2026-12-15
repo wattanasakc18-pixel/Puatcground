@@ -33,13 +33,13 @@ import Button from '../components/ui/Button.jsx';
 
 // สีประจำวันแบบไทย (อา.=แดง, จ.=เหลือง, อ.=ชมพู, พ.=เขียว, พฤ.=ส้ม, ศ.=ฟ้า, ส.=ม่วง)
 const WEEKDAY_THEMES = [
-  { pill: 'bg-red-500/45 border-red-300/60 text-white', dot: 'bg-red-300' },
-  { pill: 'bg-yellow-400/40 border-yellow-200/70 text-yellow-50', dot: 'bg-yellow-300' },
-  { pill: 'bg-pink-500/45 border-pink-300/65 text-pink-50', dot: 'bg-pink-300' },
-  { pill: 'bg-emerald-500/42 border-emerald-300/60 text-emerald-50', dot: 'bg-emerald-300' },
-  { pill: 'bg-orange-500/45 border-orange-300/65 text-orange-50', dot: 'bg-orange-300' },
-  { pill: 'bg-sky-400/42 border-sky-200/65 text-sky-50', dot: 'bg-sky-200' },
-  { pill: 'bg-purple-500/50 border-purple-200/70 text-purple-50', dot: 'bg-purple-200' },
+  'bg-red-500/90 border-red-300/60 text-white',
+  'bg-amber-300/95 border-yellow-100/80 text-amber-950',
+  'bg-pink-500/90 border-pink-300/60 text-white',
+  'bg-emerald-500/90 border-emerald-300/60 text-white',
+  'bg-orange-500/90 border-orange-300/60 text-white',
+  'bg-sky-500/90 border-sky-200/65 text-white',
+  'bg-purple-600/90 border-purple-300/65 text-white',
 ];
 
 function fmtTimeRange(startTime, endTime) {
@@ -191,7 +191,7 @@ export default function PublicCalendarPage() {
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold text-indigo-700 bg-white hover:bg-sky-50 shadow-md shadow-indigo-950/20 whitespace-nowrap transition-all btn-press"
+              className="shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold text-indigo-700 bg-white hover:bg-sky-50 shadow-md shadow-indigo-950/20 whitespace-nowrap transition-all btn-press"
             >
               <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block" aria-hidden />
               <span>สมัครสมาชิก</span>
@@ -315,22 +315,18 @@ export default function PublicCalendarPage() {
             <>
               {/* Weekday Header (สีประจำวัน อา.–ส.) */}
               <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 sm:mb-2">
-                {WEEKDAY_LABELS.map((label, i) => {
-                  const theme = WEEKDAY_THEMES[i] ?? WEEKDAY_THEMES[0];
-                  return (
-                    <div
-                      key={label}
-                      className={`flex items-center justify-center gap-1.5 text-[11px] sm:text-sm font-bold py-1.5 rounded-lg border shadow-2xs drop-shadow-2xs ${theme.pill}`}
-                    >
-                      <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${theme.dot}`} aria-hidden />
-                      <span>{label}</span>
-                    </div>
-                  );
-                })}
+                {WEEKDAY_LABELS.map((label, i) => (
+                  <div
+                    key={label}
+                    className={`text-center text-[11px] sm:text-sm font-bold py-1.5 rounded-lg border shadow-xs ${WEEKDAY_THEMES[i] ?? WEEKDAY_THEMES[0]}`}
+                  >
+                    {label}
+                  </div>
+                ))}
               </div>
 
-              {/* Day Cells Grid */}
-              <div className="grid grid-cols-7 gap-1 sm:gap-2">
+              {/* Day Cells Grid (สลับเดือนอย่างนุ่มนวล) */}
+              <div key={`${month}-${levelFilter}`} className="grid grid-cols-7 gap-1 sm:gap-2 animate-calendar-swap">
                 {days.map((d) => {
                   const inCurrentMonth = d.slice(0, 7) === monthPrefix;
                   const isToday = d === today;
@@ -652,7 +648,7 @@ export default function PublicCalendarPage() {
                         <Button
                           type="button"
                           onClick={() => goToAuthForEvent('register', event)}
-                          className="w-full min-h-11 px-4 rounded-xl text-sm whitespace-nowrap flex items-center justify-center gap-2"
+                          className="shine-hover w-full min-h-11 px-4 rounded-xl text-sm whitespace-nowrap flex items-center justify-center gap-2"
                         >
                           <UserPlus className="w-4 h-4 shrink-0" aria-hidden />
                           <span>สมัครสมาชิกเพื่อลงชื่อกิจกรรม</span>
