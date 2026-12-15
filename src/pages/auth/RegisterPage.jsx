@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { Eye, EyeOff, ImagePlus } from 'lucide-react';
+import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { CalendarCheck2, Eye, EyeOff, ImagePlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signUp } from '../../api/auth.js';
@@ -24,7 +24,13 @@ export default function RegisterPage() {
   const { refreshProfile } = useAuth();
   const { triggerAuthTransition } = useAuthTransition();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const submitBtnRef = useRef(null);
+
+  const rawNext = searchParams.get('next') || '';
+  const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+  const selectedEventTitle = searchParams.get('event') || '';
   const toast = useToast();
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
@@ -115,11 +121,11 @@ export default function RegisterPage() {
           }
         }
         await refreshProfile(data.session.user.id);
-        triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
+        triggerAuthTransition(submitBtnRef.current, () => navigate(nextPath, { replace: true }));
       } else {
         setCompleting?.(false);
         toast('สมัครสำเร็จ กรุณาเข้าสู่ระบบ');
-        navigate('/login', { replace: true });
+        navigate(`/login${location.search}`, { replace: true });
       }
     } catch (err) {
       setSubmitError(toThaiError(err));
@@ -134,6 +140,14 @@ export default function RegisterPage() {
           <div className="mb-6 animate-fade-up">
             <h2 className="text-3xl font-bold text-ink">สมัครสมาชิก</h2>
             <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนได้เลย</p>
+            {selectedEventTitle && (
+              <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
+                <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+                <p className="leading-relaxed">
+                  สมัครสมาชิกเสร็จแล้วจะพาไปลงชื่อกิจกรรม <strong className="font-bold">"{selectedEventTitle}"</strong> ทันที
+                </p>
+              </div>
+            )}
           </div>
           <form onSubmit={submit} className="bg-white rounded-3xl border border-line/85 p-5 sm:p-6 space-y-4 shadow-lg shadow-slate-900/5 animate-fade-up stagger-2">
             {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{submitError}</p>}
@@ -247,7 +261,7 @@ export default function RegisterPage() {
             </div>
             <p className="text-sm text-center text-ink/60">
               มีบัญชีแล้ว?{' '}
-              <Link to="/login" className="text-cobalt font-semibold">เข้าสู่ระบบ</Link>
+              <Link to={`/login${location.search}`} className="text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
             </p>
         </form>
       </div>

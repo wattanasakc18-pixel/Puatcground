@@ -14,6 +14,16 @@ export async function listEvents({ year = '', categoryId = '', search = '', appr
   return data;
 }
 
+/**
+ * ดึงปฏิทินกิจกรรมที่อนุมัติแล้วแบบสาธารณะสำหรับหน้า Login/Register (ไม่ต้องเข้าสู่ระบบก่อน)
+ * ใช้ SECURITY DEFINER RPC เพื่อไม่เปิดเผยข้อมูลส่วนบุคคลหรือกิจกรรมที่รออนุมัติ
+ */
+export async function listPublicCalendarEvents() {
+  const { data, error } = await supabase.rpc('get_public_calendar_events');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function getEvent(id) {
   const { data, error } = await supabase.from('events').select(EVENT_SELECT).eq('id', id).single();
   if (error) throw error;

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { departmentsApi, categoriesApi } from '../api/taxonomy.js';
-import { listEvents, getEvent, listFormFields, listOrganizerLevels } from '../api/events.js';
+import { listEvents, listPublicCalendarEvents, getEvent, listFormFields, listOrganizerLevels } from '../api/events.js';
 import { myRegistrations, countsForDept, countsForEvent, allCounts } from '../api/registrations.js';
 import { getRoster } from '../api/roster.js';
 import { listFeedbacks } from '../api/feedbacks.js';
@@ -20,6 +20,16 @@ export function useDepartments() {
 
 export function useCategories() {
   return useQuery({ queryKey: ['categories'], queryFn: categoriesApi.list, staleTime: TEN_MIN });
+}
+
+export function usePublicCalendarEvents(options = {}) {
+  return useQuery({
+    queryKey: ['public-calendar-events'],
+    queryFn: listPublicCalendarEvents,
+    staleTime: THIRTY_SEC,
+    retry: 1,
+    ...options,
+  });
 }
 
 export function useEvents(filters = {}, options = {}) {

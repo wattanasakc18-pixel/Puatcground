@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { CalendarCheck2 } from 'lucide-react';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signIn } from '../../api/auth.js';
 import { toThaiError } from '../../lib/errors.js';
@@ -10,12 +11,18 @@ export default function LoginPage() {
   const { setCompleting } = useOutletContext() ?? {};
   const { triggerAuthTransition } = useAuthTransition();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const submitBtnRef = useRef(null);
   const [studentCode, setStudentCode] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const rawNext = searchParams.get('next') || '';
+  const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+  const selectedEventTitle = searchParams.get('event') || '';
 
   const submit = async (e) => {
     e.preventDefault();
@@ -28,7 +35,7 @@ export default function LoginPage() {
     setCompleting?.(true);
     try {
       await signIn(studentCode, password);
-      triggerAuthTransition(submitBtnRef.current, () => navigate('/', { replace: true }));
+      triggerAuthTransition(submitBtnRef.current, () => navigate(nextPath, { replace: true }));
     } catch (err) {
       setError(toThaiError(err));
       setCompleting?.(false);
@@ -40,7 +47,15 @@ export default function LoginPage() {
     <main className="flex items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-sm bg-white rounded-3xl border border-line/85 p-6 sm:p-8 shadow-lg shadow-slate-900/5 animate-fade-up">
           <h2 className="text-3xl font-bold text-ink">เข้าสู่ระบบ</h2>
-          <p className="text-ink/60 text-sm mt-1 mb-6">ใช้รหัสนักศึกษาและรหัสผ่านที่สมัครไว้</p>
+          <p className="text-ink/60 text-sm mt-1 mb-5">ใช้รหัสนักศึกษาและรหัสผ่านที่สมัครไว้</p>
+          {selectedEventTitle && (
+            <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
+              <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+              <p className="leading-relaxed">
+                เข้าสู่ระบบแล้วจะพาไปที่กิจกรรม <strong className="font-bold">"{selectedEventTitle}"</strong> ทันที
+              </p>
+            </div>
+          )}
           <form onSubmit={submit} className="space-y-4">
             {error && <p role="alert" className="text-sm text-coral bg-coral/10 border border-coral/20 rounded-xl px-3 py-2 animate-scale-in">{error}</p>}
             <Field label="รหัสนักศึกษา" htmlFor="student_code">
@@ -86,7 +101,7 @@ export default function LoginPage() {
           </form>
           <p className="text-sm text-center text-ink/60 mt-5">
             ยังไม่มีบัญชี?{' '}
-            <Link to="/register" className="text-cobalt font-semibold hover:underline">สมัครสมาชิก</Link>
+            <Link to={`/register${location.search}`} className="text-cobalt font-semibold hover:underline">สมัครสมาชิก</Link>
           </p>
       </div>
     </main>

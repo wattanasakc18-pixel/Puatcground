@@ -59,8 +59,13 @@ function RequireAuth({ children }) {
   const { session, profile, loading, refreshProfile } = useAuth();
   const { isTransitioning } = useAuthTransition();
   const navigate = useNavigate();
+  const location = useLocation();
   if (loading) return isTransitioning ? null : <AppSplashScreen text="กำลังเข้าสู่ระบบ..." />;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) {
+    const target = `${location.pathname}${location.search}`;
+    const loginUrl = target && target !== '/' ? `/login?next=${encodeURIComponent(target)}` : '/login';
+    return <Navigate to={loginUrl} replace />;
+  }
   if (!profile) {
     const handleSignOut = async () => {
       try { await signOut(); } catch { /* ignore */ }
