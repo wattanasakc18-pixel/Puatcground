@@ -9,6 +9,7 @@ import { toThaiError } from '../lib/errors.js';
 import Button from '../components/ui/Button.jsx';
 import { Field, Textarea } from '../components/ui/Field.jsx';
 import Footer from '../components/layout/Footer.jsx';
+import Crest from '../components/Crest.jsx';
 import { useToast } from '../components/ui/Toast.jsx';
 
 const SECTIONS = [
@@ -59,6 +60,20 @@ function Content() {
         <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
         <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
         <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
+        {/* ตราสัญลักษณ์วิทยาลัยเทคนิคปัวซ้อนเป็น overlay (สไตล์เดียวกับแบนเนอร์หน้า Profile) */}
+        <div
+          className="absolute inset-0 flex items-center justify-end pr-2 sm:pr-10 pointer-events-none select-none"
+          aria-hidden
+        >
+          <div className="w-40 h-40 sm:w-52 sm:h-52 rounded-full border border-white/15 bg-white/[0.04] flex items-center justify-center translate-x-6 sm:translate-x-0">
+            <img
+              src="/logo.png"
+              alt=""
+              decoding="async"
+              className="w-32 h-32 sm:w-40 sm:h-40 object-contain opacity-24 mix-blend-luminosity brightness-110"
+            />
+          </div>
+        </div>
         {/* dot pattern overlay */}
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
@@ -211,11 +226,14 @@ export default function AboutPage() {
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-cobalt to-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">P</span>
-            <span className="font-bold">Puatc Ground</span>
+          <Link to="/" className="flex items-center gap-2.5">
+            <Crest className="w-8 h-8 shrink-0" />
+            <span className="font-bold text-ink">Puatc Ground</span>
           </Link>
-          <Link to="/login" className="text-sm text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
+          <div className="flex items-center gap-4">
+            <Link to="/" className="text-sm text-ink/70 hover:text-cobalt font-medium">ปฏิทินกิจกรรม</Link>
+            <Link to="/login" className="text-sm text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
+          </div>
         </div>
       </header>
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6"><Content /></main>
