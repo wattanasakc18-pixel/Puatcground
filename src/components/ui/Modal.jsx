@@ -72,24 +72,26 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 border border-line/80 shadow-2xl will-change-transform transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl pb-2 border border-line/80 shadow-2xl will-change-transform transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible
             ? 'opacity-100 translate-y-0 sm:scale-100'
             : 'opacity-0 translate-y-8 sm:translate-y-3 sm:scale-95'
         }`}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-ink">{title}</h2>
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-4 sm:px-6 sm:pt-5 pb-3 border-b border-line/60">
+          <h2 className="text-lg font-bold text-ink leading-snug min-w-0">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="ปิด"
-            className="p-2 rounded-xl text-ink/60 hover:text-ink hover:bg-bg btn-press"
+            className="p-2 -mr-1 rounded-xl text-ink/60 hover:text-ink hover:bg-bg btn-press shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
-        {children}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

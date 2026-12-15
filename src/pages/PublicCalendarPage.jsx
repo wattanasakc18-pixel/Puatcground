@@ -31,6 +31,17 @@ import PurpleBackdrop from '../components/auth/PurpleBackdrop.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
 
+// สีประจำวันแบบไทย (อา.=แดง, จ.=เหลือง, อ.=ชมพู, พ.=เขียว, พฤ.=ส้ม, ศ.=ฟ้า, ส.=ม่วง)
+const WEEKDAY_THEMES = [
+  { pill: 'bg-red-500/45 border-red-300/60 text-white', dot: 'bg-red-300' },
+  { pill: 'bg-yellow-400/40 border-yellow-200/70 text-yellow-50', dot: 'bg-yellow-300' },
+  { pill: 'bg-pink-500/45 border-pink-300/65 text-pink-50', dot: 'bg-pink-300' },
+  { pill: 'bg-emerald-500/42 border-emerald-300/60 text-emerald-50', dot: 'bg-emerald-300' },
+  { pill: 'bg-orange-500/45 border-orange-300/65 text-orange-50', dot: 'bg-orange-300' },
+  { pill: 'bg-sky-400/42 border-sky-200/65 text-sky-50', dot: 'bg-sky-200' },
+  { pill: 'bg-purple-500/50 border-purple-200/70 text-purple-50', dot: 'bg-purple-200' },
+];
+
 function fmtTimeRange(startTime, endTime) {
   const s = startTime ? String(startTime).slice(0, 5) : '';
   const e = endTime ? String(endTime).slice(0, 5) : '';
@@ -302,18 +313,20 @@ export default function PublicCalendarPage() {
             </div>
           ) : (
             <>
-              {/* Weekday Header */}
+              {/* Weekday Header (สีประจำวัน อา.–ส.) */}
               <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 sm:mb-2">
-                {WEEKDAY_LABELS.map((label, i) => (
-                  <div
-                    key={label}
-                    className={`text-center text-[11px] sm:text-sm font-bold py-1 sm:py-1.5 rounded-lg ${
-                      i === 0 || i === 6 ? 'text-amber-200/85 bg-white/6' : 'text-white/85 bg-white/8'
-                    }`}
-                  >
-                    {label}
-                  </div>
-                ))}
+                {WEEKDAY_LABELS.map((label, i) => {
+                  const theme = WEEKDAY_THEMES[i] ?? WEEKDAY_THEMES[0];
+                  return (
+                    <div
+                      key={label}
+                      className={`flex items-center justify-center gap-1.5 text-[11px] sm:text-sm font-bold py-1.5 rounded-lg border shadow-2xs drop-shadow-2xs ${theme.pill}`}
+                    >
+                      <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${theme.dot}`} aria-hidden />
+                      <span>{label}</span>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Day Cells Grid */}
