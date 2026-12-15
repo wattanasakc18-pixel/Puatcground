@@ -44,9 +44,9 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex items-center justify-center p-6 sm:p-10">
-      <div className="w-full max-w-sm bg-white rounded-3xl border border-line/85 p-6 sm:p-8 shadow-lg shadow-slate-900/5 animate-fade-up">
-          <h2 className="text-3xl font-bold text-ink">เข้าสู่ระบบ</h2>
+    <main className="w-full max-w-md mx-auto">
+      <div className="w-full bg-white/98 backdrop-blur-md rounded-3xl border border-white/60 p-6 sm:p-8 shadow-2xl shadow-indigo-950/30 animate-fade-up">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">เข้าสู่ระบบ</h1>
           <p className="text-ink/60 text-sm mt-1 mb-5">ใช้รหัสนักศึกษาและรหัสผ่านที่สมัครไว้</p>
           {selectedEventTitle && (
             <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
@@ -91,7 +91,7 @@ export default function LoginPage() {
               </div>
             </Field>
             <div className="flex justify-end -mt-1">
-              <Link to="/forgot-password" className="text-xs font-semibold text-cobalt hover:underline">
+              <Link to={`/forgot-password${location.search}`} className="text-xs font-semibold text-cobalt hover:underline">
                 ลืมรหัสผ่าน?
               </Link>
             </div>

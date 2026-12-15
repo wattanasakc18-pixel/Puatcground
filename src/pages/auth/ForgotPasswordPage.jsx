@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, KeyRound, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import { requestPasswordResetOtp, resetPasswordWithOtp } from '../../api/auth.js';
 import { toThaiError } from '../../lib/errors.js';
@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 
 export default function ForgotPasswordPage() {
   const toast = useToast();
+  const location = useLocation();
 
   // step: 'request' | 'verify' | 'done'
   const [step, setStep] = useState('request');
@@ -85,8 +86,8 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="flex items-center justify-center p-6 sm:p-10">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-line/85 p-6 sm:p-8 shadow-lg shadow-slate-900/5 animate-fade-up">
+    <main className="w-full max-w-md mx-auto">
+      <div className="w-full bg-white/98 backdrop-blur-md rounded-3xl border border-white/60 p-6 sm:p-8 shadow-2xl shadow-indigo-950/30 animate-fade-up">
           {step === 'done' ? (
             <div className="text-center py-4 space-y-4 animate-scale-in">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/25">
@@ -98,7 +99,7 @@ export default function ForgotPasswordPage() {
                   คุณสามารถใช้รหัสนักศึกษาและรหัสผ่านใหม่เข้าสู่ระบบได้ทันที
                 </p>
               </div>
-              <Link to="/login" className="block pt-2">
+              <Link to={`/login${location.search}`} className="block pt-2">
                 <Button className="w-full min-h-12 text-base rounded-xl">
                   ไปหน้าเข้าสู่ระบบ
                 </Button>
@@ -255,7 +256,7 @@ export default function ForgotPasswordPage() {
               )}
 
               <div className="mt-6 pt-4 border-t border-line/70 text-center">
-                <Link to="/login" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/65 hover:text-cobalt transition-colors">
+                <Link to={`/login${location.search}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/65 hover:text-cobalt transition-colors">
                   <ArrowLeft className="w-4 h-4" /> กลับไปหน้าเข้าสู่ระบบ
                 </Link>
               </div>

@@ -135,22 +135,24 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex justify-center p-5 sm:p-10">
-      <div className="w-full max-w-lg">
-          <div className="mb-6 animate-fade-up">
-            <h2 className="text-3xl font-bold text-ink">สมัครสมาชิก</h2>
-            <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนได้เลย</p>
-            {selectedEventTitle && (
-              <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
-                <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-                <p className="leading-relaxed">
-                  สมัครสมาชิกเสร็จแล้วจะพาไปลงชื่อกิจกรรม <strong className="font-bold">"{selectedEventTitle}"</strong> ทันที
-                </p>
-              </div>
-            )}
-          </div>
-          <form onSubmit={submit} className="bg-white rounded-3xl border border-line/85 p-5 sm:p-6 space-y-4 shadow-lg shadow-slate-900/5 animate-fade-up stagger-2">
-            {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{submitError}</p>}
+    <main className="w-full max-w-xl mx-auto">
+      <form
+        onSubmit={submit}
+        className="w-full bg-white/98 backdrop-blur-md rounded-3xl border border-white/60 p-5 sm:p-8 space-y-4 shadow-2xl shadow-indigo-950/30 animate-fade-up"
+      >
+        <div className="pb-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">สมัครสมาชิก</h1>
+          <p className="text-ink/60 text-sm mt-1">กรอกข้อมูลให้ครบ แล้วเริ่มลงชื่อตัวแทนกิจกรรมได้เลย</p>
+          {selectedEventTitle && (
+            <div className="mt-3 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
+              <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+              <p className="leading-relaxed">
+                สมัครสมาชิกเสร็จแล้วจะพาไปลงชื่อกิจกรรม <strong className="font-bold">"{selectedEventTitle}"</strong> ทันที
+              </p>
+            </div>
+          )}
+        </div>
+        {submitError && <p role="alert" className="text-sm text-coral bg-coral/10 border border-coral/20 rounded-xl px-3 py-2">{submitError}</p>}
 
             <div className="flex items-center gap-4">
               <label className="relative w-20 h-20 rounded-2xl bg-bg border border-dashed border-line flex items-center justify-center overflow-hidden cursor-pointer shrink-0">
@@ -263,8 +265,7 @@ export default function RegisterPage() {
               มีบัญชีแล้ว?{' '}
               <Link to={`/login${location.search}`} className="text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
             </p>
-        </form>
-      </div>
+      </form>
     </main>
   );
 }
