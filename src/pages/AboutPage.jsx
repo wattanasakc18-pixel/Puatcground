@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, Clock } from 'lucide-react';
+import { Send, Info, Target, Eye, Phone, MessageSquarePlus, LogIn, MessageCircle, Camera, Globe, Clock, CalendarDays } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { sendFeedback } from '../api/feedbacks.js';
 import { about } from '../content/about.js';
@@ -224,15 +224,33 @@ export default function AboutPage() {
   }
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <Crest className="w-8 h-8 shrink-0" />
-            <span className="font-bold text-ink">Puatc Ground</span>
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-line/80 shadow-2xs">
+        <div className="h-0.5 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" aria-hidden />
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-15 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
+            <Crest className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
+            <div className="leading-tight min-w-0">
+              <span className="font-display font-bold text-[15px] sm:text-lg tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-fuchsia-600 bg-clip-text text-transparent block truncate">
+                Puatc Ground
+              </span>
+              <span className="text-[10px] sm:text-[11px] text-ink/60 font-medium block truncate">วิทยาลัยเทคนิคปัว</span>
+            </div>
           </Link>
-          <div className="flex items-center gap-4">
-            <Link to="/" className="text-sm text-ink/70 hover:text-cobalt font-medium">ปฏิทินกิจกรรม</Link>
-            <Link to="/login" className="text-sm text-cobalt font-semibold hover:underline">เข้าสู่ระบบ</Link>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-cobalt bg-cobalt/8 hover:bg-cobalt/15 border border-cobalt/20 whitespace-nowrap transition-all btn-press"
+            >
+              <CalendarDays className="w-4 h-4 shrink-0 hidden sm:inline-block" aria-hidden />
+              <span>ปฏิทินกิจกรรม</span>
+            </Link>
+            <Link
+              to="/login"
+              className="shine-hover inline-flex items-center justify-center gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-cobalt via-indigo-600 to-violet-600 hover:brightness-105 shadow-sm shadow-indigo-500/25 hover:shadow-md hover:-translate-y-0.5 whitespace-nowrap transition-all btn-press"
+            >
+              <LogIn className="w-4 h-4 shrink-0 hidden sm:inline-block" aria-hidden />
+              <span>เข้าสู่ระบบ</span>
+            </Link>
           </div>
         </div>
       </header>
