@@ -211,14 +211,26 @@ export default function RegisterPage() {
             </Field>
 
             <Field label="ระดับชั้น" required error={errors.level}>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="ระดับชั้น">
+              <div className="relative grid grid-cols-2 p-1 rounded-xl bg-bg border border-line" role="group" aria-label="ระดับชั้น">
+                <span
+                  aria-hidden
+                  className={`absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-r from-cobalt to-indigo-600 shadow-sm pointer-events-none will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    LEVELS.includes(form.level) ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  style={{
+                    width: `calc((100% - 0.5rem) / ${LEVELS.length})`,
+                    transform: `translate3d(${Math.max(0, LEVELS.indexOf(form.level)) * 100}%, 0, 0)`,
+                  }}
+                />
                 {LEVELS.map((lv) => (
                   <button
                     key={lv}
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, level: lv }))}
                     aria-pressed={form.level === lv}
-                    className={`min-h-11 rounded-xl border font-medium transition-colors ${form.level === lv ? 'bg-cobalt text-white border-cobalt' : 'bg-white border-line'}`}
+                    className={`relative z-10 min-h-10 rounded-lg font-semibold transition-colors duration-200 ${
+                      form.level === lv ? 'text-white' : 'text-ink/75 hover:text-ink'
+                    }`}
                   >
                     {lv}
                   </button>

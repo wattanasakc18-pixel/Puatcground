@@ -128,20 +128,40 @@ export default function EventsPage() {
           </span>
           <span>กิจกรรมและลงชื่อ</span>
         </h1>
-        <div className="flex gap-1 bg-white border border-line/85 rounded-xl p-1 shadow-2xs" role="group" aria-label="กรองตามระดับ">
-          {[['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])].map(([value, label]) => (
-            <button
-              key={value}
-              onClick={() => setFilter(value)}
-              aria-pressed={filter === value}
-              className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${filter === value
-                  ? 'bg-gradient-to-r from-cobalt to-indigo-600 text-white shadow-xs'
-                  : 'text-ink/60 hover:text-ink hover:bg-bg'
-                }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div
+          className="relative grid grid-cols-3 bg-white border border-line/85 rounded-xl p-1 shadow-2xs min-w-[234px]"
+          role="group"
+          aria-label="กรองตามระดับ"
+        >
+          {(() => {
+            const opts = [['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])];
+            const activeIdx = Math.max(0, opts.findIndex(([v]) => v === filter));
+            return (
+              <>
+                <span
+                  aria-hidden
+                  className="absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-r from-cobalt to-indigo-600 shadow-xs pointer-events-none will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{
+                    width: `calc((100% - 0.5rem) / ${opts.length})`,
+                    transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
+                  }}
+                />
+                {opts.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setFilter(value)}
+                    aria-pressed={filter === value}
+                    className={`relative z-10 px-3 min-h-9 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
+                      filter === value ? 'text-white' : 'text-ink/60 hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </>
+            );
+          })()}
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
@@ -42,6 +42,8 @@ const WEEKDAY_THEMES = [
   'bg-purple-600/90 border-purple-300/65 text-white',
 ];
 
+const LEVEL_OPTIONS = [['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])];
+
 function fmtTimeRange(startTime, endTime) {
   const s = startTime ? String(startTime).slice(0, 5) : '';
   const e = endTime ? String(endTime).slice(0, 5) : '';
@@ -66,12 +68,17 @@ export default function PublicCalendarPage() {
   const [levelFilter, setLevelFilter] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSingleEvent, setSelectedSingleEvent] = useState(null);
+  const [monthSlideIdx, setMonthSlideIdx] = useState(0);
+  const [modalSlideIdx, setModalSlideIdx] = useState(0);
+  const monthRailRef = useRef(null);
+  const modalRailRef = useRef(null);
 
   const calendarQuery = usePublicCalendarEvents();
   const events = calendarQuery.data ?? [];
 
   const days = useMemo(() => monthGrid(month), [month]);
   const monthPrefix = month.slice(0, 7);
+  const activeLevelIdx = Math.max(0, LEVEL_OPTIONS.findIndex(([v]) => v === levelFilter));
 
   // จัดกลุ่มกิจกรรมตามวันจัด (กรองตามระดับ ปวช./ปวส. ถ้าเลือกไว้)
   const eventsByDate = useMemo(() => {
@@ -142,6 +149,60 @@ export default function PublicCalendarPage() {
   const closeModal = () => {
     setSelectedDate(null);
     setSelectedSingleEvent(null);
+    setModalSlideIdx(0);
+  };
+
+  useEffect(() => {
+    setMonthSlideIdx(0);
+    if (monthRailRef.current) monthRailRef.current.scrollLeft = 0;
+  }, [month, levelFilter]);
+
+  useEffect(() => {
+    setModalSlideIdx(0);
+    if (modalRailRef.current) modalRailRef.current.scrollLeft = 0;
+  }, [selectedDate, selectedSingleEvent]);
+
+  const handleMonthRailScroll = () => {
+    const el = monthRailRef.current;
+    if (!el || monthEventsList.length <= 1) return;
+    const firstCard = el.firstElementChild;
+    const step = firstCard ? firstCard.clientWidth + 12 : el.clientWidth * 0.85;
+    if (step > 0) {
+      const idx = Math.round(el.scrollLeft / step);
+      setMonthSlideIdx(Math.max(0, Math.min(monthEventsList.length - 1, idx)));
+    }
+  };
+
+  const scrollMonthRailTo = (idx) => {
+    const el = monthRailRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(monthEventsList.length - 1, idx));
+    const child = el.children[clamped];
+    if (child) {
+      el.scrollTo({ left: Math.max(0, child.offsetLeft - 12), behavior: 'smooth' });
+      setMonthSlideIdx(clamped);
+    }
+  };
+
+  const handleModalRailScroll = () => {
+    const el = modalRailRef.current;
+    if (!el || modalItems.length <= 1) return;
+    const step = el.clientWidth;
+    if (step > 0) {
+      const idx = Math.round(el.scrollLeft / step);
+      setModalSlideIdx(Math.max(0, Math.min(modalItems.length - 1, idx)));
+    }
+  };
+
+  const scrollModalRailTo = (idx) => {
+    const el = modalRailRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(modalItems.length - 1, idx));
+    const child = el.children[clamped];
+    if (child) {
+      el.scrollTo({ left: child.offsetLeft, behavior: 'smooth' });
+      setModalSlideIdx(clamped);
+    }
   };
 
   const goToAuthForEvent = (mode, event) => {
@@ -278,17 +339,29 @@ export default function PublicCalendarPage() {
                 <span>มีกิจกรรม — กดวันที่เพื่อดูรายละเอียด</span>
               </div>
 
-              <div className="grid grid-cols-3 sm:flex gap-1 bg-indigo-950/30 border border-white/20 rounded-xl p-1 w-full sm:w-auto shrink-0" role="group" aria-label="กรองตามระดับ">
-                {[['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])].map(([value, label]) => (
+              <div
+                className="relative grid grid-cols-3 bg-indigo-950/30 border border-white/20 rounded-xl p-1 w-full sm:w-auto sm:min-w-[234px] shrink-0"
+                role="group"
+                aria-label="กรองตามระดับ"
+              >
+                <span
+                  aria-hidden
+                  className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-sm pointer-events-none will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{
+                    width: `calc((100% - 0.5rem) / ${LEVEL_OPTIONS.length})`,
+                    transform: `translate3d(${activeLevelIdx * 100}%, 0, 0)`,
+                  }}
+                />
+                {LEVEL_OPTIONS.map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
                     onClick={() => setLevelFilter(value)}
                     aria-pressed={levelFilter === value}
-                    className={`px-3 min-h-8 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all btn-press ${
+                    className={`relative z-10 px-3 min-h-8 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
                       levelFilter === value
-                        ? 'bg-white text-indigo-700 shadow-sm'
-                        : 'text-white/80 hover:text-white hover:bg-white/10'
+                        ? 'text-indigo-700'
+                        : 'text-white/80 hover:text-white'
                     }`}
                   >
                     {label}
@@ -326,7 +399,7 @@ export default function PublicCalendarPage() {
               </div>
 
               {/* Day Cells Grid (สลับเดือนอย่างนุ่มนวล) */}
-              <div key={`${month}-${levelFilter}`} className="grid grid-cols-7 gap-1 sm:gap-2 animate-calendar-swap">
+              <div key={month} className="grid grid-cols-7 gap-1 sm:gap-2 animate-calendar-swap">
                 {days.map((d) => {
                   const inCurrentMonth = d.slice(0, 7) === monthPrefix;
                   const isToday = d === today;
@@ -366,25 +439,16 @@ export default function PublicCalendarPage() {
                           </span>
                         </span>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1">
                           <span className={`font-bold text-sm sm:text-base leading-none ${isToday ? 'text-cobalt' : 'text-white'}`}>
                             {dayNum}
                           </span>
                           {isToday && (
-                            <span className="hidden sm:inline text-[10px] font-bold text-cobalt bg-cobalt/10 px-1.5 py-0.5 rounded-md leading-none">
+                            <span className="text-[9px] sm:text-[10px] font-bold text-cobalt sm:bg-cobalt/10 sm:px-1.5 sm:py-0.5 sm:rounded-md leading-none">
                               วันนี้
                             </span>
                           )}
                         </div>
-
-                        {/* Mobile compact indicator */}
-                        <span
-                          className={`sm:hidden text-[9px] font-bold leading-none mt-1 whitespace-nowrap ${
-                            isToday ? 'text-rose-600' : 'text-amber-200'
-                          }`}
-                        >
-                          {dayItems.length > 1 ? `${dayItems.length} งาน` : 'มีงาน'}
-                        </span>
 
                         {/* Desktop event title preview */}
                         <div className="hidden sm:flex flex-col gap-1 mt-1.5 w-full overflow-hidden">
@@ -466,7 +530,15 @@ export default function PublicCalendarPage() {
               </h2>
             </div>
 
-            <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              ref={monthRailRef}
+              onScroll={handleMonthRailScroll}
+              className={
+                monthEventsList.length >= 2
+                  ? '-mx-3 px-3 pb-1 flex gap-3 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:overflow-visible'
+                  : 'grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3'
+              }
+            >
               {monthEventsList.map((item) => {
                 const { event, levels, date } = item;
                 const st = overallRegStatus(levels);
@@ -479,7 +551,11 @@ export default function PublicCalendarPage() {
                       setSelectedDate(null);
                       setSelectedSingleEvent(item);
                     }}
-                    className="group text-left bg-white/95 backdrop-blur-sm rounded-2xl border border-white/60 overflow-hidden shadow-lg shadow-indigo-950/20 hover:bg-white hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer"
+                    className={`${
+                      monthEventsList.length >= 2
+                        ? 'w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink'
+                        : 'w-full'
+                    } group text-left bg-white/95 backdrop-blur-sm rounded-2xl border border-white/60 overflow-hidden shadow-lg shadow-indigo-950/20 hover:bg-white hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer`}
                   >
                     {event.poster_url ? (
                       <img
@@ -523,6 +599,48 @@ export default function PublicCalendarPage() {
                 );
               })}
             </div>
+
+            {/* แถบเลื่อนซ้าย-ขวาบนมือถือเมื่อเดือนนี้มี 2 กิจกรรมขึ้นไป */}
+            {monthEventsList.length >= 2 && (
+              <div className="sm:hidden flex items-center justify-between gap-2 pt-1 px-0.5">
+                <div className="flex items-center gap-1.5">
+                  {monthEventsList.map((item, idx) => (
+                    <button
+                      key={`${item.event.id}-${item.date}-dot`}
+                      type="button"
+                      onClick={() => scrollMonthRailTo(idx)}
+                      aria-label={`ดูกิจกรรมที่ ${idx + 1}`}
+                      className={`h-2 rounded-full transition-all duration-300 ${
+                        idx === monthSlideIdx ? 'w-6 bg-white shadow-xs' : 'w-2 bg-white/35'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-white/85 mr-1 tabular-nums">
+                    {monthSlideIdx + 1} / {monthEventsList.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => scrollMonthRailTo(monthSlideIdx - 1)}
+                    disabled={monthSlideIdx <= 0}
+                    aria-label="กิจกรรมก่อนหน้า"
+                    className="w-8 h-8 rounded-full bg-white/18 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollMonthRailTo(monthSlideIdx + 1)}
+                    disabled={monthSlideIdx >= monthEventsList.length - 1}
+                    aria-label="กิจกรรมถัดไป"
+                    className="w-8 h-8 rounded-full bg-white/18 hover:bg-white/30 border border-white/30 text-white flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>
@@ -539,20 +657,74 @@ export default function PublicCalendarPage() {
         </div>
       </footer>
 
-      {/* Modal รายละเอียดกิจกรรมของวันที่เลือก */}
+      {/* Modal รายละเอียดกิจกรรมของวันที่เลือก (ถ้ามี 2 กิจกรรมขึ้นไป เลื่อนซ้าย-ขวาได้) */}
       <Modal open={modalOpen} onClose={closeModal} title={modalTitle}>
-        <div className="space-y-4">
-          {modalItems.map(({ event, levels }) => {
-            const st = overallRegStatus(levels);
-            const stMeta = st ? STATUS_META[st] : null;
-            const isClosed = st === 'closed';
-            const isTeam = event.registration_type === 'booth';
+        <div className="space-y-3">
+          {modalItems.length >= 2 && (
+            <div className="flex items-center justify-between gap-2 bg-bg/90 border border-line/80 rounded-xl px-3 py-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-xs font-bold text-cobalt tabular-nums whitespace-nowrap">
+                  กิจกรรมที่ {modalSlideIdx + 1} / {modalItems.length}
+                </span>
+                <div className="flex items-center gap-1">
+                  {modalItems.map(({ event }, idx) => (
+                    <button
+                      key={`${event.id}-mdot`}
+                      type="button"
+                      onClick={() => scrollModalRailTo(idx)}
+                      aria-label={`ไปกิจกรรมที่ ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 ${
+                        idx === modalSlideIdx ? 'w-5 bg-cobalt' : 'w-1.5 bg-ink/20'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollModalRailTo(modalSlideIdx - 1)}
+                  disabled={modalSlideIdx <= 0}
+                  aria-label="กิจกรรมก่อนหน้า"
+                  className="w-7 h-7 rounded-lg bg-white border border-line text-ink hover:border-cobalt hover:text-cobalt flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollModalRailTo(modalSlideIdx + 1)}
+                  disabled={modalSlideIdx >= modalItems.length - 1}
+                  aria-label="กิจกรรมถัดไป"
+                  className="w-7 h-7 rounded-lg bg-white border border-line text-ink hover:border-cobalt hover:text-cobalt flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
 
-            return (
-              <article
-                key={event.id}
-                className="rounded-2xl border border-line/90 bg-slate-50/70 overflow-hidden shadow-xs"
-              >
+          <div
+            ref={modalRailRef}
+            onScroll={handleModalRailScroll}
+            className={
+              modalItems.length >= 2
+                ? 'flex overflow-x-auto snap-x snap-mandatory no-scrollbar overscroll-x-contain [-webkit-overflow-scrolling:touch] gap-3'
+                : 'space-y-4'
+            }
+          >
+            {modalItems.map(({ event, levels }) => {
+              const st = overallRegStatus(levels);
+              const stMeta = st ? STATUS_META[st] : null;
+              const isClosed = st === 'closed';
+              const isTeam = event.registration_type === 'booth';
+
+              return (
+                <article
+                  key={event.id}
+                  className={`${
+                    modalItems.length >= 2 ? 'w-full shrink-0 snap-center' : ''
+                  } rounded-2xl border border-line/90 bg-slate-50/70 overflow-hidden shadow-xs`}
+                >
                 {event.poster_url && (
                   <img
                     src={event.poster_url}
@@ -666,9 +838,10 @@ export default function PublicCalendarPage() {
                     )}
                   </div>
                 </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
       </Modal>
     </div>
