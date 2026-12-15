@@ -16,6 +16,7 @@ const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
 const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx'));
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
+const PublicCalendarPage = lazy(() => import('./pages/PublicCalendarPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
 const EventsPage = lazy(() => import('./pages/events/EventsPage.jsx'));
 const EventDetailPage = lazy(() => import('./pages/events/EventDetailPage.jsx'));
@@ -129,8 +130,23 @@ class AppErrorBoundary extends Component {
 
 function MainShell() {
   const { session, profile, loading } = useAuth();
+  const { isTransitioning } = useAuthTransition();
   const { pathname } = useLocation();
   const isAbout = pathname === '/about' || pathname === '/about/';
+  const isHome = pathname === '/' || pathname === '';
+
+  // หน้าแรก (/) สำหรับผู้ที่ยังไม่เข้าสู่ระบบ: แสดงหน้าปฏิทินกิจกรรมสาธารณะแยกออกมาเต็มหน้า
+  if (isHome) {
+    if (loading) return isTransitioning ? null : <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
+    if (!session) {
+      return (
+        <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
+          <PublicCalendarPage />
+        </Suspense>
+      );
+    }
+  }
+
   // หน้า /about เปิดได้ทั้งก่อนและหลังเข้าสู่ระบบ:
   // เมื่อเข้าสู่ระบบแล้ว ใช้ AppLayout ตัวเดียวกับทุกหน้า เพื่อไม่ให้ Navbar unmount ตอนสลับไป/กลับหน้า /about
   if (isAbout && (loading || !session || !profile)) {
