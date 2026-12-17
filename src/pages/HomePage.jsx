@@ -260,8 +260,8 @@ export default function HomePage() {
             )}
           </Board>
 
-          {/* สิ่งที่ฉันลงชื่อไว้ */}
-          <Board title="สิ่งที่ฉันลงชื่อไว้" count={myUpcoming.length} icon={CalendarCheck2} accent="leaf" delay={240}>
+          {/* กิจกรรมที่ลงชื่อไว้ */}
+          <Board title="กิจกรรมที่ลงชื่อไว้" count={myUpcoming.length} icon={CalendarCheck2} accent="leaf" delay={240}>
             {myUpcoming.length === 0 ? (
               <EmptyState
                 title="ยังไม่มีกิจกรรมที่ลงชื่อไว้"

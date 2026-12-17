@@ -768,23 +768,23 @@ export default function PublicCalendarPage() {
                     )}
                   </div>
 
-                  <div className="rounded-xl bg-white border border-line/80 p-3 space-y-2 text-xs text-ink/75">
+                  <div className="rounded-xl bg-white border border-line/80 p-3 space-y-2.5 text-xs text-ink/75">
                     {levels.map((el) => {
                       const timeText = fmtTimeRange(el.event_start_time, el.event_end_time);
                       const elStatus = registrationStatus(el);
                       return (
-                        <div key={el.id} className="flex flex-col gap-0.5 border-b last:border-b-0 border-line/60 pb-2 last:pb-0">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="font-bold text-ink">ระดับ {el.level}</span>
+                        <div key={el.id} className="flex flex-col gap-1 border-b last:border-b-0 border-line/60 pb-2.5 last:pb-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-ink leading-5">ระดับ {el.level}</span>
                             {timeText && (
-                              <span className="inline-flex items-center gap-1 text-ink/65">
-                                <Clock className="w-3.5 h-3.5 text-cobalt" aria-hidden />
-                                {timeText}
+                              <span className="inline-flex items-center gap-1.5 text-ink/75 font-medium leading-5 tabular-nums shrink-0">
+                                <Clock className="w-3.5 h-3.5 text-cobalt shrink-0 -mt-px" aria-hidden />
+                                <span className="leading-5">{timeText}</span>
                               </span>
                             )}
                           </div>
                           {el.reg_close_at && (
-                            <p className="text-[11px] text-ink/60">
+                            <p className="text-[11px] text-ink/60 leading-4">
                               {elStatus === 'not-open'
                                 ? `เปิดรับสมัคร: ${fmtDateTime(el.reg_open_at)}`
                                 : `ปิดรับสมัคร: ${fmtDateTime(el.reg_close_at)}`}
@@ -795,9 +795,9 @@ export default function PublicCalendarPage() {
                     })}
 
                     {event.location && (
-                      <div className="flex items-center gap-1.5 pt-1 text-ink/75">
-                        <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden />
-                        <span>{event.location}</span>
+                      <div className="flex items-center gap-1.5 pt-1 text-ink/75 leading-5">
+                        <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0 -mt-px" aria-hidden />
+                        <span className="leading-5">{event.location}</span>
                       </div>
                     )}
                   </div>
