@@ -133,18 +133,26 @@ export default function PublicCalendarPage() {
     return targetMonth === month ? null : targetMonth;
   }, [monthEventsList.length, eventsByDate, today, month]);
 
-  const modalItems = useMemo(() => {
+  const liveModalItems = useMemo(() => {
     if (selectedSingleEvent) return [selectedSingleEvent];
     if (selectedDate) return eventsByDate.get(selectedDate) ?? [];
     return [];
   }, [selectedSingleEvent, selectedDate, eventsByDate]);
 
   const modalOpen = Boolean(selectedDate || selectedSingleEvent);
-  const modalTitle = selectedSingleEvent
-    ? `รายละเอียดกิจกรรม · ${fmtDate(selectedSingleEvent.date, { month: 'long' })}`
+  const liveModalTitle = selectedSingleEvent
+    ? `รายละเอียด · ${fmtDate(selectedSingleEvent.date)}`
     : selectedDate
-      ? `กิจกรรมวันที่ ${fmtDate(selectedDate, { month: 'long' })}`
+      ? `กิจกรรม · ${fmtDate(selectedDate)}`
       : 'รายละเอียดกิจกรรม';
+
+  // คงเนื้อหาเดิมไว้ช่วงที่ Modal กำลังสไลด์ปิดลงล่าง เพื่อไม่ให้การ์ดหายวับก่อนสไลด์จบ
+  const modalSnapshotRef = useRef({ items: [], title: 'รายละเอียดกิจกรรม' });
+  if (modalOpen && liveModalItems.length > 0) {
+    modalSnapshotRef.current = { items: liveModalItems, title: liveModalTitle };
+  }
+  const modalItems = modalOpen ? liveModalItems : modalSnapshotRef.current.items;
+  const modalTitle = modalOpen ? liveModalTitle : modalSnapshotRef.current.title;
 
   const closeModal = () => {
     setSelectedDate(null);

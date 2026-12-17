@@ -26,7 +26,7 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
       };
     }
     setVisible(false);
-    const t = setTimeout(() => setRendered(false), 240);
+    const t = setTimeout(() => setRendered(false), 300);
     return () => clearTimeout(t);
   }, [open]);
 
@@ -60,10 +60,10 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
   if (!rendered) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 overflow-hidden">
       <div
-        className={`fixed inset-0 bg-ink/45 backdrop-blur-sm transition-opacity duration-[220ms] ease-out ${
-          visible ? 'opacity-100' : 'opacity-0'
+        className={`fixed inset-0 bg-ink/45 backdrop-blur-sm transition-opacity ${
+          visible ? 'duration-[320ms] ease-out opacity-100' : 'duration-[260ms] ease-in opacity-0'
         }`}
         onClick={onClose}
         aria-hidden
@@ -72,14 +72,18 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl pb-2 border border-line/80 shadow-2xl will-change-transform transition-[transform,opacity] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative bg-white w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'} max-h-[90dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl pb-2 border border-line/80 shadow-2xl will-change-transform transition-[transform,translate,scale,opacity] ${
           visible
-            ? 'opacity-100 translate-y-0 sm:scale-100'
-            : 'opacity-0 translate-y-8 sm:translate-y-3 sm:scale-95'
+            ? 'duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)] opacity-100 translate-y-0 sm:scale-100'
+            : 'duration-[280ms] ease-[cubic-bezier(0.4,0,0.2,1)] opacity-95 sm:opacity-0 translate-y-full sm:translate-y-12 sm:scale-[0.96]'
         }`}
       >
-        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-4 sm:px-6 sm:pt-5 pb-3 border-b border-line/60">
-          <h2 className="text-lg font-bold text-ink leading-snug min-w-0">{title}</h2>
+        {/* แถบจับสไตล์ Bottom Sheet บนมือถือ */}
+        <div className="sm:hidden shrink-0 flex justify-center pt-2.5 pb-0.5" aria-hidden>
+          <span className="w-10 h-1 rounded-full bg-slate-300/85" />
+        </div>
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 pt-3 sm:px-6 sm:pt-5 pb-3 border-b border-line/60">
+          <h2 className="text-base sm:text-lg font-bold text-ink leading-snug min-w-0">{title}</h2>
           <button
             type="button"
             onClick={onClose}

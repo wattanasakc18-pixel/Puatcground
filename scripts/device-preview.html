@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Puatc Ground · Device Preview Studio (Mobile &amp; iPad)</title>
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #121a2e;
+        --panel-2: #192440;
+        --border: rgba(148, 163, 184, 0.18);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --cobalt: #3b82f6;
+        --indigo: #6366f1;
+        --violet: #8b5cf6;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Anuphan", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        overflow: hidden;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+      }
+
+      /* Top Studio Toolbar */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        background: linear-gradient(180deg, #131c33 0%, #0f172a 100%);
+        border-bottom: 1px solid var(--border);
+        z-index: 20;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand img {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: #fff;
+        padding: 2px;
+      }
+
+      .brand-title {
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1.2;
+      }
+
+      .brand-sub {
+        font-size: 11px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+        display: inline-block;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .seg {
+        display: inline-flex;
+        background: #0a1020;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 3px;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: 9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+        white-space: nowrap;
+      }
+
+      .btn:hover {
+        background: #233257;
+        border-color: rgba(148, 163, 184, 0.35);
+      }
+
+      .btn:active {
+        transform: scale(0.97);
+      }
+
+      .seg .btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 5px 10px;
+        border-radius: 7px;
+      }
+
+      .seg .btn.active {
+        background: linear-gradient(135deg, var(--cobalt), var(--indigo), var(--violet));
+        color: #fff;
+        box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.6);
+      }
+
+      select.select {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 6px 10px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+      }
+
+      /* Secondary Route Bar */
+      .routebar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 16px;
+        background: rgba(15, 23, 42, 0.88);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .route-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .chip {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: rgba(30, 41, 59, 0.65);
+        color: #cbd5e1;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 150ms ease;
+      }
+
+      .chip:hover {
+        background: rgba(59, 130, 246, 0.22);
+        border-color: rgba(96, 165, 250, 0.45);
+        color: #fff;
+      }
+
+      .chip.active {
+        background: rgba(59, 130, 246, 0.28);
+        border-color: #60a5fa;
+        color: #fff;
+      }
+
+      .url-form {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .url-input {
+        width: 210px;
+        background: #0a1020;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        outline: none;
+      }
+
+      .url-input:focus {
+        border-color: #60a5fa;
+      }
+
+      /* Stage Canvas */
+      .stage {
+        flex: 1;
+        overflow: auto;
+        padding: 24px 20px 32px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 32px;
+        flex-wrap: wrap;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(59, 130, 246, 0.16), transparent 38%),
+          radial-gradient(circle at 82% 88%, rgba(139, 92, 246, 0.16), transparent 40%),
+          radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 24px 24px;
+      }
+
+      .device-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .device-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #e2e8f0;
+        background: rgba(18, 26, 46, 0.9);
+        border: 1px solid var(--border);
+        padding: 5px 12px;
+        border-radius: 999px;
+      }
+
+      .device-dim {
+        color: #93c5fd;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+      }
+
+      .scale-box {
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .bezel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: top left;
+        background: linear-gradient(145deg, #1f2937, #0f172a);
+        border: 2px solid rgba(148, 163, 184, 0.35);
+        box-shadow:
+          0 28px 64px -16px rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        transition: width 220ms ease, height 220ms ease;
+      }
+
+      .bezel.phone {
+        border-radius: 44px;
+        padding: 14px 12px;
+      }
+
+      .bezel.tablet {
+        border-radius: 30px;
+        padding: 18px;
+      }
+
+      .bezel.desktop {
+        border-radius: 16px;
+        padding: 30px 10px 10px;
+      }
+
+      .notch {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 96px;
+        height: 22px;
+        border-radius: 999px;
+        background: #090d16;
+        z-index: 4;
+        pointer-events: none;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      }
+
+      .browser-dots {
+        position: absolute;
+        top: 10px;
+        left: 14px;
+        display: flex;
+        gap: 6px;
+      }
+
+      .browser-dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        display: inline-block;
+      }
+
+      .screen-wrap {
+        position: relative;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      .bezel.phone .screen-wrap { border-radius: 32px; }
+      .bezel.tablet .screen-wrap { border-radius: 16px; }
+      .bezel.desktop .screen-wrap { border-radius: 8px; }
+
+      iframe.device-frame {
+        display: block;
+        border: 0;
+        background: #fff;
+      }
+
+      .home-indicator {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 110px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.28);
+        pointer-events: none;
+        z-index: 4;
+      }
+
+      .hint-bar {
+        padding: 6px 16px;
+        font-size: 11px;
+        color: var(--muted);
+        background: #0a1020;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Studio Controls -->
+      <header class="toolbar">
+        <div class="brand">
+          <img src="/logo.png" alt="Puatc Ground" />
+          <div>
+            <div class="brand-title">Puatc Ground · Device Preview Studio</div>
+            <div class="brand-sub">
+              <span class="live-dot"></span>
+              <span>Live HMR · แก้โค้ดแล้วอัปเดตทุกจออัตโนมัติ (เฉพาะตอน Dev ไม่ติดไป Production)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="seg" role="group" aria-label="โหมดการแสดงผล">
+            <button type="button" class="btn active" id="modeCompare">📱+📲 มือถือ + iPad คู่กัน</button>
+            <button type="button" class="btn" id="modeSingle">🎯 จอเดียว</button>
+          </div>
+
+          <select id="devicePreset" class="select" aria-label="เลือกรุ่นอุปกรณ์" style="display:none">
+            <option value="mobile-sm">📱 มือถือจอเล็ก (360 × 740)</option>
+            <option value="iphone-15" selected>📱 iPhone 15 / 16 (390 × 844)</option>
+            <option value="iphone-pm">📱 iPhone Pro Max (430 × 932)</option>
+            <option value="ipad-mini">📲 iPad Mini / Air แนวตั้ง (768 × 1024)</option>
+            <option value="ipad-air">📲 iPad Air 11" (820 × 1180)</option>
+            <option value="ipad-pro">📲 iPad Pro 12.9" (1024 × 1366)</option>
+            <option value="desktop">🖥️ Desktop / Laptop (1280 × 800)</option>
+          </select>
+
+          <button type="button" class="btn" id="btnRotate" title="หมุนแนวตั้ง / แนวนอน">🔄 หมุนจอ</button>
+
+          <select id="zoomSelect" class="select" aria-label="ระดับการย่อขยาย">
+            <option value="auto" selected>🔍 Auto-Fit (พอดีจอ)</option>
+            <option value="1">100%</option>
+            <option value="0.85">85%</option>
+            <option value="0.75">75%</option>
+            <option value="0.6">60%</option>
+            <option value="0.5">50%</option>
+          </select>
+
+          <button type="button" class="btn" id="btnReload" title="รีเฟรชทุกจอ">↻ รีเฟรช</button>
+          <a href="/" target="_blank" rel="noreferrer" class="btn" style="text-decoration:none">↗ เปิดเต็มจอ</a>
+        </div>
+      </header>
+
+      <!-- Route Switcher Bar -->
+      <nav class="routebar" aria-label="สลับหน้าเว็บด่วน">
+        <div class="route-chips" id="routeChips">
+          <button type="button" class="chip active" data-route="/">/ หน้าแรก (ปฏิทิน)</button>
+          <button type="button" class="chip" data-route="/login">/login เข้าสู่ระบบ</button>
+          <button type="button" class="chip" data-route="/register">/register สมัครสมาชิก</button>
+          <button type="button" class="chip" data-route="/forgot-password">/forgot-password ลืมรหัส</button>
+          <button type="button" class="chip" data-route="/about">/about เกี่ยวกับเรา</button>
+          <button type="button" class="chip" data-route="/events">/events กิจกรรม</button>
+          <button type="button" class="chip" data-route="/profile">/profile โปรไฟล์</button>
+        </div>
+
+        <form class="url-form" id="urlForm">
+          <input id="urlInput" class="url-input" value="/" placeholder="/path..." aria-label="เส้นทาง URL" />
+          <button type="submit" class="btn">ไป</button>
+        </form>
+      </nav>
+
+      <!-- Simulated Devices Stage -->
+      <main class="stage" id="stage"></main>
+
+      <!-- Status Hint Footer -->
+      <footer class="hint-bar">
+        <span>💡 เคล็ดลับ: หน้านี้ใช้ <code>iframe</code> ตามความกว้างจริงของแต่ละเครื่อง ทำให้ CSS Responsive (<code>sm:</code>, <code>md:</code>, <code>lg:</code>) ทำงานเหมือนเครื่องจริง 100%</span>
+        <span id="statusText">โหมด: มือถือ + iPad คู่กัน · เส้นทางปัจจุบัน: /</span>
+      </footer>
+    </div>
+
+    <script>
+      const PRESETS = {
+        'mobile-sm': { name: 'มือถือจอเล็ก (Android)', w: 360, h: 740, kind: 'phone' },
+        'iphone-15': { name: 'iPhone 15 / 16', w: 390, h: 844, kind: 'phone' },
+        'iphone-pm': { name: 'iPhone Pro Max', w: 430, h: 932, kind: 'phone' },
+        'ipad-mini': { name: 'iPad (แนวตั้ง)', w: 768, h: 1024, kind: 'tablet' },
+        'ipad-air':  { name: 'iPad Air', w: 820, h: 1180, kind: 'tablet' },
+        'ipad-pro':  { name: 'iPad Pro', w: 1024, h: 1366, kind: 'tablet' },
+        'desktop':   { name: 'Desktop / Laptop', w: 1280, h: 800, kind: 'desktop' },
+      };
+
+      let mode = 'compare'; // 'compare' | 'single'
+      let selectedPreset = 'iphone-15';
+      let rotated = false;
+      let zoomMode = 'auto';
+      let currentRoute = '/';
+
+      const stage = document.getElementById('stage');
+      const modeCompareBtn = document.getElementById('modeCompare');
+      const modeSingleBtn = document.getElementById('modeSingle');
+      const devicePresetSel = document.getElementById('devicePreset');
+      const btnRotate = document.getElementById('btnRotate');
+      const zoomSelect = document.getElementById('zoomSelect');
+      const btnReload = document.getElementById('btnReload');
+      const routeChips = document.getElementById('routeChips');
+      const urlForm = document.getElementById('urlForm');
+      const urlInput = document.getElementById('urlInput');
+      const statusText = document.getElementById('statusText');
+
+      function activeDevices() {
+        if (mode === 'compare') {
+          return [
+            { ...PRESETS['iphone-15'], label: '📱 มือถือ (iPhone 15)' },
+            { ...PRESETS['ipad-mini'], label: '📲 iPad (768px)' },
+          ];
+        }
+        const p = PRESETS[selectedPreset] || PRESETS['iphone-15'];
+        return [{ ...p, label: p.name }];
+      }
+
+      function computeScale(devW, devH, bezelPadX, bezelPadY, count) {
+        if (zoomMode !== 'auto') return Number(zoomMode) || 1;
+        const availH = Math.max(360, stage.clientHeight - 88);
+        const availW = Math.max(320, (stage.clientWidth - (count > 1 ? 84 : 48)) / (count > 1 ? count : 1));
+        const scaleH = availH / (devH + bezelPadY);
+        const scaleW = availW / (devW + bezelPadX);
+        return Math.min(1, Math.max(0.32, Math.min(scaleH, scaleW)));
+      }
+
+      function updateStatus() {
+        const modeName = mode === 'compare' ? 'มือถือ + iPad คู่กัน' : (PRESETS[selectedPreset]?.name || '');
+        const orient = rotated ? 'แนวนอน' : 'แนวตั้ง';
+        statusText.textContent = `โหมด: ${modeName} (${orient}) · เส้นทาง: ${currentRoute}`;
+        urlInput.value = currentRoute;
+        routeChips.querySelectorAll('.chip').forEach((c) => {
+          c.classList.toggle('active', c.dataset.route === currentRoute);
+        });
+      }
+
+      function renderDevices(preserveRoute = true) {
+        const devices = activeDevices();
+        stage.innerHTML = '';
+
+        devices.forEach((dev, idx) => {
+          const isDesktop = dev.kind === 'desktop';
+          const w = (!isDesktop && rotated) ? dev.h : dev.w;
+          const h = (!isDesktop && rotated) ? dev.w : dev.h;
+          const padX = dev.kind === 'phone' ? 24 : dev.kind === 'tablet' ? 36 : 20;
+          const padY = dev.kind === 'phone' ? 28 : dev.kind === 'tablet' ? 36 : 40;
+          const scale = computeScale(w, h, padX, padY, devices.length);
+
+          const slot = document.createElement('div');
+          slot.className = 'device-slot';
+
+          const meta = document.createElement('div');
+          meta.className = 'device-meta';
+          meta.innerHTML = `
+            <strong>${dev.label}</strong>
+            <span class="device-dim">${w} × ${h}px</span>
+            <span class="device-dim">(${Math.round(scale * 100)}%)</span>
+          `;
+
+          const scaleBox = document.createElement('div');
+          scaleBox.className = 'scale-box';
+          scaleBox.style.width = `${Math.ceil((w + padX) * scale)}px`;
+          scaleBox.style.height = `${Math.ceil((h + padY) * scale)}px`;
+
+          const bezel = document.createElement('div');
+          bezel.className = `bezel ${dev.kind}`;
+          bezel.style.width = `${w + padX}px`;
+          bezel.style.height = `${h + padY}px`;
+          bezel.style.transform = `scale(${scale})`;
+
+          if (dev.kind === 'phone' && !rotated) {
+            const notch = document.createElement('div');
+            notch.className = 'notch';
+            bezel.appendChild(notch);
+          }
+
+          if (dev.kind === 'desktop') {
+            const dots = document.createElement('div');
+            dots.className = 'browser-dots';
+            dots.innerHTML = '<span style="background:#ef4444"></span><span style="background:#f59e0b"></span><span style="background:#10b981"></span>';
+            bezel.appendChild(dots);
+          }
+
+          const wrap = document.createElement('div');
+          wrap.className = 'screen-wrap';
+          wrap.style.width = `${w}px`;
+          wrap.style.height = `${h}px`;
+
+          const iframe = document.createElement('iframe');
+          iframe.className = 'device-frame';
+          iframe.title = `${dev.label} preview`;
+          iframe.width = String(w);
+          iframe.height = String(h);
+          iframe.src = preserveRoute ? currentRoute : '/';
+
+          wrap.appendChild(iframe);
+          bezel.appendChild(wrap);
+
+          if (dev.kind === 'phone' || dev.kind === 'tablet') {
+            const ind = document.createElement('div');
+            ind.className = 'home-indicator';
+            bezel.appendChild(ind);
+          }
+
+          scaleBox.appendChild(bezel);
+          slot.appendChild(meta);
+          slot.appendChild(scaleBox);
+          stage.appendChild(slot);
+        });
+
+        updateStatus();
+      }
+
+      function navigateFrames(path) {
+        const clean = path.startsWith('/') ? path : `/${path}`;
+        currentRoute = clean;
+        stage.querySelectorAll('iframe.device-frame').forEach((f) => {
+          f.src = clean;
+        });
+        updateStatus();
+      }
+
+      modeCompareBtn.addEventListener('click', () => {
+        mode = 'compare';
+        modeCompareBtn.classList.add('active');
+        modeSingleBtn.classList.remove('active');
+        devicePresetSel.style.display = 'none';
+        renderDevices();
+      });
+
+      modeSingleBtn.addEventListener('click', () => {
+        mode = 'single';
+        modeSingleBtn.classList.add('active');
+        modeCompareBtn.classList.remove('active');
+        devicePresetSel.style.display = 'inline-block';
+        renderDevices();
+      });
+
+      devicePresetSel.addEventListener('change', () => {
+        selectedPreset = devicePresetSel.value;
+        renderDevices();
+      });
+
+      btnRotate.addEventListener('click', () => {
+        rotated = !rotated;
+        renderDevices();
+      });
+
+      zoomSelect.addEventListener('change', () => {
+        zoomMode = zoomSelect.value;
+        renderDevices();
+      });
+
+      btnReload.addEventListener('click', () => {
+        stage.querySelectorAll('iframe.device-frame').forEach((f) => {
+          try { f.contentWindow.location.reload(); } catch { f.src = f.src; }
+        });
+      });
+
+      routeChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        navigateFrames(chip.dataset.route || '/');
+      });
+
+      urlForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        navigateFrames(urlInput.value.trim() || '/');
+      });
+
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => {
+        if (zoomMode !== 'auto') return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderDevices(), 120);
+      });
+
+      renderDevices();
+    </script>
+  </body>
+</html>

@@ -61,7 +61,7 @@ export default function AuthLayout() {
         : '';
 
   return (
-    <div className="relative min-h-dvh flex flex-col overflow-x-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-violet-800 animate-gradient">
+    <div className="font-auth relative min-h-dvh flex flex-col overflow-x-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-violet-800">
       <PurpleBackdrop />
 
       {/* Top Glass Header */}
@@ -102,24 +102,18 @@ export default function AuthLayout() {
             isRegister ? 'max-w-xl' : 'max-w-md'
           }`}
         >
-          <div className="w-full bg-white/97 backdrop-blur-xl rounded-3xl border border-white/65 shadow-[0_24px_64px_-16px_rgba(30,27,75,0.45)] overflow-hidden animate-card-enter">
-            {/* แถบสี Aurora ด้านบนของการ์ด (คงอยู่ต่อเนื่องเมื่อสลับ Login ↔ Register) */}
-            <div
-              className="h-1.5 w-full bg-gradient-to-r from-sky-400 via-cobalt via-indigo-500 to-fuchsia-500 animate-gradient"
-              aria-hidden
-            />
-
+          <div className="w-full bg-white rounded-3xl border border-white/80 shadow-[0_24px_60px_-18px_rgba(15,23,42,0.42)] overflow-hidden animate-card-enter">
             <div className="p-5 sm:p-8">
               {/* แถบสลับโหมด เข้าสู่ระบบ ↔ สมัครสมาชิก แบบพื้นหลังสไลด์สมูท */}
               {isLoginOrRegister && (
                 <div
-                  className="relative grid grid-cols-2 p-1 mb-6 rounded-2xl bg-bg/95 border border-line/90 shadow-inner"
+                  className="relative grid grid-cols-2 p-1 mb-6 rounded-2xl bg-slate-100/90 border border-slate-200/80"
                   role="tablist"
                   aria-label="สลับหน้าเข้าสู่ระบบและสมัครสมาชิก"
                 >
                   <span
                     aria-hidden
-                    className="absolute top-1 bottom-1 left-1 rounded-xl bg-gradient-to-r from-cobalt via-indigo-600 to-violet-600 shadow-md shadow-indigo-500/25 pointer-events-none will-change-transform transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="absolute top-1 bottom-1 left-1 rounded-xl bg-cobalt shadow-sm shadow-cobalt/25 pointer-events-none will-change-transform transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{
                       width: 'calc((100% - 0.5rem) / 2)',
                       transform: `translate3d(${isRegister ? 100 : 0}%, 0, 0)`,
@@ -132,7 +126,7 @@ export default function AuthLayout() {
                     onClick={() => {
                       if (isRegister) navigate(`/login${search}`);
                     }}
-                    className={`relative z-10 min-h-10 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
+                    className={`relative z-10 min-h-10 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
                       !isRegister ? 'text-white' : 'text-ink/65 hover:text-ink'
                     }`}
                   >
@@ -146,7 +140,7 @@ export default function AuthLayout() {
                     onClick={() => {
                       if (!isRegister) navigate(`/register${search}`);
                     }}
-                    className={`relative z-10 min-h-10 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
+                    className={`relative z-10 min-h-10 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
                       isRegister ? 'text-white' : 'text-ink/65 hover:text-ink'
                     }`}
                   >
