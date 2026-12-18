@@ -228,13 +228,13 @@ export default function PublicCalendarPage({ authMode = null }) {
 
   return (
     <div className="relative min-h-dvh flex flex-col bg-bg text-ink">
-      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวคมชัดเต็มจอ ไม่มีหมอกสีขาวทับ */}
+      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวเบลอนุ่ม ๆ เต็มจอ (ใส่ filter blur ที่รูปตรง ๆ + scale-105 กันขอบลอยและไม่กระพริบบน Chrome) */}
       <div className="fixed inset-0 pointer-events-none select-none overflow-hidden" aria-hidden>
         <img
           src="/college-aerial.jpg"
           alt=""
           decoding="async"
-          className="w-full h-full object-cover object-center"
+          className="w-full h-full object-cover object-center blur-[3.5px] scale-105"
         />
         <div
           className="absolute inset-0"
