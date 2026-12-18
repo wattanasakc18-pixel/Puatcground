@@ -261,7 +261,13 @@
 
 /* 3D Card Flip helpers สำหรับแอนิเมชันพลิกการ์ด Login กลับหลัง */
 .auth-flip-scene {
-  perspective: 1400px;
+  perspective: 1100px;
+}
+
+@media (min-width: 768px) {
+  .auth-flip-scene {
+    perspective: 1400px;
+  }
 }
 
 .auth-flip-inner {
@@ -273,6 +279,7 @@
 .auth-flip-face {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
 }
 
 .auth-flip-back {

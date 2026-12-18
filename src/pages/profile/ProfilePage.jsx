@@ -67,7 +67,22 @@ export default function ProfilePage() {
   });
 
   const isAdmin = profile?.role === 'admin';
-  const canModify = (reg) => Boolean(reg.event_levels) && (isAdmin || new Date() <= new Date(reg.event_levels.reg_close_at));
+  const regWindowStatus = (reg) => {
+    const el = reg.event_levels;
+    if (!el?.reg_open_at || !el?.reg_close_at) return null;
+    const now = Date.now();
+    if (now < new Date(el.reg_open_at).getTime()) return 'not-open';
+    if (now > new Date(el.reg_close_at).getTime()) return 'closed';
+    return 'open';
+  };
+  const canEditReg = (reg) => {
+    const st = regWindowStatus(reg);
+    return st === 'open' || (isAdmin && st === 'closed');
+  };
+  const canCancelReg = (reg) => {
+    const st = regWindowStatus(reg);
+    return st === 'open' || (isAdmin && Boolean(reg.event_levels));
+  };
   const isTeamLeader = (reg) => Boolean(reg.team_id) && (isAdmin || !reg.registered_by || reg.registered_by === user?.id);
 
   const openEdit = () => {
@@ -449,29 +464,35 @@ export default function ProfilePage() {
                       <div className="mt-2.5">
                         <AnswersSummary fields={fields} answers={reg.answers} />
                       </div>
-                      {!cancelled && canModify(reg) && (
+                      {!cancelled && (canEditReg(reg) || canCancelReg(reg)) && (
                         <div className="flex gap-2 mt-3 pt-2.5 border-t border-line/60 flex-wrap">
-                          {reg.team_id ? (
-                            isTeamLeader(reg) && ev?.id && (
-                              <Link to={`/events/${ev.id}`}>
-                                <Button variant="secondary" className="text-xs !min-h-8 !px-3">
-                                  <Pencil className="w-3 h-3" /> จัดการทีม / แก้ไข
-                                </Button>
-                              </Link>
+                          {canEditReg(reg) && (
+                            reg.team_id ? (
+                              isTeamLeader(reg) && ev?.id && (
+                                <Link to={`/events/${ev.id}`}>
+                                  <Button variant="secondary" className="text-xs !min-h-8 !px-3">
+                                    <Pencil className="w-3 h-3" /> จัดการทีม / แก้ไข
+                                  </Button>
+                                </Link>
+                              )
+                            ) : (
+                              <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}>
+                                <Pencil className="w-3 h-3" /> แก้ไขคำตอบ
+                              </Button>
                             )
-                          ) : (
-                            <Button variant="secondary" className="text-xs !min-h-8 !px-3" onClick={() => openEditReg(reg)}>
-                              <Pencil className="w-3 h-3" /> แก้ไขคำตอบ
+                          )}
+                          {canCancelReg(reg) && (
+                            <Button variant="danger" className="text-xs !min-h-8 !px-3" onClick={() => setCancelling(reg)}>
+                              <Trash2 className="w-3 h-3" /> {isTeamLeader(reg) ? 'ยกเลิกทีม' : 'ยกเลิก'}
                             </Button>
                           )}
-                          <Button variant="danger" className="text-xs !min-h-8 !px-3" onClick={() => setCancelling(reg)}>
-                            <Trash2 className="w-3 h-3" /> {isTeamLeader(reg) ? 'ยกเลิกทีม' : 'ยกเลิก'}
-                          </Button>
                         </div>
                       )}
-                      {!cancelled && !canModify(reg) && (
+                      {!cancelled && !canEditReg(reg) && !canCancelReg(reg) && (
                         <p className="text-xs text-ink/50 mt-2.5 pt-2 border-t border-line/60">
-                          ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม
+                          {regWindowStatus(reg) === 'not-open'
+                            ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
+                            : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
                         </p>
                       )}
                     </li>

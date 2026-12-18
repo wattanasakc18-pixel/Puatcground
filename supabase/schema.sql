@@ -317,20 +317,19 @@ begin
   select * into p from public.profiles where id = new.user_id;
   v_admin := public.is_admin();
 
-  -- Admin ข้ามการตรวจช่วงเวลา/ระดับ/การอนุมัติได้
-  if not v_admin then
-    if e.approval_status <> 'approved' then
-      raise exception 'กิจกรรมนี้ยังไม่ได้รับอนุมัติจากผู้ดูแลระบบ จึงยังลงชื่อไม่ได้';
-    end if;
-    if p.level is distinct from el.level then
-      raise exception 'กิจกรรมนี้ไม่ได้เปิดสำหรับระดับ % ของคุณ', coalesce(p.level, '-');
-    end if;
-    if now() < el.reg_open_at then
-      raise exception 'ยังไม่เปิดรับสมัคร กรุณากลับมาใหม่ในช่วงเปิดรับสมัคร';
-    end if;
-    if now() > el.reg_close_at then
-      raise exception 'ปิดรับสมัครแล้ว ไม่สามารถลงชื่อได้ กรุณาติดต่อผู้ดูแลกิจกรรม';
-    end if;
+  -- บังคับช่วงรับสมัครและการอนุมัติกับทุกคน (รวม Admin เพื่อกันการลงชื่อก่อนเปิดรับหรือหลังปิดรับ)
+  if e.approval_status <> 'approved' then
+    raise exception 'กิจกรรมนี้ยังไม่ได้รับอนุมัติจากผู้ดูแลระบบ จึงยังลงชื่อไม่ได้';
+  end if;
+  if now() < el.reg_open_at then
+    raise exception 'ยังไม่เปิดรับสมัคร กรุณากลับมาใหม่ในช่วงเปิดรับสมัคร';
+  end if;
+  if now() > el.reg_close_at then
+    raise exception 'ปิดรับสมัครแล้ว ไม่สามารถลงชื่อได้ กรุณาติดต่อผู้ดูแลกิจกรรม';
+  end if;
+  -- เฉพาะ Admin เท่านั้นที่เลือกลงชื่อข้ามระดับชั้นได้
+  if not v_admin and p.level is distinct from el.level then
+    raise exception 'กิจกรรมนี้ไม่ได้เปิดสำหรับระดับ % ของคุณ', coalesce(p.level, '-');
   end if;
 
   -- advisory lock กันกดพร้อมกันจนเกินโควตา (ล็อกต่อ event_level + แผนก)

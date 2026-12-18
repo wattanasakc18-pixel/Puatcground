@@ -62,21 +62,33 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
   const isRegister = activeMode === 'register';
   const isLoginOrRegister = activeMode === 'login' || activeMode === 'register';
 
+  // บนมือถือขณะพลิก 3D ให้ดึงการ์ดถอยหลังเล็กน้อย (scale 0.84) + มนขอบ 28px เพื่อไม่ให้มุมการ์ดทะลุขอบจอ
+  // และทำให้จังหวะขยายใหญ่เต็มจอต่อจากนั้นเห็นชัดสมูทไร้รอยต่อ
+  const cardTransform = isFlipped
+    ? isMobile
+      ? 'rotateY(180deg) scale(0.84)'
+      : 'rotateY(180deg) scale(0.985)'
+    : 'rotateY(0deg) scale(1)';
+
   return (
     <div
       data-auth-card
+      data-auth-radius={isMobile ? '28' : '24'}
+      data-auth-scale={isMobile ? '0.84' : '0.985'}
       className={`auth-flip-inner w-full ${isMobile ? 'h-full' : ''}`}
       style={{
-        transform: isFlipped ? 'rotateY(180deg) scale(0.985)' : 'rotateY(0deg) scale(1)',
+        transform: cardTransform,
         transition: 'transform 560ms cubic-bezier(0.4, 0, 0.2, 1)',
         opacity: isPortalTakingOver ? 0 : 1,
       }}
     >
       {/* ด้านหน้าการ์ด: ฟอร์มเข้าสู่ระบบ / สมัครสมาชิก / ลืมรหัสผ่าน */}
       <div
-        className={`auth-flip-face flex flex-col overflow-hidden border-white/95 ${
+        className={`auth-flip-face flex flex-col overflow-hidden border-white/95 transition-[border-radius,box-shadow] duration-[320ms] ease-out ${
           isMobile
-            ? 'h-full rounded-none border-l shadow-[-20px_0_54px_-14px_rgba(15,23,42,0.28)]'
+            ? isFlipped
+              ? 'h-full rounded-[28px] border-[1.5px] shadow-[0_24px_56px_-16px_rgba(15,23,42,0.34)]'
+              : 'h-full rounded-none border-l shadow-[-20px_0_54px_-14px_rgba(15,23,42,0.28)]'
             : 'max-h-[calc(100dvh-92px)] rounded-[24px] border-[1.5px] shadow-[0_24px_56px_-18px_rgba(15,23,42,0.24),0_8px_22px_-10px_rgba(37,99,235,0.14)]'
         }`}
         style={{
@@ -113,10 +125,12 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
           </button>
         </div>
 
-        {/* เนื้อหาแบบฟอร์ม เลื่อนขึ้นลงอิสระภายในกรอบการ์ด พร้อม Container Query ปรับตามความกว้างจริงของแผง */}
+        {/* เนื้อหาแบบฟอร์ม เลื่อนขึ้นลงอิสระภายในกรอบการ์ด (สลับเป็น overflow-hidden ตอนพลิก 3D เพื่อกันชั้น scroll ทะลุหลังการ์ดบนมือถือ) */}
         <div
           ref={bodyRef}
-          className="liquid-glass-right @container flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 @[420px]:px-6 @[520px]:px-7 py-4 @[420px]:py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className={`liquid-glass-right @container flex-1 min-h-0 px-3.5 @[420px]:px-6 @[520px]:px-7 py-4 @[420px]:py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] ${
+            isFlipped ? 'overflow-hidden pointer-events-none' : 'overflow-y-auto overscroll-contain'
+          }`}
         >
           <div className="max-w-[460px] mx-auto w-full">
               {/* แถบสลับโหมด เข้าสู่ระบบ ↔ สมัครสมาชิก แบบสไลด์ */}
@@ -190,7 +204,7 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
       <div
         aria-hidden
         className={`auth-flip-back absolute inset-0 overflow-hidden border-[1.5px] border-white/95 shadow-[0_28px_64px_-16px_rgba(37,99,235,0.28)] ${
-          isMobile ? 'rounded-none' : 'rounded-[24px]'
+          isMobile ? 'rounded-[28px]' : 'rounded-[24px]'
         }`}
       >
         {isFlipped && <AuthCardBackContent introAnimate />}
@@ -309,15 +323,17 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
       >
         {rendered && (
           <div
-            className={`auth-flip-scene w-full min-w-[340px] lg:min-w-[420px] transition-[transform,translate,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              visible ? 'translate-x-0 opacity-100' : 'translate-x-10 opacity-0'
+            className={`w-full min-w-[340px] lg:min-w-[420px] transition-[transform,translate,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              visible ? 'translate-none opacity-100' : 'translate-x-10 opacity-0'
             }`}
           >
-            <AuthCardCore
-              activeMode={activeMode}
-              slideAnimClass={slideAnimClass}
-              onClose={closePanel}
-            />
+            <div className="auth-flip-scene w-full">
+              <AuthCardCore
+                activeMode={activeMode}
+                slideAnimClass={slideAnimClass}
+                onClose={closePanel}
+              />
+            </div>
           </div>
         )}
       </aside>
@@ -343,24 +359,30 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
       <div
         onClick={closePanel}
         aria-hidden
-        className={`fixed inset-0 bg-slate-900/35 transition-opacity duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          visible && !isPortalTakingOver ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        className={`fixed inset-0 transition-[opacity,background-color] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          transitionPhase === 'flip' || transitionPhase === 'expandInit' || transitionPhase === 'expand'
+            ? 'bg-indigo-950/35 opacity-100'
+            : visible && transitionPhase !== 'warp'
+              ? 'bg-slate-900/35 opacity-100'
+              : 'bg-slate-900/35 opacity-0 pointer-events-none'
         }`}
       />
-      <div className="fixed inset-y-0 right-0 w-full flex justify-end pointer-events-none">
+      <div className="fixed inset-0 flex justify-end pointer-events-none">
         <div
-          className={`auth-flip-scene w-full h-full transition-[transform,translate,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`w-full h-full transition-[transform,translate,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             visible
-              ? 'translate-x-0 opacity-100 pointer-events-auto'
+              ? 'translate-none opacity-100 pointer-events-auto'
               : 'translate-x-[106%] opacity-0 pointer-events-none'
           }`}
         >
-          <AuthCardCore
-            activeMode={activeMode}
-            slideAnimClass={slideAnimClass}
-            onClose={closePanel}
-            isMobile
-          />
+          <div className="auth-flip-scene w-full h-full">
+            <AuthCardCore
+              activeMode={activeMode}
+              slideAnimClass={slideAnimClass}
+              onClose={closePanel}
+              isMobile
+            />
+          </div>
         </div>
       </div>
     </div>

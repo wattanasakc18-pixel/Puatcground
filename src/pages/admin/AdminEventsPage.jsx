@@ -67,6 +67,7 @@ export default function AdminEventsPage() {
       const newId = await copyEvent(copyTarget.id, copyYear);
       toast(isAdmin ? 'คัดลอกกิจกรรมแล้ว กรุณาปรับวันที่ของปีใหม่' : 'คัดลอกกิจกรรมแล้ว กิจกรรมใหม่จะรออนุมัติ กรุณาปรับวันที่ของปีใหม่');
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       navigate(`/admin/events/${newId}/edit`);
@@ -94,6 +95,7 @@ export default function AdminEventsPage() {
         });
       }
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['event', target.id] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
@@ -121,6 +123,7 @@ export default function AdminEventsPage() {
         return { pendingEvents, unreadFeedbacks, total: pendingEvents + unreadFeedbacks };
       });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['event', target.id] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });

@@ -61,10 +61,12 @@ function GeneralTab({ event, onCreated }) {
         await updateEvent(event.id, payload);
         queryClient.invalidateQueries({ queryKey: ['event', event.id] });
         queryClient.invalidateQueries({ queryKey: ['events'] });
+        queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
         toast('บันทึกข้อมูลทั่วไปแล้ว');
       } else {
         const created = await createEvent({ ...payload, created_by: user.id, approval_status: isAdmin ? 'approved' : 'pending' });
         queryClient.invalidateQueries({ queryKey: ['events'] });
+        queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
         queryClient.invalidateQueries({ queryKey: ['all-counts'] });
         queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
         toast(isAdmin ? 'สร้างกิจกรรมแล้ว ต่อไปตั้งระดับที่เข้าร่วม' : 'สร้างกิจกรรมแล้ว (รออนุมัติ) ต่อไปตั้งระดับที่เข้าร่วม');
@@ -235,6 +237,7 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
       await queryClient.refetchQueries({ queryKey: ['event', event.id] });
       onSaved?.();
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['event-counts', event.id] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
@@ -404,6 +407,7 @@ function PosterTab({ event }) {
       await updateEvent(event.id, { poster_url: url });
       queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       setPreview(url);
       if (cropSrc && cropSrc.startsWith('blob:')) URL.revokeObjectURL(cropSrc);
       setCropSrc(null);
@@ -421,6 +425,7 @@ function PosterTab({ event }) {
       await updateEvent(event.id, { poster_url: '' });
       queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       setPreview(null);
       toast('ลบโปสเตอร์แล้ว');
     } catch (err) {
@@ -550,6 +555,7 @@ export default function EventEditorPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ['event', event.id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');

@@ -50,7 +50,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'events' },
         (payload) => {
           const changedId = payload?.new?.id ?? payload?.old?.id;
-          const keys = [['events'], ['admin-pending-counts'], ['all-counts']];
+          const keys = [['events'], ['public-calendar-events'], ['admin-pending-counts'], ['all-counts']];
           if (changedId) keys.push(['event', changedId]);
           scheduleInvalidate('events', keys);
         },
@@ -60,7 +60,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'event_levels' },
         (payload) => {
           const changedEventId = payload?.new?.event_id ?? payload?.old?.event_id;
-          const keys = [['events'], ['dept-counts'], ['event-counts'], ['all-counts']];
+          const keys = [['events'], ['public-calendar-events'], ['dept-counts'], ['event-counts'], ['all-counts']];
           if (changedEventId) keys.push(['event', changedEventId]);
           scheduleInvalidate('event_levels', keys);
         },

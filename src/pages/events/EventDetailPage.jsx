@@ -56,7 +56,7 @@ function TabBar({ active, onChange }) {
 
 // ── การ์ดสถานะลงชื่อ (sidebar) ───────────────────────────────────────────────
 function RegistrationCard({
-  event, effectiveLevel, status, runStatus, canSubmit, canModify,
+  event, effectiveLevel, status, runStatus, canSubmit, canEditReg, canCancelReg,
   isAdmin, profile, currentUserId, myRegs, roster = [], rosterReady = true, fields,
   onOpenCreate, onOpenEdit, onCancelRequest,
   adminLevelId, setAdminLevelId,
@@ -115,17 +115,25 @@ function RegistrationCard({
             <span className="text-xs text-ink/50">{fmtDateTime(individualReg.created_at)}</span>
           </div>
           <AnswersSummary fields={fields} answers={individualReg.answers} />
-          {canModify ? (
+          {canEditReg || canCancelReg ? (
             <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1 text-sm" onClick={() => onOpenEdit(individualReg)}>
-                <Pencil className="w-3.5 h-3.5" /> แก้ไข
-              </Button>
-              <Button variant="danger" className="flex-1 text-sm" onClick={() => onCancelRequest({ reg: individualReg, cancelWholeTeam: false })}>
-                <Trash2 className="w-3.5 h-3.5" /> ยกเลิก
-              </Button>
+              {canEditReg && (
+                <Button variant="secondary" className="flex-1 text-sm whitespace-nowrap px-3!" onClick={() => onOpenEdit(individualReg)}>
+                  <Pencil className="w-3.5 h-3.5 shrink-0" /> แก้ไข
+                </Button>
+              )}
+              {canCancelReg && (
+                <Button variant="danger" className="flex-1 text-sm whitespace-nowrap px-3!" onClick={() => onCancelRequest({ reg: individualReg, cancelWholeTeam: false })}>
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" /> ยกเลิก
+                </Button>
+              )}
             </div>
           ) : (
-            <p className="text-xs text-ink/50">ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม</p>
+            <p className="text-xs text-ink/50">
+              {status === 'not-open'
+                ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
+                : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
+            </p>
           )}
         </div>
       ) : (
@@ -174,35 +182,41 @@ function RegistrationCard({
 
                     <AnswersSummary fields={fields} answers={reg.answers} />
 
-                    {canModify ? (
+                    {canEditReg || canCancelReg ? (
                       <div className="flex gap-2 pt-1">
-                        {isLeader && (
+                        {isLeader && canEditReg && (
                           <Button
                             variant="secondary"
-                            className="text-xs flex-1 !min-h-9"
+                            size="sm"
+                            className="flex-1 gap-1.5 text-xs! px-2.5! whitespace-nowrap"
                             disabled={!rosterReady}
                             onClick={() => onOpenEdit(reg)}
                           >
-                            <Pencil className="w-3 h-3" /> {rosterReady ? 'แก้ไข / เพิ่มเพื่อน' : 'กำลังโหลดทีม...'}
+                            <Pencil className="w-3.5 h-3.5 shrink-0" /> {rosterReady ? 'แก้ไขทีม' : 'กำลังโหลด...'}
                           </Button>
                         )}
-                        <Button
-                          variant="danger"
-                          className="text-xs flex-1 !min-h-9"
-                          disabled={!rosterReady}
-                          onClick={() =>
-                            onCancelRequest({
-                              reg,
-                              cancelWholeTeam: isLeader && members.length > 1,
-                              memberCount: members.length,
-                            })
-                          }
-                        >
-                          <Trash2 className="w-3 h-3" /> {isLeader && members.length > 1 ? 'ยกเลิกทีม' : 'ยกเลิก'}
-                        </Button>
+                        {canCancelReg && (
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            className="flex-1 gap-1.5 text-xs! px-2.5! whitespace-nowrap"
+                            disabled={!rosterReady}
+                            onClick={() =>
+                              onCancelRequest({
+                                reg,
+                                cancelWholeTeam: isLeader && members.length > 1,
+                                memberCount: members.length,
+                              })
+                            }
+                          >
+                            <Trash2 className="w-3.5 h-3.5 shrink-0" /> {isLeader && members.length > 1 ? 'ยกเลิกทีม' : 'ยกเลิก'}
+                          </Button>
+                        )}
                       </div>
                     ) : (
-                      <p className="text-xs text-ink/50 mt-1">ปิดรับสมัครแล้ว</p>
+                      <p className="text-xs text-ink/50 mt-1">
+                        {status === 'not-open' ? 'ยังไม่ถึงช่วงเปิดรับสมัคร' : 'ปิดรับสมัครแล้ว'}
+                      </p>
                     )}
                   </div>
                 );
@@ -210,7 +224,7 @@ function RegistrationCard({
             </div>
           )}
 
-          {!canSubmit && !isAdmin && status && (
+          {!canSubmit && status && (
             <p className="text-xs text-ink/60 bg-bg rounded-xl px-3 py-2">{STATUS_REASONS[status]}</p>
           )}
 
@@ -716,8 +730,17 @@ export default function EventDetailPage() {
     : myLevel;
   const countRow = countsQuery.data?.find((c) => c.event_level_id === effectiveLevel?.id);
   const status = registrationStatus(effectiveLevel, countRow);
-  const canSubmit = Boolean(effectiveLevel) && (isAdmin || status === 'open');
-  const canModify = isAdmin || (effectiveLevel && new Date() <= new Date(effectiveLevel.reg_close_at));
+  const inRegWindow = Boolean(
+    effectiveLevel
+    && Date.now() >= new Date(effectiveLevel.reg_open_at).getTime()
+    && Date.now() <= new Date(effectiveLevel.reg_close_at).getTime(),
+  );
+  // บังคับลงชื่อได้เฉพาะตอนเปิดรับสมัครจริงเท่านั้น (รวมถึงผู้ดูแล เพื่อกันการกดลงชื่อก่อนเปิดรับหรือหลังปิดรับ)
+  const canSubmit = Boolean(effectiveLevel) && status === 'open';
+  // แก้ไข/เพิ่มเพื่อน: นักศึกษาทำได้เฉพาะในช่วงรับสมัคร, ผู้ดูแลทำได้ยกเว้นช่วงยังไม่เปิดรับสมัคร
+  const canEditReg = Boolean(effectiveLevel) && (inRegWindow || (isAdmin && status !== 'not-open'));
+  // ยกเลิก: นักศึกษาทำได้ในช่วงรับสมัคร, ผู้ดูแลยกเลิกรายการที่ลงชื่อไปแล้วได้ตลอด
+  const canCancelReg = Boolean(effectiveLevel) && (inRegWindow || isAdmin);
 
   const myRegs = useMemo(
     () => (regsQuery.data ?? []).filter((r) => (
@@ -785,6 +808,11 @@ export default function EventDetailPage() {
   };
 
   const submitForm = async () => {
+    if (!editing && registrationStatus(effectiveLevel, countRow) !== 'open') {
+      const liveStatus = registrationStatus(effectiveLevel, countRow);
+      setFormError(STATUS_REASONS[liveStatus] || 'ขณะนี้ไม่อยู่ในช่วงเปิดรับสมัคร');
+      return;
+    }
     const errs = validateAnswers(modalFields, answers);
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return;
@@ -1020,7 +1048,8 @@ export default function EventDetailPage() {
             status={status}
             runStatus={runStatus}
             canSubmit={canSubmit}
-            canModify={canModify}
+            canEditReg={canEditReg}
+            canCancelReg={canCancelReg}
             isAdmin={isAdmin}
             profile={profile}
             currentUserId={user?.id}

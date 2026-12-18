@@ -10,9 +10,16 @@ const AuthTransitionContext = createContext(null);
  * ดีไซน์ด้านหลังการ์ด VIP หรูหรา (ใช้ร่วมกันทั้งตอนพลิก 3D ใน AuthLayout และตอนขยายเต็มจอใน Portal
  * เพื่อให้จังหวะส่งไม้ต่อจากพลิก -> ขยาย -> วาป ไร้รอยต่อ 100%)
  */
-export function AuthCardBackContent({ expanded = false, warping = false, introAnimate = false }) {
+export function AuthCardBackContent({
+  expanded = false,
+  warping = false,
+  introAnimate = false,
+  initialScale = 1,
+  instantScale = false,
+}) {
   const ringGradId = useId();
   const goldGradId = useId();
+  const contentScale = warping ? 1.24 : expanded ? 1.08 : initialScale;
 
   return (
     <div
@@ -55,9 +62,15 @@ export function AuthCardBackContent({ expanded = false, warping = false, introAn
 
       {/* เหรียญตราวิทยาลัย + วงแหวนแสงละเอียด 2 ชั้น */}
       <div
-        className={`relative z-10 flex flex-col items-center transition-[transform,scale,opacity] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          warping ? 'scale-125 opacity-0' : expanded ? 'scale-110 opacity-100' : 'scale-100 opacity-100'
-        }`}
+        className="relative z-10 flex flex-col items-center"
+        style={{
+          transform: `scale(${contentScale})`,
+          opacity: warping ? 0 : 1,
+          transition: instantScale
+            ? 'none'
+            : 'transform 440ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+          willChange: 'transform, opacity',
+        }}
       >
         <div className="relative flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 mb-4">
           <span
@@ -184,10 +197,11 @@ export function AuthTransitionProvider({ children }) {
     readyToWarpRef.current = false;
     setCompleting(false);
     setPhase('warp');
+    // รอจน animation ของ warp (460ms) และ home-zoom-in (540ms) จบครบก่อนล้าง phase
     const tDone = setTimeout(() => {
       setPhase(null);
       setCardRect(null);
-    }, 480);
+    }, 560);
     timersRef.current.push(tDone);
   }, []);
 
@@ -211,6 +225,11 @@ export function AuthTransitionProvider({ children }) {
       return;
     }
 
+    // ซ่อนคีย์บอร์ดมือถือทันที (ถ้าเปิดอยู่) เพื่อไม่ให้ขนาดหน้าจอเด้งเปลี่ยนระหว่างพลิกการ์ด
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
     // 1. สั่งการ์ด Login พลิก 3D กลับหลัง 180°
     setCardRect(null);
     setPhase('flip');
@@ -224,11 +243,15 @@ export function AuthTransitionProvider({ children }) {
         const vw = window.innerWidth || 400;
         const clampedTop = Math.max(0, Math.min(r.top, vh - 80));
         const clampedHeight = Math.min(r.height, vh - clampedTop);
+        const radius = Number(cardEl.getAttribute('data-auth-radius') || 24);
+        const scale = Number(cardEl.getAttribute('data-auth-scale') || 1);
         setCardRect({
           left: Math.max(0, r.left),
           top: clampedTop,
           width: Math.min(r.width, vw),
           height: Math.max(220, clampedHeight),
+          radius,
+          scale,
         });
       } else {
         const vw = window.innerWidth || 1024;
@@ -240,6 +263,8 @@ export function AuthTransitionProvider({ children }) {
           top: (vh - h) / 2,
           width: w,
           height: h,
+          radius: 24,
+          scale: 1,
         });
       }
 
@@ -306,15 +331,15 @@ export function AuthTransitionProvider({ children }) {
             style={{
               left: isExpanded ? 0 : cardRect.left,
               top: isExpanded ? 0 : cardRect.top,
-              width: isExpanded ? '100vw' : cardRect.width,
-              height: isExpanded ? '100dvh' : cardRect.height,
-              borderRadius: isExpanded ? 0 : 26,
+              width: isExpanded ? '100%' : cardRect.width,
+              height: isExpanded ? '100%' : cardRect.height,
+              borderRadius: isExpanded ? 0 : (cardRect.radius ?? 24),
               border: isExpanded ? '0px solid transparent' : '1.5px solid rgba(255, 255, 255, 0.92)',
               boxShadow: isExpanded
                 ? 'none'
                 : '0 28px 64px -16px rgba(37, 99, 235, 0.28)',
               opacity: isWarping ? 0 : 1,
-              transform: isWarping ? 'scale(1.22)' : 'scale(1)',
+              transform: isWarping ? 'scale(1.18)' : 'scale(1)',
               transition: phase === 'expandInit'
                 ? 'none'
                 : isWarping
@@ -323,7 +348,12 @@ export function AuthTransitionProvider({ children }) {
               willChange: 'transform, opacity, width, height, left, top',
             }}
           >
-            <AuthCardBackContent expanded={isExpanded} warping={isWarping} />
+            <AuthCardBackContent
+              expanded={isExpanded}
+              warping={isWarping}
+              initialScale={cardRect.scale ?? 1}
+              instantScale={phase === 'expandInit'}
+            />
           </div>
         </div>,
         document.body,

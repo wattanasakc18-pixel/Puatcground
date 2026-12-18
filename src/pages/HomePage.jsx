@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Flame, CalendarCheck2, ListChecks, ArrowRight } from 'lucide-react';
+import { CalendarDays, Clock, Flame, CalendarCheck2, ListChecks, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../hooks/useQueries.js';
 import { todayStr, startOfWeek, addDays, fullName } from '../lib/format.js';
@@ -69,7 +69,15 @@ export default function HomePage() {
     return map;
   }, [allCountsQuery.data]);
 
-  const levelOfUser = (event) => (event.event_levels ?? []).find((l) => l.level === profile?.level);
+  const isAdmin = profile?.role === 'admin';
+  const levelOfUser = (event) => {
+    const lvls = event.event_levels ?? [];
+    const own = lvls.find((l) => l.level === profile?.level);
+    if (own || !isAdmin) return own;
+    return lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'open')
+      ?? lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'not-open')
+      ?? lvls[0];
+  };
   const statusOf = (event) => {
     const el = levelOfUser(event);
     return registrationStatus(el, countMap.get(el?.id));
@@ -78,6 +86,14 @@ export default function HomePage() {
 
   const events = eventsQuery.data ?? [];
   const openNow = events.filter((e) => statusOf(e) === 'open' && !registeredIn(e));
+  // กิจกรรมใหม่ที่ประกาศแล้วและกำลังจะเปิดรับสมัคร (เรียงจากวันเปิดรับที่ใกล้ที่สุด)
+  const comingSoon = events
+    .filter((e) => statusOf(e) === 'not-open')
+    .sort((a, b) => {
+      const aOpen = levelOfUser(a)?.reg_open_at ?? '';
+      const bOpen = levelOfUser(b)?.reg_open_at ?? '';
+      return aOpen.localeCompare(bOpen);
+    });
   const weekStart = startOfWeek(todayStr());
   const weekEnd = addDays(weekStart, 6);
   const thisWeek = events.filter((e) => (e.event_levels ?? []).some((l) => l.event_date >= weekStart && l.event_date <= weekEnd));
@@ -250,6 +266,13 @@ export default function HomePage() {
               <EventCardRail>{openNow.map(card)}</EventCardRail>
             )}
           </Board>
+
+          {/* กำลังจะเปิดรับสมัคร (กิจกรรมใหม่ที่ยังไม่ถึงวันเปิดรับ) */}
+          {comingSoon.length > 0 && (
+            <Board title="กำลังจะเปิดรับสมัคร" subtitle="เร็วๆ นี้" count={comingSoon.length} icon={Clock} accent="amber" delay={150}>
+              <EventCardRail>{comingSoon.map(card)}</EventCardRail>
+            </Board>
+          )}
 
           {/* กิจกรรมสัปดาห์นี้ */}
           <Board title="กิจกรรมในสัปดาห์นี้" count={thisWeek.length} icon={CalendarDays} accent="amber" delay={180}>

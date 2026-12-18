@@ -110,9 +110,16 @@ function Content() {
 
             {key === 'contact' ? (
               <div className="space-y-3 flex-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-ink/70 bg-amber-50/70 border border-amber-200/70 rounded-xl px-3 py-1.5">
+                <div className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-ink/70 bg-amber-50/70 border border-amber-200/70 rounded-xl px-2.5 sm:px-3 py-1.5">
                   <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" aria-hidden />
-                  <span>{about.contact}</span>
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+                    {about.contact.split(' · ').map((part, i, arr) => (
+                      <span key={part} className="whitespace-nowrap">
+                        {part}
+                        {i < arr.length - 1 && <span className="ml-1.5 text-amber-500/70" aria-hidden>·</span>}
+                      </span>
+                    ))}
+                  </span>
                 </div>
 
                 {Array.isArray(about.developers) && about.developers.length > 0 && (

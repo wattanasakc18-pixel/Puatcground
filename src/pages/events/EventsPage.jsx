@@ -44,8 +44,16 @@ export default function EventsPage() {
     return map;
   }, [allCountsQuery.data]);
 
-  // สถานะของกิจกรรม คำนวณจากระดับของผู้ใช้เอง
-  const levelOfUser = (event) => (event.event_levels ?? []).find((l) => l.level === profile?.level);
+  // สถานะของกิจกรรม คำนวณจากระดับของผู้ใช้เอง (ผู้ดูแล fallback ไปดูระดับที่เปิดรับของกิจกรรมได้ถ้าคนละระดับ)
+  const isAdmin = profile?.role === 'admin';
+  const levelOfUser = (event) => {
+    const lvls = event.event_levels ?? [];
+    const own = lvls.find((l) => l.level === profile?.level);
+    if (own || !isAdmin) return own;
+    return lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'open')
+      ?? lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'not-open')
+      ?? lvls[0];
+  };
   const statusOf = (event) => {
     const el = levelOfUser(event);
     return registrationStatus(el, countMap.get(el?.id));
@@ -106,7 +114,7 @@ export default function EventsPage() {
         key={`${event.id}-${safeLevels[0]?.event_date ?? ''}`}
         to={`/events/${event.id}`}
         title={event.title}
-        className={`block border-l-3 ${CHIP_STYLES[status] ?? CHIP_STYLES.closed} rounded-r-lg px-2 py-1 transition-all hover:translate-x-0.5 shadow-2xs`}
+        className={`block border-l-3 ${CHIP_STYLES[status] ?? 'border-l-slate-300 bg-slate-50/85 hover:bg-slate-100/85'} rounded-r-lg px-2 py-1 transition-all hover:translate-x-0.5 shadow-2xs`}
       >
         <span className="block truncate text-[11px] font-semibold leading-tight text-ink">{event.title}</span>
         <span className="flex items-center gap-1 text-[10px] leading-tight text-ink/55 mt-0.5">

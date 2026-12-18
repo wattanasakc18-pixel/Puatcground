@@ -31,10 +31,28 @@ const MANAGE_LINKS = [
 
 export default function AppLayout({ children }) {
   const { profile } = useAuth();
-  const { enteringHome: enteringFromAuth } = useAuthTransition();
+  const { enteringHome: enteringFromAuth, isTransitioning } = useAuthTransition();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  // ล็อกสถานะการเข้าจาก Login เพื่อกันไม่ให้สลับคลาสกลับเป็น page-enter แล้วหน้า Home กระพริบซ้ำตอนแอนิเมชันจบ
+  const [enteredViaAuth, setEnteredViaAuth] = useState(() => isTransitioning || enteringFromAuth);
+  const prevPathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    if (enteringFromAuth || isTransitioning) {
+      setEnteredViaAuth(true);
+    }
+  }, [enteringFromAuth, isTransitioning]);
+
+  useEffect(() => {
+    if (prevPathRef.current !== location.pathname) {
+      prevPathRef.current = location.pathname;
+      if (!isTransitioning && !enteringFromAuth) {
+        setEnteredViaAuth(false);
+      }
+    }
+  }, [location.pathname, isTransitioning, enteringFromAuth]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
@@ -470,7 +488,16 @@ export default function AppLayout({ children }) {
 
       <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 md:py-8">
         <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center"><LoadingState /></div>}>
-          <div key={location.pathname} className={enteringFromAuth ? 'animate-home-zoom-in' : 'page-enter'}>
+          <div
+            key={location.pathname}
+            className={
+              enteringFromAuth
+                ? 'animate-home-zoom-in'
+                : enteredViaAuth
+                  ? ''
+                  : 'page-enter'
+            }
+          >
             {children ?? <Outlet />}
           </div>
         </Suspense>
