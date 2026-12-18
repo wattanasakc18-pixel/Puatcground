@@ -27,7 +27,6 @@ import { LEVELS } from '../lib/constants.js';
 import { registrationStatus, STATUS_META } from '../lib/eventStatus.js';
 import { usePublicCalendarEvents } from '../hooks/useQueries.js';
 import Crest from '../components/Crest.jsx';
-import PurpleBackdrop from '../components/auth/PurpleBackdrop.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
 
@@ -161,6 +160,18 @@ export default function PublicCalendarPage() {
   };
 
   useEffect(() => {
+    const root = document.documentElement;
+    const nextCount = Number(root.dataset.liquidGlassCount || 0) + 1;
+    root.dataset.liquidGlassCount = String(nextCount);
+    root.classList.add('liquid-glass-page');
+    return () => {
+      const rem = Math.max(0, Number(root.dataset.liquidGlassCount || 1) - 1);
+      root.dataset.liquidGlassCount = String(rem);
+      if (rem === 0) root.classList.remove('liquid-glass-page');
+    };
+  }, []);
+
+  useEffect(() => {
     setMonthSlideIdx(0);
     if (monthRailRef.current) monthRailRef.current.scrollLeft = 0;
   }, [month, levelFilter]);
@@ -225,42 +236,57 @@ export default function PublicCalendarPage() {
   const thaiYear = new Date().getFullYear() + 543;
 
   return (
-    <div className="relative min-h-dvh flex flex-col overflow-x-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-violet-800 animate-gradient text-white">
-      <PurpleBackdrop />
+    <div className="relative h-dvh flex flex-col overflow-hidden bg-slate-900 text-white">
+      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวคมชัดเต็มจอ ไม่มีฟิล์มสีม่วงทับ */}
+      <div className="absolute inset-0 pointer-events-none select-none overflow-hidden transform-gpu" aria-hidden>
+        <img
+          src="/college-aerial.jpg"
+          alt=""
+          decoding="async"
+          className="w-full h-full object-cover object-center scale-[1.03]"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(15, 23, 42, 0.42) 0%, rgba(15, 23, 42, 0.24) 42%, rgba(15, 23, 42, 0.46) 100%)',
+          }}
+        />
+      </div>
 
-      {/* Sticky Glass Top Navbar */}
-      <header className="sticky top-0 z-30 bg-indigo-950/35 backdrop-blur-md border-b border-white/15">
+      {/* Top Smoked Glass Navbar (อยู่นอกชั้น scroll เพื่อให้เต็มขอบขวาไม่แหว่ง) */}
+      <header className="relative z-30 shrink-0 bg-slate-950/28 backdrop-blur-xl border-b border-white/22">
         <div className="max-w-6xl mx-auto px-3 sm:px-5 h-15 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
-            <div className="p-1 rounded-xl bg-white/95 shadow-md shrink-0 transition-transform duration-300 group-hover:scale-105">
+            <div className="p-1 rounded-xl bg-white/92 shadow-md shrink-0 transition-transform duration-300 group-hover:scale-105">
               <Crest className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <div className="leading-tight min-w-0">
-              <span className="font-display font-bold text-[15px] sm:text-lg tracking-tight text-white block truncate">
+              <span className="font-display font-bold text-[15px] sm:text-lg tracking-tight text-white drop-shadow-xs block truncate">
                 Puatc Ground
               </span>
-              <span className="text-[10px] sm:text-[11px] text-sky-100/80 font-medium block truncate">วิทยาลัยเทคนิคปัว</span>
+              <span className="text-[10px] sm:text-[11px] text-white/80 font-medium block truncate">วิทยาลัยเทคนิคปัว</span>
             </div>
           </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               to="/about"
-              className="hidden md:inline-flex items-center gap-1.5 text-sm font-medium text-white/85 hover:text-white px-3 py-2 rounded-xl hover:bg-white/12 transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1.5 text-sm font-medium text-white/85 hover:text-white px-3 py-2 rounded-xl hover:bg-white/15 transition-colors whitespace-nowrap"
             >
               <Info className="w-4 h-4" aria-hidden />
               <span>เกี่ยวกับ</span>
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-sm whitespace-nowrap transition-all btn-press"
+              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold text-white bg-white/18 hover:bg-white/28 border border-white/35 backdrop-blur-md whitespace-nowrap transition-all btn-press"
             >
               <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block" aria-hidden />
               <span>เข้าสู่ระบบ</span>
             </Link>
             <Link
               to="/register"
-              className="shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold text-indigo-700 bg-white hover:bg-sky-50 shadow-md shadow-indigo-950/20 whitespace-nowrap transition-all btn-press"
+              className="shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-bold text-slate-900 bg-white/92 hover:bg-white shadow-md shadow-slate-950/25 whitespace-nowrap transition-all btn-press"
             >
               <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block" aria-hidden />
               <span>สมัครสมาชิก</span>
@@ -269,43 +295,42 @@ export default function PublicCalendarPage() {
         </div>
       </header>
 
+      {/* ชั้นเลื่อนหน้าจอพร้อม Liquid Glass Scrollbar โปร่งใสเห็นภาพหลังจริง */}
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-none flex flex-col liquid-glass-scroll">
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-5 sm:space-y-6">
         {/* Hero Header */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 animate-fade-up">
           <div className="space-y-2.5 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/16 backdrop-blur-md border border-white/25 rounded-full px-3.5 py-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-white/18 backdrop-blur-md border border-white/32 rounded-full px-3.5 py-1 shadow-xs">
               <CalendarDays className="w-3.5 h-3.5" aria-hidden />
               <span>ปฏิทินกิจกรรม · วิทยาลัยเทคนิคปัว</span>
             </span>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl leading-tight tracking-tight text-white drop-shadow-sm">
-              เช็กกิจกรรมที่จัดขึ้นในวิทยาลัยได้ทันที
+            <h1 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl leading-tight tracking-tight text-white drop-shadow-md">
+              ตารางกิจกรรมทั้งหมด
             </h1>
-            <p className="text-sky-100/90 text-sm sm:text-base leading-relaxed">
-              วันที่มี{' '}
-              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-500 text-white font-black text-xs align-text-bottom mx-0.5 shadow-sm ring-1 ring-white/50">
-                !
-              </span>{' '}
-              สีแดงบนปฏิทินคือวันที่มีการจัดกิจกรรม — กดเข้าไปดูรายละเอียด แล้วสนใจค่อยกดสมัครใช้งานเพื่อลงชื่อเข้าร่วมได้เลย
+            <p className="text-white/90 text-sm sm:text-base leading-relaxed drop-shadow-xs">
+              ติดตามกำหนดการและสมัครเข้าร่วมกิจกรรมของวิทยาลัยได้ในที่เดียว
             </p>
           </div>
 
           <div className="grid grid-cols-2 md:flex items-center gap-2.5 w-full md:w-auto shrink-0">
-            <div className="rounded-2xl bg-white/14 backdrop-blur-md border border-white/25 px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px] shadow-lg shadow-indigo-950/15">
-              <p className="font-display text-xl sm:text-2xl font-bold leading-none text-white">{openCount}</p>
-              <p className="text-[11px] text-sky-100/90 mt-1 whitespace-nowrap">กำลังเปิดรับสมัคร</p>
+            <div className="liquid-glass-tile rounded-2xl px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px]">
+              <p className="font-display text-xl sm:text-2xl font-bold leading-none text-white drop-shadow-xs">{openCount}</p>
+              <p className="text-[11px] text-white/85 mt-1 whitespace-nowrap">กำลังเปิดรับสมัคร</p>
             </div>
-            <div className="rounded-2xl bg-white/14 backdrop-blur-md border border-white/25 px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px] shadow-lg shadow-indigo-950/15">
-              <p className="font-display text-xl sm:text-2xl font-bold leading-none text-white">{monthEventsList.length}</p>
-              <p className="text-[11px] text-sky-100/90 mt-1 whitespace-nowrap">กิจกรรมเดือนนี้</p>
+            <div className="liquid-glass-tile rounded-2xl px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px]">
+              <p className="font-display text-xl sm:text-2xl font-bold leading-none text-white drop-shadow-xs">{monthEventsList.length}</p>
+              <p className="text-[11px] text-white/85 mt-1 whitespace-nowrap">กิจกรรมเดือนนี้</p>
             </div>
           </div>
         </section>
 
-        {/* Full Monthly Frosted-Glass Calendar */}
+        {/* Full Monthly Liquid Glass Calendar */}
         <section
-          className="rounded-2xl sm:rounded-3xl bg-white/12 backdrop-blur-md border border-white/22 p-3 sm:p-5 lg:p-6 shadow-2xl shadow-indigo-950/25 animate-fade-up stagger-2"
+          className="liquid-glass-shell overflow-hidden animate-fade-up stagger-2"
           aria-label="ปฏิทินกิจกรรมรายเดือน"
         >
+          <div className="relative z-10 bg-slate-950/24 p-3 sm:p-5 lg:p-6">
           {/* Calendar Toolbar */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3.5 sm:mb-4">
             <div className="flex items-center justify-between sm:justify-start gap-2">
@@ -317,14 +342,14 @@ export default function PublicCalendarPage() {
                   type="button"
                   onClick={() => setMonth((m) => addMonths(m, -1))}
                   aria-label="เดือนก่อนหน้า"
-                  className="min-h-9 w-9 rounded-xl bg-white/12 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors btn-press"
+                  className="min-h-9 w-9 rounded-full bg-white/16 hover:bg-white/28 border border-white/30 flex items-center justify-center text-white transition-colors btn-press"
                 >
                   <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setMonth(startOfMonth(today))}
-                  className="min-h-9 px-3 rounded-xl bg-white/16 hover:bg-white/28 border border-white/25 text-xs sm:text-sm font-semibold text-white whitespace-nowrap transition-colors btn-press"
+                  className="min-h-9 px-3.5 rounded-full bg-white/20 hover:bg-white/32 border border-white/35 text-xs sm:text-sm font-semibold text-white whitespace-nowrap transition-colors btn-press"
                 >
                   เดือนนี้
                 </button>
@@ -332,7 +357,7 @@ export default function PublicCalendarPage() {
                   type="button"
                   onClick={() => setMonth((m) => addMonths(m, 1))}
                   aria-label="เดือนถัดไป"
-                  className="min-h-9 w-9 rounded-xl bg-white/12 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors btn-press"
+                  className="min-h-9 w-9 rounded-full bg-white/16 hover:bg-white/28 border border-white/30 flex items-center justify-center text-white transition-colors btn-press"
                 >
                   <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -340,21 +365,21 @@ export default function PublicCalendarPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:justify-end gap-2.5 sm:gap-3">
-              <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 bg-white/12 border border-white/20 px-3 py-1.5 rounded-full whitespace-nowrap">
+              <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-xs font-medium text-white/95 bg-white/16 border border-white/28 px-3 py-1.5 rounded-full whitespace-nowrap">
                 <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[10px] leading-none shrink-0 shadow-xs">
                   !
                 </span>
-                <span>มีกิจกรรม — กดวันที่เพื่อดูรายละเอียด</span>
+                <span>มีกิจกรรม (กดดูรายละเอียด)</span>
               </div>
 
               <div
-                className="relative grid grid-cols-3 bg-indigo-950/30 border border-white/20 rounded-xl p-1 w-full sm:w-auto sm:min-w-[234px] shrink-0"
+                className="relative grid grid-cols-3 bg-slate-950/32 border border-white/28 rounded-full p-1 w-full sm:w-auto sm:min-w-[234px] shrink-0"
                 role="group"
                 aria-label="กรองตามระดับ"
               >
                 <span
                   aria-hidden
-                  className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-sm pointer-events-none will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  className="absolute top-1 bottom-1 left-1 rounded-full bg-white/95 shadow-sm pointer-events-none will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   style={{
                     width: `calc((100% - 0.5rem) / ${LEVEL_OPTIONS.length})`,
                     transform: `translate3d(${activeLevelIdx * 100}%, 0, 0)`,
@@ -366,10 +391,10 @@ export default function PublicCalendarPage() {
                     type="button"
                     onClick={() => setLevelFilter(value)}
                     aria-pressed={levelFilter === value}
-                    className={`relative z-10 px-3 min-h-8 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
+                    className={`relative z-10 px-3 min-h-8 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
                       levelFilter === value
-                        ? 'text-indigo-700'
-                        : 'text-white/80 hover:text-white'
+                        ? 'text-slate-900'
+                        : 'text-white/85 hover:text-white'
                     }`}
                   >
                     {label}
@@ -431,10 +456,10 @@ export default function PublicCalendarPage() {
                         aria-label={`วันที่ ${fmtDate(d)} มี ${dayItems.length} กิจกรรม กดเพื่อดูรายละเอียด`}
                         className={`group relative rounded-xl sm:rounded-2xl border min-h-13 sm:min-h-24 p-1 sm:p-2.5 flex flex-col items-center sm:items-stretch justify-center sm:justify-between text-center sm:text-left transition-all duration-200 hover:-translate-y-0.5 cursor-pointer btn-press ${
                           isToday
-                            ? 'bg-white border-white text-cobalt shadow-lg shadow-black/20'
+                            ? 'bg-white/95 border-white text-slate-900 shadow-lg shadow-slate-950/25'
                             : inCurrentMonth
-                              ? 'bg-white/22 hover:bg-white/32 border-white/45 text-white shadow-md shadow-indigo-950/20'
-                              : 'bg-white/10 hover:bg-white/20 border-white/20 text-white/65'
+                              ? 'bg-white/26 hover:bg-white/38 border-white/50 text-white shadow-md shadow-slate-950/20'
+                              : 'bg-white/12 hover:bg-white/22 border-white/24 text-white/70'
                         }`}
                       >
                         {/* เครื่องหมายตกใจสีแดง (!) มุมขวาบน */}
@@ -442,7 +467,7 @@ export default function PublicCalendarPage() {
                           {hasOpenOrUpcoming && (
                             <span className="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-70 animate-ping" />
                           )}
-                          <span className="relative inline-flex h-[18px] w-[18px] sm:h-6 sm:w-6 items-center justify-center rounded-full bg-rose-500 text-white font-black text-[10px] sm:text-xs leading-none shadow-md shadow-rose-950/40 ring-2 ring-indigo-700/85 group-hover:scale-110 transition-transform">
+                          <span className="relative inline-flex h-[18px] w-[18px] sm:h-6 sm:w-6 items-center justify-center rounded-full bg-rose-500 text-white font-black text-[10px] sm:text-xs leading-none shadow-md shadow-rose-950/40 ring-2 ring-white/85 group-hover:scale-110 transition-transform">
                             !
                           </span>
                         </span>
@@ -487,10 +512,10 @@ export default function PublicCalendarPage() {
                       key={d}
                       className={`rounded-xl sm:rounded-2xl border min-h-13 sm:min-h-24 p-1 sm:p-2.5 flex flex-col items-center sm:items-start justify-center sm:justify-between select-none ${
                         isToday
-                          ? 'bg-white border-white text-cobalt shadow-lg shadow-black/15'
+                          ? 'bg-white/95 border-white text-cobalt shadow-lg shadow-slate-950/20'
                           : inCurrentMonth
-                            ? 'bg-white/9 border-white/15 text-white/90'
-                            : 'bg-white/4 border-white/8 text-white/32'
+                            ? 'bg-white/12 border-white/20 text-white/92'
+                            : 'bg-white/5 border-white/10 text-white/38'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1">
@@ -509,8 +534,8 @@ export default function PublicCalendarPage() {
               </div>
 
               {nearestEventMonth && (
-                <div className="mt-4 flex items-center justify-between gap-3 flex-wrap rounded-2xl bg-white/12 border border-white/22 px-4 py-3 text-sm">
-                  <span className="text-sky-100/90">เดือน {fmtMonth(month)} ยังไม่มีกิจกรรมที่จัดขึ้น</span>
+                <div className="mt-4 flex items-center justify-between gap-3 flex-wrap rounded-2xl bg-white/18 border border-white/28 px-4 py-3 text-sm">
+                  <span className="text-white/90">เดือน {fmtMonth(month)} ยังไม่มีกิจกรรมที่จัดขึ้น</span>
                   <button
                     type="button"
                     onClick={() => setMonth(nearestEventMonth)}
@@ -523,6 +548,7 @@ export default function PublicCalendarPage() {
               )}
             </>
           )}
+          </div>
         </section>
 
         {/* Monthly Event List Cards */}
@@ -563,7 +589,7 @@ export default function PublicCalendarPage() {
                       monthEventsList.length >= 2
                         ? 'w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink'
                         : 'w-full'
-                    } group text-left bg-white/95 backdrop-blur-sm rounded-2xl border border-white/60 overflow-hidden shadow-lg shadow-indigo-950/20 hover:bg-white hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer`}
+                    } group text-left bg-white/92 rounded-2xl border border-white/80 overflow-hidden shadow-[0_16px_40px_-14px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer`}
                   >
                     {event.poster_url ? (
                       <img
@@ -653,17 +679,18 @@ export default function PublicCalendarPage() {
         )}
       </main>
 
-      {/* Glass Footer */}
-      <footer className="relative z-10 mt-8 bg-indigo-950/30 backdrop-blur-md border-t border-white/15 pb-[env(safe-area-inset-bottom)]">
-        <div className="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-sky-100/80 text-center sm:text-left">
+      {/* Floating Smoked Glass Footer */}
+      <div className="relative z-10 max-w-6xl w-full mx-auto px-3 sm:px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <footer className="rounded-2xl bg-slate-950/58 border border-white/22 px-4 sm:px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/90 text-center sm:text-left shadow-lg shadow-slate-950/25">
           <p>© {thaiYear} Puatc Ground · ระบบลงชื่อตัวแทนกิจกรรม วิทยาลัยเทคนิคปัว</p>
           <div className="flex items-center gap-4">
             <Link to="/about" className="hover:text-white font-medium">เกี่ยวกับเรา</Link>
             <Link to="/login" className="hover:text-white font-medium">เข้าสู่ระบบ</Link>
             <Link to="/register" className="text-amber-200 hover:text-white font-semibold">สมัครสมาชิก</Link>
           </div>
-        </div>
-      </footer>
+        </footer>
+      </div>
+      </div>
 
       {/* Modal รายละเอียดกิจกรรมของวันที่เลือก (ถ้ามี 2 กิจกรรมขึ้นไป เลื่อนซ้าย-ขวาได้) */}
       <Modal open={modalOpen} onClose={closeModal} title={modalTitle}>

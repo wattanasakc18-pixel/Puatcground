@@ -146,22 +146,22 @@ export default function RegisterPage() {
       {/* Header */}
       <div className="space-y-3 pb-1">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-slate-50 border border-line/90 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
             <Crest className="w-7 h-7" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-ink leading-tight tracking-tight">
+            <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
               สมัครสมาชิก
             </h1>
-            <p className="text-ink/60 text-xs sm:text-sm mt-0.5">
+            <p className="text-slate-700/80 text-xs sm:text-sm mt-0.5">
               กรอกข้อมูลนักศึกษาให้ครบถ้วนเพื่อใช้งานระบบ
             </p>
           </div>
         </div>
 
         {selectedEventTitle && (
-          <div className="flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
-            <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+          <div className="flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 backdrop-blur-sm px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
+            <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5 text-cobalt" aria-hidden />
             <p className="leading-relaxed">
               สมัครสมาชิกเสร็จแล้วจะพาไปลงชื่อกิจกรรม <strong className="font-semibold">"{selectedEventTitle}"</strong> ทันที
             </p>
@@ -181,14 +181,14 @@ export default function RegisterPage() {
 
       {/* Avatar picker */}
       <div className="flex items-center gap-4">
-        <label className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-slate-50 border border-dashed border-slate-300 hover:border-cobalt/60 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press">
+        <label className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white/55 border border-dashed border-white/85 hover:border-cobalt/65 backdrop-blur-sm flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
           {avatarPreview
             ? <img src={avatarPreview} alt="ตัวอย่างรูปโปรไฟล์" className="w-full h-full object-cover animate-scale-in" />
-            : <ImagePlus className="w-6 h-6 text-ink/40 group-hover:text-cobalt transition-colors" />}
+            : <ImagePlus className="w-6 h-6 text-slate-600/60 group-hover:text-cobalt transition-colors" />}
           <input type="file" accept="image/*" onChange={pickAvatar} className="absolute inset-0 opacity-0 cursor-pointer" aria-label="เลือกรูปโปรไฟล์" />
         </label>
-        <div className="text-sm text-ink/60">
-          <p className="font-medium text-ink">รูปโปรไฟล์ (ไม่บังคับ)</p>
+        <div className="text-sm text-slate-700/80">
+          <p className="font-medium text-slate-900">รูปโปรไฟล์ (ไม่บังคับ)</p>
           <p className="text-xs mt-0.5">ไฟล์รูปภาพไม่เกิน 2 MB</p>
           {errors.avatar && <p className="text-xs text-coral mt-0.5">{errors.avatar}</p>}
         </div>
@@ -232,10 +232,10 @@ export default function RegisterPage() {
       </Field>
 
       <Field label="ระดับชั้น" required error={errors.level}>
-        <div className="relative grid grid-cols-2 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80" role="group" aria-label="ระดับชั้น">
+        <div className="relative grid grid-cols-2 p-1 rounded-xl bg-slate-900/8 border border-white/65 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)]" role="group" aria-label="ระดับชั้น">
           <span
             aria-hidden
-            className={`absolute top-1 bottom-1 left-1 rounded-lg bg-cobalt shadow-sm shadow-cobalt/20 pointer-events-none will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`absolute top-1 bottom-1 left-1 rounded-lg liquid-glass-btn-primary pointer-events-none will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               LEVELS.includes(form.level) ? 'opacity-100' : 'opacity-0'
             }`}
             style={{
@@ -250,7 +250,7 @@ export default function RegisterPage() {
               onClick={() => setForm((f) => ({ ...f, level: lv }))}
               aria-pressed={form.level === lv}
               className={`relative z-10 min-h-10 rounded-lg font-semibold transition-colors duration-200 ${
-                form.level === lv ? 'text-white' : 'text-ink/70 hover:text-ink'
+                form.level === lv ? 'text-white' : 'text-slate-800/75 hover:text-slate-950'
               }`}
             >
               {lv}
@@ -308,16 +308,16 @@ export default function RegisterPage() {
         <Button
           type="submit"
           loading={submitting}
-          className="w-full min-h-12 text-base font-semibold rounded-xl shadow-sm hover:shadow-md transition-all"
+          className="liquid-glass-btn-primary shine-hover w-full min-h-12 text-base font-semibold rounded-xl transition-all"
         >
           สมัครสมาชิก
         </Button>
       </div>
 
-      <div className="pt-3 border-t border-line/70 text-center">
-        <p className="text-sm text-ink/60">
+      <div className="pt-3 border-t border-slate-900/10 text-center">
+        <p className="text-sm text-slate-700/80">
           มีบัญชีแล้ว?{' '}
-          <Link to={`/login${location.search}`} className="text-cobalt font-semibold hover:underline">
+          <Link to={`/login${location.search}`} className="text-slate-900 font-semibold hover:text-cobalt hover:underline transition-colors">
             เข้าสู่ระบบ
           </Link>
         </p>

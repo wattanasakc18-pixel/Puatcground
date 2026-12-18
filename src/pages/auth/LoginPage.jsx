@@ -54,22 +54,22 @@ export default function LoginPage() {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-11 h-11 rounded-xl bg-slate-50 border border-line/90 flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
           <Crest className="w-7 h-7" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-ink leading-tight tracking-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
             เข้าสู่ระบบ
           </h1>
-          <p className="text-ink/60 text-xs sm:text-sm mt-0.5">
+          <p className="text-slate-700/80 text-xs sm:text-sm mt-0.5">
             กรอกรหัสนักศึกษาและรหัสผ่านที่ลงทะเบียนไว้
           </p>
         </div>
       </div>
 
       {selectedEventTitle && (
-        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/8 border border-cobalt/20 px-3.5 py-2.5 text-xs text-cobalt animate-scale-in">
-          <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 backdrop-blur-sm px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
+          <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5 text-cobalt" aria-hidden />
           <p className="leading-relaxed">
             เข้าสู่ระบบแล้วจะพาไปที่กิจกรรม <strong className="font-semibold">"{selectedEventTitle}"</strong> ทันที
           </p>
@@ -146,19 +146,19 @@ export default function LoginPage() {
           <Button
             type="submit"
             loading={submitting}
-            className="w-full min-h-12 text-base font-semibold rounded-xl shadow-sm hover:shadow-md transition-all"
+            className="liquid-glass-btn-primary shine-hover w-full min-h-12 text-base font-semibold rounded-xl transition-all"
           >
             เข้าสู่ระบบ
           </Button>
         </div>
       </form>
 
-      <div className="mt-6 pt-4 border-t border-line/70 text-center">
-        <p className="text-sm text-ink/60">
+      <div className="mt-6 pt-4 border-t border-slate-900/10 text-center">
+        <p className="text-sm text-slate-700/80">
           ยังไม่มีบัญชี?{' '}
           <Link
             to={`/register${location.search}`}
-            className="text-cobalt font-semibold hover:underline"
+            className="text-slate-900 font-semibold hover:text-cobalt hover:underline transition-colors"
           >
             สมัครสมาชิก
           </Link>
