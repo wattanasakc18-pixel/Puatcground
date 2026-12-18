@@ -23,7 +23,6 @@ export default function AuthLayout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [completing, setCompleting] = useState(false);
-  const scrollRef = useRef(null);
 
   const prevPathRef = useRef(pathname);
   const slideDirRef = useRef('none');
@@ -38,19 +37,6 @@ export default function AuthLayout() {
   const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
 
   useEffect(() => {
-    const root = document.documentElement;
-    const nextCount = Number(root.dataset.liquidGlassCount || 0) + 1;
-    root.dataset.liquidGlassCount = String(nextCount);
-    root.classList.add('liquid-glass-page');
-    return () => {
-      const rem = Math.max(0, Number(root.dataset.liquidGlassCount || 1) - 1);
-      root.dataset.liquidGlassCount = String(rem);
-      if (rem === 0) root.classList.remove('liquid-glass-page');
-    };
-  }, []);
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname]);
 
@@ -71,37 +57,35 @@ export default function AuthLayout() {
         : '';
 
   return (
-    <div className="relative h-dvh flex flex-col overflow-hidden bg-slate-900">
-      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวคมชัดเป็นฉากหลัง เพื่อให้กระจก Liquid Glass มีมิติหักเหแสงจริง */}
-      <div className="absolute inset-0 pointer-events-none select-none overflow-hidden transform-gpu" aria-hidden>
+    <div className="relative min-h-dvh flex flex-col bg-bg">
+      {/* ภาพมุมสูงวิทยาลัยเทคนิคปัวคมชัดเป็นธรรมชาติ ไม่มีหมอกขาวขุ่นทับ เพื่อให้กระจก Liquid Glass มีมิติจริง */}
+      <div className="fixed inset-0 pointer-events-none select-none overflow-hidden" aria-hidden>
         <img
           src="/college-aerial.jpg"
           alt=""
           decoding="async"
-          className="w-full h-full object-cover object-center scale-[1.03]"
+          className="w-full h-full object-cover object-center"
         />
-        {/* ฟิล์มโปร่งใสโทนธรรมชาติบาง ๆ (ไม่มีสีม่วงทับ) เพื่อขับมิติของกระจก Liquid Glass */}
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(15, 23, 42, 0.36) 0%, rgba(15, 23, 42, 0.18) 45%, rgba(15, 23, 42, 0.44) 100%)',
+              'linear-gradient(180deg, rgba(15, 23, 42, 0.10) 0%, rgba(15, 23, 42, 0.06) 50%, rgba(15, 23, 42, 0.18) 100%)',
           }}
         />
       </div>
 
-      {/* Top Glass Header (อยู่นอกชั้น scroll เพื่อให้เต็มขอบขวาไม่แหว่ง) */}
-      <header className="relative z-30 shrink-0 bg-slate-950/24 backdrop-blur-xl border-b border-white/20">
-        <div className="max-w-6xl mx-auto px-3 sm:px-5 h-15 sm:h-16 flex items-center justify-between gap-3">
+      {/* Top Light Header สอดคล้องกับ Navbar ด้านในเว็บ (ไม่ใช้ backdrop-blur เพื่อกันกระพริบบน Chrome Windows) */}
+      <header className="sticky top-0 z-30 shrink-0 bg-white/95 border-b border-slate-200/80 shadow-xs">
+        <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" aria-hidden />
+        <div className="max-w-6xl mx-auto px-3 sm:px-5 h-14 sm:h-15 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
-            <div className="p-1 rounded-xl bg-white/90 shadow-md shrink-0 transition-transform duration-300 group-hover:scale-105">
-              <Crest className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
+            <Crest className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 transition-transform duration-300 group-hover:scale-105" />
             <div className="leading-tight min-w-0">
-              <span className="font-bold text-[15px] sm:text-lg tracking-tight text-white drop-shadow-xs block truncate">
+              <span className="font-bold text-[15px] sm:text-lg tracking-tight text-ink block truncate">
                 Puatc Ground
               </span>
-              <span className="text-[10px] sm:text-[11px] text-white/80 font-medium block truncate">
+              <span className="text-[10px] sm:text-[11px] text-ink/55 font-medium block truncate">
                 วิทยาลัยเทคนิคปัว
               </span>
             </div>
@@ -109,28 +93,26 @@ export default function AuthLayout() {
 
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold text-white bg-white/18 hover:bg-white/28 border border-white/35 backdrop-blur-md shadow-sm whitespace-nowrap transition-all btn-press shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold text-ink bg-white/85 hover:bg-white hover:text-cobalt border border-slate-200/90 hover:border-cobalt/35 shadow-2xs whitespace-nowrap transition-all btn-press shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden />
-            <CalendarDays className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block" aria-hidden />
+            <CalendarDays className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block text-cobalt" aria-hidden />
             <span>ดูปฏิทินกิจกรรม</span>
           </Link>
         </div>
       </header>
 
-      {/* ชั้นเลื่อนหน้าจอพร้อม Liquid Glass Scrollbar โปร่งใสเต็มจอ */}
-      <div ref={scrollRef} className="relative z-10 flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-none flex flex-col liquid-glass-scroll">
       {/* Floating Single Liquid Glass Card */}
       <div
         id="auth-form-panel"
         className="relative z-10 flex-1 flex items-center justify-center px-3.5 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom))]"
       >
         <main
-          className={`w-full mx-auto transition-[max-width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`w-full mx-auto animate-fade-in transition-[max-width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isRegister ? 'max-w-xl' : 'max-w-md'
           }`}
         >
-          <div className="liquid-glass-shell overflow-hidden animate-card-enter">
+          <div className="liquid-glass-shell overflow-hidden">
             {/* กระจกฝ้านมสว่าง (พื้นที่ฟอร์ม) */}
             <section className="liquid-glass-right relative z-10 p-5 sm:p-8 flex flex-col justify-center">
               {/* แถบสลับโหมด เข้าสู่ระบบ ↔ สมัครสมาชิก แบบกระจกสไลด์ */}
@@ -194,7 +176,6 @@ export default function AuthLayout() {
             </section>
           </div>
         </main>
-      </div>
       </div>
     </div>
   );

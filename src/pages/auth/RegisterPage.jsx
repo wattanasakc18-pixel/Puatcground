@@ -160,7 +160,7 @@ export default function RegisterPage() {
         </div>
 
         {selectedEventTitle && (
-          <div className="flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 backdrop-blur-sm px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
+          <div className="flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
             <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5 text-cobalt" aria-hidden />
             <p className="leading-relaxed">
               สมัครสมาชิกเสร็จแล้วจะพาไปลงชื่อกิจกรรม <strong className="font-semibold">"{selectedEventTitle}"</strong> ทันที
@@ -181,7 +181,7 @@ export default function RegisterPage() {
 
       {/* Avatar picker */}
       <div className="flex items-center gap-4">
-        <label className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white/55 border border-dashed border-white/85 hover:border-cobalt/65 backdrop-blur-sm flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
+        <label className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white/60 border border-dashed border-white/85 hover:border-cobalt/65 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
           {avatarPreview
             ? <img src={avatarPreview} alt="ตัวอย่างรูปโปรไฟล์" className="w-full h-full object-cover animate-scale-in" />
             : <ImagePlus className="w-6 h-6 text-slate-600/60 group-hover:text-cobalt transition-colors" />}

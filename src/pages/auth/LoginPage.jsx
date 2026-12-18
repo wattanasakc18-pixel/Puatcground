@@ -68,7 +68,7 @@ export default function LoginPage() {
       </div>
 
       {selectedEventTitle && (
-        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 backdrop-blur-sm px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
+        <div className="mb-5 flex items-start gap-2.5 rounded-2xl bg-cobalt/12 border border-cobalt/25 px-3.5 py-2.5 text-xs text-blue-900 animate-scale-in">
           <CalendarCheck2 className="w-4 h-4 shrink-0 mt-0.5 text-cobalt" aria-hidden />
           <p className="leading-relaxed">
             เข้าสู่ระบบแล้วจะพาไปที่กิจกรรม <strong className="font-semibold">"{selectedEventTitle}"</strong> ทันที

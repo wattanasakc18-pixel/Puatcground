@@ -242,9 +242,9 @@ export default function AppLayout({ children }) {
           aria-hidden
         />
       )}
-      <header className="sticky top-0 z-40 bg-white/85 backdrop-blur-md border-b border-line/80 shadow-[0_4px_20px_-8px_rgb(37_99_235/0.12)]">
+      <header className="sticky top-0 z-40 bg-white/95 border-b border-line/80 shadow-xs">
         {/* แถบสีไล่ระดับด้านบนสุด */}
-        <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 animate-gradient" aria-hidden />
+        <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" aria-hidden />
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-3 lg:px-4">
           <div className="flex items-center gap-2 lg:gap-3 h-14">
             {/* Logo */}
