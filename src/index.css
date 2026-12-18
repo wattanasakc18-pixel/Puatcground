@@ -141,6 +141,171 @@
   100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
+@keyframes splash-crest-in {
+  0%   { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.76); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes splash-orbit {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes splash-ring-breath {
+  0%, 100% { opacity: 0.42; transform: scale(0.95); }
+  50%      { opacity: 0.88; transform: scale(1.06); }
+}
+
+@keyframes splash-text-up {
+  0%   { opacity: 0; transform: translate3d(0, 105%, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes splash-badge-pop {
+  0%   { opacity: 0; transform: scale(0.35) rotate(-18deg); }
+  70%  { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes home-zoom-in {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.92); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes nav-drop-in {
+  0%   { opacity: 0; transform: translate3d(0, -10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes bottom-bar-in {
+  0%   { opacity: 0; transform: translate3d(0, 100%, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes warp-ring-out {
+  0%   { opacity: 0.75; transform: scale(0.75); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+
+@keyframes lux-ring-draw {
+  0%   { stroke-dashoffset: 380; opacity: 0; }
+  20%  { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+@keyframes lux-orbit-cw {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes lux-orbit-ccw {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+
+@keyframes lux-glint {
+  0%   { transform: translate3d(-150%, 0, 0) skewX(-24deg); opacity: 0; }
+  25%  { opacity: 0.9; }
+  100% { transform: translate3d(250%, 0, 0) skewX(-24deg); opacity: 0; }
+}
+
+@keyframes lux-line-expand {
+  0%   { transform: scaleX(0); opacity: 0; }
+  20%  { opacity: 1; }
+  100% { transform: scaleX(1); opacity: 1; }
+}
+
+.animate-home-zoom-in {
+  animation: home-zoom-in 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-nav-drop-in {
+  animation: nav-drop-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-bottom-bar-in {
+  animation: bottom-bar-in 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-lux-ring-draw {
+  animation: lux-ring-draw 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-lux-orbit-cw {
+  animation: lux-orbit-cw 14s linear infinite;
+  will-change: transform;
+}
+
+.animate-lux-orbit-ccw {
+  animation: lux-orbit-ccw 20s linear infinite;
+  will-change: transform;
+}
+
+.animate-lux-glint {
+  animation: lux-glint 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-lux-line {
+  animation: lux-line-expand 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-warp-ring {
+  animation: warp-ring-out 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* 3D Card Flip helpers สำหรับแอนิเมชันพลิกการ์ด Login กลับหลัง */
+.auth-flip-scene {
+  perspective: 1400px;
+}
+
+.auth-flip-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.auth-flip-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.auth-flip-back {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+.animate-splash-crest {
+  animation: splash-crest-in 0.62s cubic-bezier(0.22, 1.24, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-splash-orbit {
+  animation: splash-orbit 1.3s linear infinite;
+  will-change: transform;
+}
+
+.animate-splash-breath {
+  animation: splash-ring-breath 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-splash-text {
+  animation: splash-text-up 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-splash-badge {
+  animation: splash-badge-pop 0.48s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 .animate-progress-slide {
   animation: progress-slide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   will-change: transform;

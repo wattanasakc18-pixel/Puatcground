@@ -29,6 +29,7 @@ import { usePublicCalendarEvents } from '../hooks/useQueries.js';
 import Crest from '../components/Crest.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import Button from '../components/ui/Button.jsx';
+import AuthDrawer, { useIsSplitViewport } from '../components/auth/AuthDrawer.jsx';
 
 // สีประจำวันแบบไทย (อา.=แดง, จ.=เหลือง, อ.=ชมพู, พ.=เขียว, พฤ.=ส้ม, ศ.=ฟ้า, ส.=ม่วง)
 const WEEKDAY_THEMES = [
@@ -60,8 +61,10 @@ function overallRegStatus(levels = []) {
   return null;
 }
 
-export default function PublicCalendarPage() {
+export default function PublicCalendarPage({ authMode = null }) {
   const navigate = useNavigate();
+  const isSplitViewport = useIsSplitViewport();
+  const splitOpen = isSplitViewport && Boolean(authMode);
   const today = todayStr();
   const [month, setMonth] = useState(() => startOfMonth(today));
   const [levelFilter, setLevelFilter] = useState('all');
@@ -265,15 +268,23 @@ export default function PublicCalendarPage() {
               <span>เกี่ยวกับ</span>
             </Link>
             <Link
-              to="/login"
-              className="inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold text-ink bg-white/85 hover:bg-white hover:text-cobalt border border-slate-200/90 hover:border-cobalt/35 shadow-2xs whitespace-nowrap transition-all btn-press"
+              to={authMode === 'login' ? '/' : '/login'}
+              aria-current={authMode === 'login' ? 'page' : undefined}
+              className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold border shadow-2xs whitespace-nowrap transition-all btn-press ${
+                authMode === 'login'
+                  ? 'text-cobalt bg-cobalt/10 border-cobalt/40 ring-2 ring-cobalt/15'
+                  : 'text-ink bg-white/85 hover:bg-white hover:text-cobalt border-slate-200/90 hover:border-cobalt/35'
+              }`}
             >
               <LogIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block text-cobalt" aria-hidden />
               <span>เข้าสู่ระบบ</span>
             </Link>
             <Link
-              to="/register"
-              className="liquid-glass-btn-primary shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-bold text-white whitespace-nowrap transition-all btn-press"
+              to={authMode === 'register' ? '/' : '/register'}
+              aria-current={authMode === 'register' ? 'page' : undefined}
+              className={`liquid-glass-btn-primary shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-bold text-white whitespace-nowrap transition-all btn-press ${
+                authMode === 'register' ? 'ring-2 ring-indigo-300/80 ring-offset-1' : ''
+              }`}
             >
               <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:inline-block" aria-hidden />
               <span>สมัครสมาชิก</span>
@@ -282,33 +293,48 @@ export default function PublicCalendarPage() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-5 sm:space-y-6">
-        {/* Hero Header */}
+      {/* โครงสร้างหลัก: Hero เต็มความกว้างด้านบน -> ปฏิทิน (ซ้าย) กับแผง Auth (ขวา) อยู่ระดับเดียวกันเป๊ะ -> Footer ด้านล่าง */}
+      <div className="relative z-10 flex-1 flex flex-col w-full overflow-x-clip">
+        <main
+          className={`flex-1 w-full mx-auto py-5 sm:py-7 space-y-5 sm:space-y-6 transition-[max-width,padding] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            splitOpen ? 'max-w-[1360px] px-3 lg:px-5' : 'max-w-6xl px-3 sm:px-5'
+          }`}
+        >
+        {/* Hero Header — เต็มความกว้างเหนือแถวปฏิทิน+แผงเข้าสู่ระบบ ไม่บีบลงฝั่งซ้าย */}
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-cobalt bg-white/94 border border-white rounded-full px-3.5 py-1 shadow-xs">
-              <CalendarDays className="w-3.5 h-3.5" aria-hidden />
+              <CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden />
               <span>ปฏิทินกิจกรรม · วิทยาลัยเทคนิคปัว</span>
             </span>
-            <h1 className="font-display font-bold text-2xl sm:text-3xl lg:text-4xl leading-tight tracking-tight text-white [text-shadow:0_2px_14px_rgba(15,23,42,0.65)]">
+            <h1 className="font-display font-bold leading-tight tracking-tight text-white [text-shadow:0_2px_14px_rgba(15,23,42,0.65)] text-2xl sm:text-3xl lg:text-4xl">
               ตารางกิจกรรมทั้งหมด
             </h1>
-            <p className="text-white/95 text-sm sm:text-base leading-relaxed font-medium text-balance [text-shadow:0_1px_10px_rgba(15,23,42,0.7)]">
-              ติดตามกำหนดการและสมัครเข้าร่วมกิจกรรมของวิทยาลัยได้ในที่เดียว
+            <p className="text-white/95 leading-relaxed font-medium text-balance [text-shadow:0_1px_10px_rgba(15,23,42,0.7)] text-sm sm:text-base">
+              ติดตามกำหนดการและสมัครเข้าร่วมกิจกรรม<span className="inline-block">ของวิทยาลัยได้ในที่เดียว</span>
             </p>
           </div>
 
           <div className="grid grid-cols-2 md:flex items-center gap-2.5 w-full md:w-auto shrink-0">
-            <div className="rounded-2xl bg-white/92 border border-indigo-200/80 px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px] shadow-sm">
+            <div className="rounded-2xl bg-white/92 border border-indigo-200/80 px-3 sm:px-4 py-2 text-center md:min-w-[116px] shadow-sm">
               <p className="font-display text-xl sm:text-2xl font-bold leading-none bg-gradient-to-r from-cobalt to-indigo-600 bg-clip-text text-transparent">{openCount}</p>
               <p className="text-[11px] text-ink/70 font-medium mt-1 whitespace-nowrap">กำลังเปิดรับสมัคร</p>
             </div>
-            <div className="rounded-2xl bg-white/92 border border-violet-200/80 px-3.5 sm:px-5 py-2.5 text-center md:min-w-[125px] shadow-sm">
+            <div className="rounded-2xl bg-white/92 border border-violet-200/80 px-3 sm:px-4 py-2 text-center md:min-w-[116px] shadow-sm">
               <p className="font-display text-xl sm:text-2xl font-bold leading-none bg-gradient-to-r from-indigo-600 to-fuchsia-600 bg-clip-text text-transparent">{monthEventsList.length}</p>
               <p className="text-[11px] text-ink/70 font-medium mt-1 whitespace-nowrap">กิจกรรมเดือนนี้</p>
             </div>
           </div>
         </section>
+
+        {/* แถวแบ่งครึ่งจอ: หัวการ์ดปฏิทินฝั่งซ้ายกับหัวการ์ดเข้าสู่ระบบ/สมัครสมาชิกฝั่งขวาอยู่ระดับเดียวกันเป๊ะ */}
+        <div
+          className={`flex items-start w-full transition-[gap] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            splitOpen ? 'gap-3 lg:gap-4 xl:gap-5' : 'gap-0'
+          }`}
+        >
+        {/* ฝั่งซ้าย: ปฏิทินกิจกรรม + รายการกิจกรรมเดือนนี้ (ใช้ @container ปรับตามความกว้างคอลัมน์จริง) */}
+        <div className="@container flex-1 min-w-0 space-y-5 sm:space-y-6">
 
         {/* Full Monthly Soft Light Liquid Glass Calendar */}
         <section
@@ -316,25 +342,25 @@ export default function PublicCalendarPage() {
           aria-label="ปฏิทินกิจกรรมรายเดือน"
         >
           {/* แถบหัวปฏิทินไล่เฉดสีม่วง-อินดิโก้ เชื่อมโทนสีเดียวกับหน้าหลักด้านใน */}
-          <div className="relative z-10 bg-gradient-to-r from-blue-600/92 via-indigo-600/92 to-fuchsia-600/88 px-3.5 py-3.5 sm:px-5 sm:py-4 lg:px-6 border-b border-white/30">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              <div className="flex items-center justify-between sm:justify-start gap-2">
-                <h2 className="font-display font-bold text-base sm:text-xl text-white whitespace-nowrap sm:order-2 sm:ml-1.5">
+          <div className="relative z-10 bg-gradient-to-r from-blue-600/92 via-indigo-600/92 to-fuchsia-600/88 border-b border-white/30 px-3 py-3 @[560px]:px-5 @[560px]:py-4 @[900px]:px-6">
+            <div className="flex flex-col @[840px]:flex-row @[840px]:items-center justify-between gap-2.5 @[840px]:gap-3">
+              <div className="flex items-center justify-between @[520px]:justify-start gap-2">
+                <h2 className="font-display font-bold text-white whitespace-nowrap text-base @[520px]:text-xl @[520px]:order-2 @[520px]:ml-1.5">
                   {fmtMonth(month)}
                 </h2>
-                <div className="flex items-center gap-1 sm:gap-1.5 sm:order-1">
+                <div className="flex items-center gap-1 @[520px]:gap-1.5 @[520px]:order-1">
                   <button
                     type="button"
                     onClick={() => setMonth((m) => addMonths(m, -1))}
                     aria-label="เดือนก่อนหน้า"
-                    className="min-h-9 w-9 rounded-full bg-white/18 hover:bg-white/30 border border-white/35 flex items-center justify-center text-white transition-colors btn-press"
+                    className="min-h-8 w-8 @[520px]:min-h-9 @[520px]:w-9 rounded-full bg-white/18 hover:bg-white/30 border border-white/35 flex items-center justify-center text-white transition-colors btn-press"
                   >
-                    <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <ChevronLeft className="w-4 h-4 @[520px]:w-5 @[520px]:h-5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setMonth(startOfMonth(today))}
-                    className="min-h-9 px-3.5 rounded-full bg-white/22 hover:bg-white/34 border border-white/40 text-xs sm:text-sm font-semibold text-white whitespace-nowrap transition-colors btn-press"
+                    className="min-h-8 px-2.5 @[520px]:min-h-9 @[520px]:px-3 rounded-full bg-white/22 hover:bg-white/34 border border-white/40 text-xs @[520px]:text-sm font-semibold text-white whitespace-nowrap transition-colors btn-press"
                   >
                     เดือนนี้
                   </button>
@@ -342,15 +368,15 @@ export default function PublicCalendarPage() {
                     type="button"
                     onClick={() => setMonth((m) => addMonths(m, 1))}
                     aria-label="เดือนถัดไป"
-                    className="min-h-9 w-9 rounded-full bg-white/18 hover:bg-white/30 border border-white/35 flex items-center justify-center text-white transition-colors btn-press"
+                    className="min-h-8 w-8 @[520px]:min-h-9 @[520px]:w-9 rounded-full bg-white/18 hover:bg-white/30 border border-white/35 flex items-center justify-center text-white transition-colors btn-press"
                   >
-                    <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <ChevronRight className="w-4 h-4 @[520px]:w-5 @[520px]:h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between lg:justify-end gap-2.5 sm:gap-3">
-                <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-xs font-medium text-white bg-white/18 border border-white/30 px-3 py-1.5 rounded-full whitespace-nowrap">
+              <div className="flex flex-col @[560px]:flex-row @[560px]:items-center @[560px]:justify-between @[840px]:justify-end gap-2 @[560px]:gap-3">
+                <div className="inline-flex items-center justify-center @[560px]:justify-start gap-1.5 text-[11px] @[520px]:text-xs font-medium text-white bg-white/18 border border-white/30 px-3 py-1.5 rounded-full whitespace-nowrap">
                   <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500 text-white font-black text-[10px] leading-none shrink-0 shadow-xs ring-1 ring-white/70">
                     !
                   </span>
@@ -358,7 +384,7 @@ export default function PublicCalendarPage() {
                 </div>
 
                 <div
-                  className="relative grid grid-cols-3 bg-indigo-950/28 border border-white/30 rounded-full p-1 w-full sm:w-auto sm:min-w-[234px] shrink-0"
+                  className="relative grid grid-cols-3 bg-indigo-950/28 border border-white/30 rounded-full p-1 shrink-0 w-full @[560px]:w-auto @[560px]:min-w-[220px]"
                   role="group"
                   aria-label="กรองตามระดับ"
                 >
@@ -376,7 +402,7 @@ export default function PublicCalendarPage() {
                       type="button"
                       onClick={() => setLevelFilter(value)}
                       aria-pressed={levelFilter === value}
-                      className={`relative z-10 px-3 min-h-8 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
+                      className={`relative z-10 px-2 @[520px]:px-3 min-h-8 rounded-full text-xs @[520px]:text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
                         levelFilter === value
                           ? 'text-indigo-700'
                           : 'text-white/90 hover:text-white'
@@ -390,7 +416,7 @@ export default function PublicCalendarPage() {
             </div>
           </div>
 
-          <div className="relative z-10 p-3 sm:p-5 lg:p-6">
+          <div className="relative z-10 p-2.5 @[560px]:p-4 @[760px]:p-5 @[960px]:p-6">
 
           {calendarQuery.isLoading ? (
             <div className="py-12 text-center text-sm text-ink/65">กำลังโหลดปฏิทินกิจกรรม...</div>
@@ -408,11 +434,11 @@ export default function PublicCalendarPage() {
           ) : (
             <>
               {/* Weekday Header (สีประจำวัน อา.–ส.) */}
-              <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 sm:mb-2">
+              <div className="grid grid-cols-7 gap-1 @[560px]:gap-1.5 @[760px]:gap-2 mb-1.5 @[560px]:mb-2">
                 {WEEKDAY_LABELS.map((label, i) => (
                   <div
                     key={label}
-                    className={`text-center text-[11px] sm:text-sm font-bold py-1.5 rounded-lg border shadow-xs ${WEEKDAY_THEMES[i] ?? WEEKDAY_THEMES[0]}`}
+                    className={`text-center font-bold py-1 @[560px]:py-1.5 rounded-lg border shadow-xs text-[11px] @[560px]:text-xs @[760px]:text-sm ${WEEKDAY_THEMES[i] ?? WEEKDAY_THEMES[0]}`}
                   >
                     {label}
                   </div>
@@ -420,7 +446,7 @@ export default function PublicCalendarPage() {
               </div>
 
               {/* Day Cells Grid (สลับเดือนแบบ fade-in ลื่น ไม่กระพริบ) */}
-              <div key={month} className="grid grid-cols-7 gap-1 sm:gap-2 animate-fade-in">
+              <div key={month} className="grid grid-cols-7 gap-1 @[560px]:gap-1.5 @[760px]:gap-2 animate-fade-in">
                 {days.map((d) => {
                   const inCurrentMonth = d.slice(0, 7) === monthPrefix;
                   const isToday = d === today;
@@ -438,7 +464,7 @@ export default function PublicCalendarPage() {
                           setSelectedDate(d);
                         }}
                         aria-label={`วันที่ ${fmtDate(d)} มี ${dayItems.length} กิจกรรม กดเพื่อดูรายละเอียด`}
-                        className={`group relative rounded-xl sm:rounded-2xl border min-h-13 sm:min-h-24 p-1 sm:p-2.5 flex flex-col items-center sm:items-stretch justify-center sm:justify-between text-center sm:text-left transition-colors duration-200 cursor-pointer ${
+                        className={`group relative border flex flex-col transition-colors duration-200 cursor-pointer rounded-xl @[620px]:rounded-2xl min-h-12 @[440px]:min-h-14 @[620px]:min-h-20 @[760px]:min-h-24 p-1 @[620px]:p-2 @[760px]:p-2.5 items-center @[620px]:items-stretch justify-center @[620px]:justify-between text-center @[620px]:text-left ${
                           isToday
                             ? 'bg-white border-cobalt/65 text-ink ring-2 ring-cobalt/15 shadow-md shadow-cobalt/12'
                             : inCurrentMonth
@@ -447,25 +473,25 @@ export default function PublicCalendarPage() {
                         }`}
                       >
                         {/* เครื่องหมายตกใจสีแดง (!) มุมขวาบน (คงที่ ไม่ใช้ animate-ping เพื่อกัน Chrome กระพริบสี่เหลี่ยม) */}
-                        <span className="absolute -top-1 -right-1 sm:-top-1.5 sm:-right-1.5 flex h-[18px] w-[18px] sm:h-6 sm:w-6 items-center justify-center">
-                          <span className="relative inline-flex h-[18px] w-[18px] sm:h-6 sm:w-6 items-center justify-center rounded-full bg-rose-500 text-white font-black text-[10px] sm:text-xs leading-none shadow-md shadow-rose-500/35 ring-2 ring-white">
+                        <span className="absolute -top-1 -right-1 @[760px]:-top-1.5 @[760px]:-right-1.5 flex items-center justify-center h-[18px] w-[18px] @[620px]:h-5 @[620px]:w-5 @[760px]:h-6 @[760px]:w-6">
+                          <span className="relative inline-flex items-center justify-center rounded-full bg-rose-500 text-white font-black leading-none shadow-md shadow-rose-500/35 ring-2 ring-white h-[18px] w-[18px] text-[10px] @[620px]:h-5 @[620px]:w-5 @[620px]:text-[11px] @[760px]:h-6 @[760px]:w-6 @[760px]:text-xs">
                             !
                           </span>
                         </span>
 
-                        <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1">
-                          <span className={`font-bold text-sm sm:text-base leading-none ${isToday ? 'text-cobalt' : 'text-ink'}`}>
+                        <div className="flex flex-col @[620px]:flex-row items-center gap-0.5 @[620px]:gap-1">
+                          <span className={`font-bold text-sm @[620px]:text-base leading-none ${isToday ? 'text-cobalt' : 'text-ink'}`}>
                             {dayNum}
                           </span>
                           {isToday && (
-                            <span className="text-[9px] sm:text-[10px] font-bold text-cobalt sm:bg-cobalt/10 sm:px-1.5 sm:py-0.5 sm:rounded-md leading-none">
+                            <span className="text-[9px] @[620px]:text-[10px] @[620px]:bg-cobalt/10 @[620px]:px-1.5 @[620px]:py-0.5 @[620px]:rounded-md font-bold text-cobalt leading-none">
                               วันนี้
                             </span>
                           )}
                         </div>
 
-                        {/* Desktop event title preview */}
-                        <div className="hidden sm:flex flex-col gap-1 mt-1.5 w-full overflow-hidden">
+                        {/* Event title preview เมื่อคอลัมน์ปฏิทินกว้างพอ (>= 620px) */}
+                        <div className="hidden @[620px]:flex flex-col gap-1 mt-1.5 w-full overflow-hidden">
                           {dayItems.slice(0, 2).map(({ event }) => (
                             <span
                               key={event.id}
@@ -487,7 +513,7 @@ export default function PublicCalendarPage() {
                   return (
                     <div
                       key={d}
-                      className={`rounded-xl sm:rounded-2xl border min-h-13 sm:min-h-24 p-1 sm:p-2.5 flex flex-col items-center sm:items-start justify-center sm:justify-between select-none ${
+                      className={`border flex flex-col select-none rounded-xl @[620px]:rounded-2xl min-h-12 @[440px]:min-h-14 @[620px]:min-h-20 @[760px]:min-h-24 p-1 @[620px]:p-2 @[760px]:p-2.5 items-center @[620px]:items-start justify-center @[620px]:justify-between ${
                         isToday
                           ? 'bg-white border-cobalt/65 text-cobalt ring-2 ring-cobalt/15 shadow-md shadow-cobalt/10'
                           : inCurrentMonth
@@ -495,12 +521,12 @@ export default function PublicCalendarPage() {
                             : 'bg-white/24 border-white/45 text-ink/35'
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1">
-                        <span className={`text-sm sm:text-base leading-none ${isToday ? 'font-bold text-cobalt' : 'font-semibold'}`}>
+                      <div className="flex flex-col @[620px]:flex-row items-center gap-0.5 @[620px]:gap-1">
+                        <span className={`text-sm @[620px]:text-base leading-none ${isToday ? 'font-bold text-cobalt' : 'font-semibold'}`}>
                           {dayNum}
                         </span>
                         {isToday && (
-                          <span className="text-[9px] sm:text-[10px] font-bold text-cobalt sm:bg-cobalt/10 sm:px-1.5 sm:py-0.5 sm:rounded-md leading-none">
+                          <span className="text-[9px] @[620px]:text-[10px] @[620px]:bg-cobalt/10 @[620px]:px-1.5 @[620px]:py-0.5 @[620px]:rounded-md font-bold text-cobalt leading-none">
                             วันนี้
                           </span>
                         )}
@@ -532,10 +558,10 @@ export default function PublicCalendarPage() {
         {monthEventsList.length > 0 && (
           <section className="space-y-3" aria-label="รายการกิจกรรมเดือนนี้">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-ink inline-flex items-center gap-2 bg-white/94 border border-white px-3.5 py-1.5 rounded-2xl shadow-xs">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/25" aria-hidden />
-                <span>กิจกรรมในเดือน {fmtMonth(month)}</span>
-                <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2.5 py-0.5 rounded-full">
+              <h2 className="text-sm @[520px]:text-lg font-bold text-ink inline-flex items-center gap-2 bg-white/94 border border-white px-3 @[520px]:px-3.5 py-1.5 rounded-2xl shadow-xs">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/25 shrink-0" aria-hidden />
+                <span className="truncate">กิจกรรมในเดือน {fmtMonth(month)}</span>
+                <span className="text-xs font-semibold bg-cobalt/10 text-cobalt px-2 @[520px]:px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   {monthEventsList.length} รายการ
                 </span>
               </h2>
@@ -546,8 +572,8 @@ export default function PublicCalendarPage() {
               onScroll={handleMonthRailScroll}
               className={
                 monthEventsList.length >= 2
-                  ? '-mx-3 px-3 pb-1 flex gap-3 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4 sm:overflow-visible'
-                  : 'grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3'
+                  ? '-mx-3 px-3 pb-1 flex gap-3 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar @[560px]:mx-0 @[560px]:px-0 @[560px]:pb-0 @[560px]:grid @[560px]:grid-cols-2 @[920px]:grid-cols-3 @[560px]:gap-4 @[560px]:overflow-visible'
+                  : 'grid gap-3.5 @[560px]:gap-4 @[560px]:grid-cols-2 @[920px]:grid-cols-3'
               }
             >
               {monthEventsList.map((item) => {
@@ -564,7 +590,7 @@ export default function PublicCalendarPage() {
                     }}
                     className={`${
                       monthEventsList.length >= 2
-                        ? 'w-[82vw] max-w-[320px] shrink-0 snap-center sm:w-auto sm:max-w-none sm:shrink'
+                        ? 'w-[84%] max-w-[310px] shrink-0 snap-center @[560px]:w-auto @[560px]:max-w-none @[560px]:shrink'
                         : 'w-full'
                     } group text-left bg-white/88 rounded-2xl border border-white/95 overflow-hidden shadow-[0_12px_32px_-12px_rgba(37,99,235,0.16)] hover:bg-white hover:border-cobalt/35 hover:-translate-y-0.5 transition-all flex flex-col cursor-pointer`}
                   >
@@ -611,9 +637,9 @@ export default function PublicCalendarPage() {
               })}
             </div>
 
-            {/* แถบเลื่อนซ้าย-ขวาบนมือถือเมื่อเดือนนี้มี 2 กิจกรรมขึ้นไป */}
+            {/* แถบเลื่อนซ้าย-ขวาเมื่อพื้นที่แคบ (มือถือหรือ iPad แบ่งครึ่งจอ) และเดือนนี้มี 2 กิจกรรมขึ้นไป */}
             {monthEventsList.length >= 2 && (
-              <div className="sm:hidden flex items-center justify-between gap-2 pt-1 px-0.5">
+              <div className="@[560px]:hidden flex items-center justify-between gap-2 pt-1 px-0.5">
                 <div className="flex items-center gap-1.5">
                   {monthEventsList.map((item, idx) => (
                     <button
@@ -654,10 +680,19 @@ export default function PublicCalendarPage() {
             )}
           </section>
         )}
-      </main>
+        </div>
 
-      {/* Floating Light Footer */}
-      <div className="relative z-10 max-w-6xl w-full mx-auto px-3 sm:px-5 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {/* ฝั่งขวา: แผงเข้าสู่ระบบ/สมัครสมาชิก สไลด์เข้ามาข้างปฏิทินที่ระดับบนเดียวกันเป๊ะ (iPad 768px+ & Desktop) */}
+        {isSplitViewport && <AuthDrawer mode={authMode} variant="split" />}
+        </div>
+        </main>
+
+      {/* Floating Light Footer เต็มความกว้างตรงแนวเดียวกับ Hero และกรอบปฏิทิน+แผงเข้าสู่ระบบ */}
+      <div
+        className={`w-full mx-auto pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-[max-width,padding] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          splitOpen ? 'max-w-[1360px] px-3 lg:px-5' : 'max-w-6xl px-3 sm:px-5'
+        }`}
+      >
         <footer className="rounded-2xl bg-white/92 border border-white px-4 sm:px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-xs text-ink/70 text-center sm:text-left shadow-sm">
           <p className="whitespace-nowrap">
             © {thaiYear} Puatc Ground
@@ -671,6 +706,10 @@ export default function PublicCalendarPage() {
           </div>
         </footer>
       </div>
+      </div>
+
+      {/* บนมือถือ (< 768px): สไลด์เต็มจอเข้ามาจากด้านขวา */}
+      {!isSplitViewport && <AuthDrawer mode={authMode} variant="mobile" />}
 
       {/* Modal รายละเอียดกิจกรรมของวันที่เลือก (ถ้ามี 2 กิจกรรมขึ้นไป เลื่อนซ้าย-ขวาได้) */}
       <Modal open={modalOpen} onClose={closeModal} title={modalTitle}>

@@ -9,8 +9,9 @@ import { Field, Input } from '../../components/ui/Field.jsx';
 import Crest from '../../components/Crest.jsx';
 
 export default function LoginPage() {
-  const { setCompleting } = useOutletContext() ?? {};
-  const { triggerAuthTransition } = useAuthTransition();
+  const outletCtx = useOutletContext() ?? {};
+  const { triggerAuthTransition, setCompleting: setTransitionCompleting } = useAuthTransition();
+  const setCompleting = outletCtx.setCompleting ?? setTransitionCompleting;
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -54,15 +55,15 @@ export default function LoginPage() {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-11 h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
-          <Crest className="w-7 h-7" />
+        <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
+          <Crest className="w-6 h-6 @[400px]:w-7 @[400px]:h-7" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
+          <h1 className="text-xl @[400px]:text-2xl @[480px]:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
             เข้าสู่ระบบ
           </h1>
-          <p className="text-slate-700/80 text-xs sm:text-sm mt-0.5">
-            กรอกรหัสนักศึกษาและรหัสผ่านที่ลงทะเบียนไว้
+          <p className="text-slate-700/80 text-xs @[400px]:text-sm mt-0.5 text-balance">
+            กรอกรหัสนักศึกษาและรหัสผ่านของคุณ
           </p>
         </div>
       </div>

@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { fmtDate, todayStr, startOfMonth, addMonths, monthGrid } from '../../lib/format.js';
 
-const BASE = 'w-full min-h-11 px-3.5 rounded-xl border border-line bg-white text-ink transition-all hover:border-cobalt/40 focus:border-cobalt focus:ring-3 focus:ring-cobalt/12 focus:outline-none shadow-2xs disabled:opacity-55 disabled:hover:border-line';
+const BASE_NO_PX = 'w-full min-h-11 rounded-xl border border-line bg-white text-ink transition-all hover:border-cobalt/40 focus:border-cobalt focus:ring-3 focus:ring-cobalt/12 focus:outline-none shadow-2xs disabled:opacity-55 disabled:hover:border-line';
+const BASE = `${BASE_NO_PX} px-3.5`;
 
 const THAI_MONTHS = [
   'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -58,7 +59,8 @@ export function Field({ label, error, required, htmlFor, children }) {
 }
 
 export function Input({ className = '', ...rest }) {
-  return <input className={`${BASE} ${className}`} {...rest} />;
+  const hasCustomPx = /(?:^|\s)px-/.test(className);
+  return <input className={`${hasCustomPx ? BASE_NO_PX : BASE} ${className}`} {...rest} />;
 }
 
 /**
@@ -130,6 +132,7 @@ export function Select({
   };
 
   const hasCustomWidth = /(?:^|\s)w-(?!full\b)/.test(className);
+  const hasCustomPx = /(?:^|\s)px-/.test(className);
   const isPlaceholder = strValue === '' && currentOpt && /^(เลือก|กำลังโหลด)/.test(currentOpt.label.trim());
 
   return (
@@ -144,7 +147,7 @@ export function Select({
         aria-expanded={isOpen}
         onClick={() => !disabled && options.length > 0 && setOpen((v) => !v)}
         onKeyDown={onKeyDown}
-        className={`${hasCustomWidth ? '' : 'w-full'} min-h-11 px-3.5 rounded-xl border bg-white text-left flex items-center justify-between gap-2 transition-all shadow-2xs disabled:opacity-55 disabled:hover:border-line ${
+        className={`${hasCustomWidth ? '' : 'w-full'} min-h-11 ${hasCustomPx ? '' : 'px-3.5'} rounded-xl border bg-white text-left flex items-center justify-between gap-1.5 transition-all shadow-2xs disabled:opacity-55 disabled:hover:border-line ${
           isOpen
             ? 'border-cobalt ring-3 ring-cobalt/12'
             : 'border-line hover:border-cobalt/45'

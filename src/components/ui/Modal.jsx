@@ -41,8 +41,9 @@ export default function Modal({ open, onClose, title, children, wide = false }) 
 
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      // ปิดเฉพาะ Modal ที่อยู่บนสุดเท่านั้น
+      // ปิดเฉพาะ Modal ที่อยู่บนสุดเท่านั้น และกันไม่ให้ทะลุไปปิดแผง Auth ด้านหลัง
       if (modalStack[modalStack.length - 1] !== modalId) return;
+      e.preventDefault();
       onCloseRef.current?.();
     };
     document.addEventListener('keydown', onKey);

@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-do
 import { useQueryClient } from '@tanstack/react-query';
 import { Home, CalendarDays, ListChecks, Info, User, Menu, LogOut, ChevronDown, BarChart3, Users, Tags, MessageSquareWarning, CalendarCog } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { useAdminPendingCounts } from '../../hooks/useQueries.js';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync.js';
 import { signOut } from '../../api/auth.js';
@@ -30,6 +31,7 @@ const MANAGE_LINKS = [
 
 export default function AppLayout({ children }) {
   const { profile } = useAuth();
+  const { enteringHome: enteringFromAuth } = useAuthTransition();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -242,7 +244,7 @@ export default function AppLayout({ children }) {
           aria-hidden
         />
       )}
-      <header className="sticky top-0 z-40 bg-white/95 border-b border-line/80 shadow-xs">
+      <header className={`sticky top-0 z-40 bg-white/95 border-b border-line/80 shadow-xs ${enteringFromAuth ? 'animate-nav-drop-in' : ''}`}>
         {/* แถบสีไล่ระดับด้านบนสุด */}
         <div className="h-1 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" aria-hidden />
         <div className="max-w-6xl xl:max-w-7xl mx-auto px-3 lg:px-4">
@@ -468,7 +470,7 @@ export default function AppLayout({ children }) {
 
       <main id="main" className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 md:py-8">
         <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center"><LoadingState /></div>}>
-          <div key={location.pathname} className="page-enter">
+          <div key={location.pathname} className={enteringFromAuth ? 'animate-home-zoom-in' : 'page-enter'}>
             {children ?? <Outlet />}
           </div>
         </Suspense>
@@ -477,7 +479,7 @@ export default function AppLayout({ children }) {
       <Footer />
 
       {/* แถบเมนูล่างสำหรับมือถือ (รองรับ safe-area ของ iPhone Home Indicator) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 backdrop-blur-md border-t border-line/80 shadow-[0_-6px_24px_-8px_rgb(37_99_235/0.12)] pb-[env(safe-area-inset-bottom)]" aria-label="เมนูหลัก">
+      <nav className={`md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 border-t border-line/80 shadow-[0_-6px_24px_-8px_rgb(37_99_235/0.12)] pb-[env(safe-area-inset-bottom)] ${enteringFromAuth ? 'animate-bottom-bar-in' : ''}`} aria-label="เมนูหลัก">
         {/* แถบสไลด์ด้านบนของเมนูล่างมือถือ */}
         <div
           aria-hidden

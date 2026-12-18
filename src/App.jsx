@@ -1,20 +1,16 @@
 import { Component, lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Navigate, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShieldX } from 'lucide-react';
 import { isSupabaseConfigured } from './lib/supabase.js';
 import { signOut } from './api/auth.js';
 import { useAuth } from './context/AuthContext.jsx';
 import { useAuthTransition } from './context/AuthTransitionContext.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
-import AuthLayout from './components/auth/AuthLayout.jsx';
-import { AppSplashScreen, ErrorState, LoadingState } from './components/ui/States.jsx';
+import { AppSplashScreen, BootSplash, ErrorState, LoadingState } from './components/ui/States.jsx';
 import Button from './components/ui/Button.jsx';
 import NetworkStatusBanner from './components/NetworkStatusBanner.jsx';
 
 // Route-level code splitting ลดขนาด bundle เริ่มต้นให้โหลดไวแม้มีผู้ใช้พร้อมกัน 1,500–2,500 คน
-const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'));
-const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'));
-const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx'));
 const HomePage = lazy(() => import('./pages/HomePage.jsx'));
 const PublicCalendarPage = lazy(() => import('./pages/PublicCalendarPage.jsx'));
 const AboutPage = lazy(() => import('./pages/AboutPage.jsx'));
@@ -128,20 +124,32 @@ class AppErrorBoundary extends Component {
   }
 }
 
+const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password']);
+
 function MainShell() {
   const { session, profile, loading } = useAuth();
-  const { isTransitioning } = useAuthTransition();
+  const { isTransitioning, completing } = useAuthTransition();
   const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const isAbout = pathname === '/about' || pathname === '/about/';
   const isHome = pathname === '/' || pathname === '';
+  const isAuthRoute = AUTH_PATHS.has(pathname);
 
-  // หน้าแรก (/) สำหรับผู้ที่ยังไม่เข้าสู่ระบบ: แสดงหน้าปฏิทินกิจกรรมสาธารณะแยกออกมาเต็มหน้า
-  if (isHome) {
-    if (loading) return isTransitioning ? null : <AppSplashScreen text="กำลังเตรียมหน้าเว็บไซต์..." />;
-    if (!session) {
+  // หน้าปฏิทินสาธารณะ (/) + แผงเข้าสู่ระบบ/สมัครสมาชิก/ลืมรหัสผ่านที่สไลด์ออกมาจากฝั่งขวาในหน้าเดียวกัน
+  if (isHome || isAuthRoute) {
+    if (loading && !completing && !isTransitioning) {
+      return <AppSplashScreen text={pathname === '/login' ? 'กำลังเข้าสู่ระบบ...' : 'กำลังเตรียมหน้าเว็บไซต์...'} />;
+    }
+    if (session && isAuthRoute && !completing && !isTransitioning) {
+      const rawNext = searchParams.get('next') || '';
+      const safeNext = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
+      return <Navigate to={safeNext} replace />;
+    }
+    const holdGuestView = !session || (isAuthRoute && (isTransitioning || completing));
+    if (holdGuestView) {
       return (
         <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
-          <PublicCalendarPage />
+          <PublicCalendarPage authMode={isAuthRoute ? pathname.slice(1) : null} />
         </Suspense>
       );
     }
@@ -160,20 +168,20 @@ function MainShell() {
 }
 
 export default function App() {
+  const { loading } = useAuth();
   if (!isSupabaseConfigured) return <ConfigNotice />;
   return (
     <AppErrorBoundary>
+      <BootSplash ready={!loading} />
       <RouteCanonical />
       <NetworkStatusBanner />
       <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center"><LoadingState /></div>}>
         <Routes>
-          <Route element={<AuthLayout />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          </Route>
           <Route element={<MainShell />}>
             <Route index element={<HomePage />} />
+            <Route path="login" element={null} />
+            <Route path="register" element={null} />
+            <Route path="forgot-password" element={null} />
             <Route path="about" element={<AboutPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="events/:eventId" element={<EventDetailPage />} />

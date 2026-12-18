@@ -23,9 +23,10 @@ const initial = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterPage() {
-  const { setCompleting } = useOutletContext() ?? {};
+  const outletCtx = useOutletContext() ?? {};
   const { refreshProfile } = useAuth();
-  const { triggerAuthTransition } = useAuthTransition();
+  const { triggerAuthTransition, setCompleting: setTransitionCompleting } = useAuthTransition();
+  const setCompleting = outletCtx.setCompleting ?? setTransitionCompleting;
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -146,15 +147,15 @@ export default function RegisterPage() {
       {/* Header */}
       <div className="space-y-3 pb-1">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
-            <Crest className="w-7 h-7" />
+          <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
+            <Crest className="w-6 h-6 @[400px]:w-7 @[400px]:h-7" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
+            <h1 className="text-xl @[400px]:text-2xl @[480px]:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
               สมัครสมาชิก
             </h1>
-            <p className="text-slate-700/80 text-xs sm:text-sm mt-0.5">
-              กรอกข้อมูลนักศึกษาให้ครบถ้วนเพื่อใช้งานระบบ
+            <p className="text-slate-700/80 text-xs @[400px]:text-sm mt-0.5 text-balance">
+              กรอกข้อมูลนักศึกษาเพื่อสร้างบัญชีใหม่
             </p>
           </div>
         </div>
@@ -180,8 +181,8 @@ export default function RegisterPage() {
       )}
 
       {/* Avatar picker */}
-      <div className="flex items-center gap-4">
-        <label className="group relative w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-white/60 border border-dashed border-white/85 hover:border-cobalt/65 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
+      <div className="flex items-center gap-3.5 @[420px]:gap-4">
+        <label className="group relative w-16 h-16 @[420px]:w-20 @[420px]:h-20 rounded-2xl bg-white/60 border border-dashed border-white/85 hover:border-cobalt/65 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
           {avatarPreview
             ? <img src={avatarPreview} alt="ตัวอย่างรูปโปรไฟล์" className="w-full h-full object-cover animate-scale-in" />
             : <ImagePlus className="w-6 h-6 text-slate-600/60 group-hover:text-cobalt transition-colors" />}
@@ -206,18 +207,18 @@ export default function RegisterPage() {
         />
       </Field>
 
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-[90px_1fr_1fr] @[420px]:grid-cols-[110px_1fr_1fr] gap-2 @[420px]:gap-3">
         <Field label="คำนำหน้า" htmlFor="title" required error={errors.title}>
-          <Select id="title" value={form.title} onChange={set('title')}>
+          <Select id="title" value={form.title} onChange={set('title')} className="px-2.5 @[420px]:px-3.5">
             <option value="">เลือก</option>
             {TITLES.map((t) => <option key={t} value={t}>{t}</option>)}
           </Select>
         </Field>
         <Field label="ชื่อ" htmlFor="first_name" required error={errors.first_name}>
-          <Input id="first_name" value={form.first_name} onChange={set('first_name')} />
+          <Input id="first_name" value={form.first_name} onChange={set('first_name')} className="px-2.5 @[420px]:px-3.5" />
         </Field>
         <Field label="นามสกุล" htmlFor="last_name" required error={errors.last_name}>
-          <Input id="last_name" value={form.last_name} onChange={set('last_name')} />
+          <Input id="last_name" value={form.last_name} onChange={set('last_name')} className="px-2.5 @[420px]:px-3.5" />
         </Field>
       </div>
 
@@ -263,7 +264,7 @@ export default function RegisterPage() {
         <Input id="class_room" value={form.class_room} onChange={set('class_room')} placeholder="เช่น 2/1" maxLength={10} />
       </Field>
 
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @[440px]:grid-cols-2 gap-3">
         <Field label="อีเมลติดต่อ" htmlFor="email" required error={errors.email}>
           <Input id="email" type="email" value={form.email} onChange={set('email')} autoComplete="email" />
         </Field>

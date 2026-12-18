@@ -114,8 +114,8 @@ export default function ForgotPasswordPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">ตั้งรหัสผ่านใหม่แล้ว</h1>
-            <p className="text-sm text-slate-700/80 mt-1.5 leading-relaxed">
-              คุณสามารถใช้รหัสนักศึกษาและรหัสผ่านใหม่เข้าสู่ระบบได้ทันที
+            <p className="text-sm text-slate-700/80 mt-1.5 leading-relaxed text-balance">
+              คุณสามารถใช้รหัสนักศึกษาและรหัสผ่านใหม่<span className="inline-block">เข้าสู่ระบบได้ทันที</span>
             </p>
           </div>
           <Link to={`/login${location.search}`} className="block pt-2">
@@ -128,17 +128,17 @@ export default function ForgotPasswordPage() {
         <>
           {/* Header */}
           <div className="flex items-center gap-3 mb-5">
-            <span className="w-11 h-11 rounded-2xl liquid-glass-btn-primary text-white flex items-center justify-center shrink-0">
+            <span className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl liquid-glass-btn-primary text-white flex items-center justify-center shrink-0">
               {isVerify ? <ShieldCheck className="w-5 h-5" /> : <KeyRound className="w-5 h-5" />}
             </span>
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
+              <h1 className="text-xl @[400px]:text-2xl @[480px]:text-[26px] font-bold text-slate-900 leading-tight tracking-tight">
                 ลืมรหัสผ่าน
               </h1>
-              <p className="text-slate-700/80 text-xs sm:text-sm mt-0.5">
+              <p className="text-slate-700/80 text-xs @[400px]:text-sm mt-0.5 text-balance">
                 {isVerify
-                  ? 'กรอกรหัส OTP 6 หลักจากอีเมลและตั้งรหัสผ่านใหม่'
-                  : 'ยืนยันรหัสนักศึกษาและอีเมลเพื่อรับรหัส OTP'}
+                  ? 'กรอก OTP 6 หลักและตั้งรหัสผ่านใหม่'
+                  : 'กรอกรหัสนักศึกษาและอีเมลเพื่อรับ OTP'}
               </p>
             </div>
           </div>
@@ -150,14 +150,14 @@ export default function ForgotPasswordPage() {
           >
             <span
               aria-hidden
-              className="absolute top-1 bottom-1 left-1 rounded-xl liquid-glass-btn-primary pointer-events-none will-change-transform transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="absolute top-1 bottom-1 left-1 rounded-xl liquid-glass-btn-primary pointer-events-none will-change-transform transition-transform duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{
                 width: 'calc((100% - 0.5rem) / 2)',
                 transform: `translate3d(${isVerify ? 100 : 0}%, 0, 0)`,
               }}
             />
             <div
-              className={`relative z-10 min-h-9 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
+              className={`relative z-10 min-h-9 px-1.5 @[400px]:px-2.5 rounded-xl text-[11px] @[380px]:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
                 isVerify ? 'text-emerald-800' : 'text-white'
               }`}
             >
@@ -168,10 +168,10 @@ export default function ForgotPasswordPage() {
               >
                 {isVerify ? <Check className="w-3 h-3" aria-hidden /> : '1'}
               </span>
-              <span className="truncate">ขอรหัส OTP</span>
+              <span className="whitespace-nowrap">ขอรหัส OTP</span>
             </div>
             <div
-              className={`relative z-10 min-h-9 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
+              className={`relative z-10 min-h-9 px-1.5 @[400px]:px-2.5 rounded-xl text-[11px] @[380px]:text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 ${
                 isVerify ? 'text-white' : 'text-slate-700/75'
               }`}
             >
@@ -182,7 +182,7 @@ export default function ForgotPasswordPage() {
               >
                 2
               </span>
-              <span className="truncate">ตั้งรหัสผ่านใหม่</span>
+              <span className="whitespace-nowrap">ตั้งรหัสผ่านใหม่</span>
             </div>
           </div>
 
