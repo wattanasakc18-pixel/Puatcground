@@ -62,39 +62,30 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
   const isRegister = activeMode === 'register';
   const isLoginOrRegister = activeMode === 'login' || activeMode === 'register';
 
-  // บนมือถือขณะพลิก 3D ให้ดึงการ์ดถอยหลังเล็กน้อย (scale 0.84) + มนขอบ 28px เพื่อไม่ให้มุมการ์ดทะลุขอบจอ
-  // และทำให้จังหวะขยายใหญ่เต็มจอต่อจากนั้นเห็นชัดสมูทไร้รอยต่อ
-  const cardTransform = isFlipped
-    ? isMobile
-      ? 'rotateY(180deg) scale(0.84)'
-      : 'rotateY(180deg) scale(0.985)'
-    : 'rotateY(0deg) scale(1)';
-
+  // เปิดชั้น 3D Flip เฉพาะตอนกดเข้าสู่ระบบ/สมัครสมาชิก (isFlipped) เท่านั้น
+  // เพื่อให้ตัวหนังสือและเส้นขอบฟอร์มคมชัด 100% (ไม่โดนเบราว์เซอร์ลดความคมเป็น bitmap 3D ตอนพิมพ์)
   return (
+    <div className={`w-full ${isMobile ? 'h-full' : ''} ${isFlipped ? 'auth-flip-scene' : ''}`}>
     <div
       data-auth-card
       data-auth-radius={isMobile ? '28' : '24'}
       data-auth-scale={isMobile ? '0.84' : '0.985'}
-      className={`auth-flip-inner w-full ${isMobile ? 'h-full' : ''}`}
-      style={{
-        transform: cardTransform,
-        transition: 'transform 560ms cubic-bezier(0.4, 0, 0.2, 1)',
-        opacity: isPortalTakingOver ? 0 : 1,
-      }}
+      className={`relative w-full ${isMobile ? 'h-full' : ''} ${
+        isFlipped
+          ? `auth-flip-inner ${isMobile ? 'animate-auth-flip-mobile' : 'animate-auth-flip-desktop'}`
+          : ''
+      }`}
+      style={isPortalTakingOver ? { opacity: 0 } : undefined}
     >
       {/* ด้านหน้าการ์ด: ฟอร์มเข้าสู่ระบบ / สมัครสมาชิก / ลืมรหัสผ่าน */}
       <div
-        className={`auth-flip-face flex flex-col overflow-hidden border-white/95 transition-[border-radius,box-shadow] duration-[320ms] ease-out ${
+        className={`${isFlipped ? 'auth-flip-face' : ''} flex flex-col overflow-hidden bg-white border-slate-200/95 transition-[border-radius,box-shadow] duration-[320ms] ease-out ${
           isMobile
             ? isFlipped
               ? 'h-full rounded-[28px] border-[1.5px] shadow-[0_24px_56px_-16px_rgba(15,23,42,0.34)]'
               : 'h-full rounded-none border-l shadow-[-20px_0_54px_-14px_rgba(15,23,42,0.28)]'
-            : 'max-h-[calc(100dvh-92px)] rounded-[24px] border-[1.5px] shadow-[0_24px_56px_-18px_rgba(15,23,42,0.24),0_8px_22px_-10px_rgba(37,99,235,0.14)]'
+            : 'max-h-[calc(100dvh-92px)] rounded-[24px] border-[1.5px] shadow-[0_24px_56px_-18px_rgba(15,23,42,0.28),0_8px_22px_-10px_rgba(37,99,235,0.14)]'
         }`}
-        style={{
-          background:
-            'linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 248, 255, 0.94) 55%, rgba(248, 245, 255, 0.95) 100%)',
-        }}
       >
         {/* แถบสีไล่ระดับด้านบนสุดเชื่อมธีมเดียวกับเว็บ */}
         <div
@@ -105,11 +96,11 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
         />
 
         {/* แถบหัวการ์ด: ปุ่มย่อ/ปิดกลับไปดูปฏิทินเต็มจอ */}
-        <div className="shrink-0 flex items-center justify-between gap-2 px-3.5 sm:px-5 py-2.5 border-b border-slate-200/75 bg-white/80">
+        <div className="shrink-0 flex items-center justify-between gap-2 px-3.5 sm:px-5 py-2.5 border-b border-slate-200 bg-white">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ink/70 hover:text-cobalt px-2.5 py-1.5 -ml-2 rounded-xl hover:bg-cobalt/8 transition-colors btn-press whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:text-cobalt px-2.5 py-1.5 -ml-2 rounded-xl hover:bg-cobalt/8 transition-colors btn-press whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden />
             <span>{isMobile ? 'กลับไปดูปฏิทิน' : 'ดูปฏิทินเต็มจอ'}</span>
@@ -119,7 +110,7 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
             type="button"
             onClick={onClose}
             aria-label="ปิดหน้าต่าง"
-            className="w-8 h-8 rounded-full bg-slate-100/90 hover:bg-slate-200/80 text-ink/70 hover:text-ink flex items-center justify-center transition-colors btn-press shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-950 flex items-center justify-center transition-colors btn-press shrink-0"
           >
             <X className="w-4 h-4" aria-hidden />
           </button>
@@ -136,13 +127,13 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
               {/* แถบสลับโหมด เข้าสู่ระบบ ↔ สมัครสมาชิก แบบสไลด์ */}
               {isLoginOrRegister && (
                 <div
-                  className="relative grid grid-cols-2 p-1 mb-4 @[420px]:mb-5 rounded-2xl bg-slate-900/6 border border-white/80 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)]"
+                  className="relative grid grid-cols-2 p-1 mb-4 @[420px]:mb-5 rounded-2xl bg-slate-100 border border-slate-200/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]"
                   role="tablist"
                   aria-label="สลับหน้าเข้าสู่ระบบและสมัครสมาชิก"
                 >
                   <span
                     aria-hidden
-                    className="absolute top-1 bottom-1 left-1 rounded-xl bg-white border border-slate-100 shadow-[0_6px_16px_-6px_rgba(15,23,42,0.2)] pointer-events-none will-change-transform transition-transform duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="absolute top-1 bottom-1 left-1 rounded-xl bg-white border border-slate-200/80 shadow-sm pointer-events-none transition-transform duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{
                       width: 'calc((100% - 0.5rem) / 2)',
                       transform: `translate3d(${isRegister ? 100 : 0}%, 0, 0)`,
@@ -156,7 +147,7 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
                       if (isRegister) navigate(`/login${search}`);
                     }}
                     className={`relative z-10 min-h-10 rounded-xl text-xs @[380px]:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
-                      !isRegister ? 'text-cobalt' : 'text-slate-600 hover:text-slate-900'
+                      !isRegister ? 'text-cobalt' : 'text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     <LogIn className="w-3.5 h-3.5 @[380px]:w-4 @[380px]:h-4 shrink-0" aria-hidden />
@@ -170,7 +161,7 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
                       if (!isRegister) navigate(`/register${search}`);
                     }}
                     className={`relative z-10 min-h-10 rounded-xl text-xs @[380px]:text-sm font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors duration-200 ${
-                      isRegister ? 'text-cobalt' : 'text-slate-600 hover:text-slate-900'
+                      isRegister ? 'text-cobalt' : 'text-slate-700 hover:text-slate-950'
                     }`}
                   >
                     <UserPlus className="w-3.5 h-3.5 @[380px]:w-4 @[380px]:h-4 shrink-0" aria-hidden />
@@ -200,15 +191,18 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
         </div>
       </div>
 
-      {/* ด้านหลังการ์ด 3D: พลิกกลับมาเจอแผ่นหลังสว่างโทน Aurora หรูหราพร้อมตราวิทยาลัยก่อนขยายเต็มจอ */}
-      <div
-        aria-hidden
-        className={`auth-flip-back absolute inset-0 overflow-hidden border-[1.5px] border-white/95 shadow-[0_28px_64px_-16px_rgba(37,99,235,0.28)] ${
-          isMobile ? 'rounded-[28px]' : 'rounded-[24px]'
-        }`}
-      >
-        {isFlipped && <AuthCardBackContent introAnimate />}
-      </div>
+      {/* ด้านหลังการ์ด 3D: mount เฉพาะตอนพลิก เพื่อไม่สร้างชั้น 3D ค้างไว้ตอนพิมพ์ */}
+      {isFlipped && (
+        <div
+          aria-hidden
+          className={`auth-flip-back absolute inset-0 overflow-hidden border-[1.5px] border-white/95 shadow-[0_28px_64px_-16px_rgba(37,99,235,0.28)] ${
+            isMobile ? 'rounded-[28px]' : 'rounded-[24px]'
+          }`}
+        >
+          <AuthCardBackContent introAnimate />
+        </div>
+      )}
+    </div>
     </div>
   );
 }
@@ -327,13 +321,11 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
               visible ? 'translate-none opacity-100' : 'translate-x-10 opacity-0'
             }`}
           >
-            <div className="auth-flip-scene w-full">
-              <AuthCardCore
-                activeMode={activeMode}
-                slideAnimClass={slideAnimClass}
-                onClose={closePanel}
-              />
-            </div>
+            <AuthCardCore
+              activeMode={activeMode}
+              slideAnimClass={slideAnimClass}
+              onClose={closePanel}
+            />
           </div>
         )}
       </aside>
@@ -375,14 +367,12 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
               : 'translate-x-[106%] opacity-0 pointer-events-none'
           }`}
         >
-          <div className="auth-flip-scene w-full h-full">
-            <AuthCardCore
-              activeMode={activeMode}
-              slideAnimClass={slideAnimClass}
-              onClose={closePanel}
-              isMobile
-            />
-          </div>
+          <AuthCardCore
+            activeMode={activeMode}
+            slideAnimClass={slideAnimClass}
+            onClose={closePanel}
+            isMobile
+          />
         </div>
       </div>
     </div>

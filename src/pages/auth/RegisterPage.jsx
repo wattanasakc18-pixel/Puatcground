@@ -147,7 +147,7 @@ export default function RegisterPage() {
       {/* Header */}
       <div className="space-y-3 pb-1">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white border border-slate-200/85 shadow-xs flex items-center justify-center shrink-0">
             <Crest className="w-6 h-6 @[400px]:w-7 @[400px]:h-7" />
           </div>
           <div className="min-w-0">
@@ -182,7 +182,7 @@ export default function RegisterPage() {
 
       {/* Avatar picker */}
       <div className="flex items-center gap-3.5 @[420px]:gap-4">
-        <label className="group relative w-16 h-16 @[420px]:w-20 @[420px]:h-20 rounded-2xl bg-white/60 border border-dashed border-white/85 hover:border-cobalt/65 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
+        <label className="group relative w-16 h-16 @[420px]:w-20 @[420px]:h-20 rounded-2xl bg-slate-50 border border-dashed border-slate-300 hover:border-cobalt/70 flex items-center justify-center overflow-hidden cursor-pointer shrink-0 transition-colors btn-press shadow-xs">
           {avatarPreview
             ? <img src={avatarPreview} alt="ตัวอย่างรูปโปรไฟล์" className="w-full h-full object-cover animate-scale-in" />
             : <ImagePlus className="w-6 h-6 text-slate-600/60 group-hover:text-cobalt transition-colors" />}
@@ -233,7 +233,7 @@ export default function RegisterPage() {
       </Field>
 
       <Field label="ระดับชั้น" required error={errors.level}>
-        <div className="relative grid grid-cols-2 p-1 rounded-xl bg-slate-900/8 border border-white/65 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)]" role="group" aria-label="ระดับชั้น">
+        <div className="relative grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]" role="group" aria-label="ระดับชั้น">
           <span
             aria-hidden
             className={`absolute top-1 bottom-1 left-1 rounded-lg liquid-glass-btn-primary pointer-events-none will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${

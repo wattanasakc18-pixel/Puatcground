@@ -55,7 +55,7 @@ export default function LoginPage() {
     <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white/75 border border-white shadow-xs flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 @[400px]:w-11 @[400px]:h-11 rounded-2xl bg-white border border-slate-200/85 shadow-xs flex items-center justify-center shrink-0">
           <Crest className="w-6 h-6 @[400px]:w-7 @[400px]:h-7" />
         </div>
         <div className="min-w-0">
