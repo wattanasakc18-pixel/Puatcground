@@ -238,9 +238,17 @@ export default function ProfilePage() {
       {/* ── Cover-Style Profile Card ── */}
       <section className="bg-white rounded-3xl border border-line/85 shadow-md shadow-indigo-950/5 overflow-hidden animate-fade-up">
         {/* Aurora Cover Banner */}
-        <div className="relative h-28 sm:h-36 bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient overflow-hidden">
-          <div className="absolute -top-16 -left-10 w-64 h-64 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
-          <div className="absolute -bottom-20 -right-10 w-72 h-72 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
+        <div className="relative isolate h-28 sm:h-36 bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 overflow-hidden">
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: [
+                'radial-gradient(280px circle at 12% 10%, rgba(103, 232, 249, 0.34), transparent 68%)',
+                'radial-gradient(320px circle at 90% 96%, rgba(252, 211, 77, 0.24), transparent 68%)',
+              ].join(', '),
+            }}
+            aria-hidden
+          />
           {/* ตราสัญลักษณ์วิทยาลัยเทคนิคปัวซ้อนเป็น overlay กลางแบนเนอร์ */}
           <div
             className="absolute inset-0 flex items-center justify-center pointer-events-none select-none"
@@ -252,7 +260,7 @@ export default function ProfilePage() {
                   src="/logo.png"
                   alt=""
                   decoding="async"
-                  className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-24 mix-blend-luminosity brightness-110"
+                  className="w-32 h-32 sm:w-44 sm:h-44 object-contain opacity-22 grayscale brightness-125"
                 />
               </div>
             </div>

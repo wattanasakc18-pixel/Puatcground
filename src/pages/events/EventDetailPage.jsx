@@ -941,8 +941,14 @@ export default function EventDetailPage() {
           {/* Gradient background (แสดงเมื่อไม่มีโปสเตอร์) */}
           {!event.poster_url && (
             <>
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 animate-gradient" />
-              <div className="absolute -top-16 -right-12 w-64 h-64 rounded-full bg-sky-400/25 blur-3xl animate-float pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700" />
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  backgroundImage: 'radial-gradient(280px circle at 90% 10%, rgba(56, 189, 248, 0.28), transparent 68%)',
+                }}
+                aria-hidden
+              />
               <div
                 className="absolute inset-0 opacity-15"
                 style={{
@@ -957,7 +963,7 @@ export default function EventDetailPage() {
           {/* Back button */}
           <Link
             to="/events"
-            className="absolute top-4 left-4 inline-flex items-center gap-1 bg-black/25 hover:bg-black/40 backdrop-blur-sm text-white rounded-full px-3 py-1.5 text-sm font-medium transition-all"
+            className="absolute top-4 left-4 inline-flex items-center gap-1 bg-black/40 hover:bg-black/55 text-white rounded-full px-3 py-1.5 text-sm font-medium transition-all"
           >
             <ChevronLeft className="w-4 h-4" />
             กลับ
@@ -974,19 +980,19 @@ export default function EventDetailPage() {
             )}
             <div className="flex flex-wrap items-center gap-2">
               {event.event_categories?.name && (
-                <span className="text-xs font-medium bg-white/20 text-white rounded-full px-2.5 py-0.5 backdrop-blur-sm">
+                <span className="text-xs font-medium bg-white/22 border border-white/25 text-white rounded-full px-2.5 py-0.5">
                   {event.event_categories.name}
                 </span>
               )}
               <span className="text-xs text-white/70">ปีการศึกษา {event.academic_year}</span>
-              <span className="text-xs font-medium bg-white/20 text-white rounded-full px-2.5 py-0.5 backdrop-blur-sm">
+              <span className="text-xs font-medium bg-white/22 border border-white/25 text-white rounded-full px-2.5 py-0.5">
                 {typeLabel}
               </span>
               {runMeta && (
-                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-sm border ${
+                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
                   runStatus === 'ongoing'
-                    ? 'bg-emerald-500/25 text-emerald-100 border-emerald-300/40'
-                    : 'bg-rose-500/25 text-rose-100 border-rose-300/40'
+                    ? 'bg-emerald-950/55 text-emerald-100 border-emerald-300/45'
+                    : 'bg-rose-950/55 text-rose-100 border-rose-300/45'
                 }`}>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
                   {runMeta.label}

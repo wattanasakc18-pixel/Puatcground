@@ -55,11 +55,19 @@ function Content() {
     <div className="max-w-4xl mx-auto space-y-8">
 
       {/* Hero */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25">
-        {/* floating vibrant orbs */}
-        <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
-        <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
-        <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
+      <div className="relative isolate overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-600/25">
+        {/* แสงออโรร่าแบบ radial-gradient คงที่ (ไม่ใช้ blur-3xl + animate-float + animate-gradient เพื่อกันกระพริบบน Chrome Windows) */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: [
+              'radial-gradient(360px circle at 10% 8%, rgba(103, 232, 249, 0.34), transparent 68%)',
+              'radial-gradient(420px circle at 92% 96%, rgba(252, 211, 77, 0.24), transparent 68%)',
+              'radial-gradient(280px circle at 56% 45%, rgba(244, 114, 182, 0.24), transparent 68%)',
+            ].join(', '),
+          }}
+          aria-hidden
+        />
         {/* ตราสัญลักษณ์วิทยาลัยเทคนิคปัวซ้อนเป็น overlay (สไตล์เดียวกับแบนเนอร์หน้า Profile) */}
         <div
           className="absolute inset-0 flex items-center justify-end pr-2 sm:pr-10 pointer-events-none select-none"
@@ -70,7 +78,7 @@ function Content() {
               src="/logo.png"
               alt=""
               decoding="async"
-              className="w-32 h-32 sm:w-40 sm:h-40 object-contain opacity-24 mix-blend-luminosity brightness-110"
+              className="w-32 h-32 sm:w-40 sm:h-40 object-contain opacity-22 grayscale brightness-125"
             />
           </div>
         </div>
@@ -83,7 +91,7 @@ function Content() {
           }}
         />
         <div className="relative animate-fade-up">
-          <span className="inline-flex items-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
+          <span className="inline-flex items-center text-xs font-semibold text-white bg-white/22 border border-white/35 rounded-full px-3.5 py-1 mb-3 shadow-xs">
             Puatc Ground · วิทยาลัยเทคนิคปัว
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-xs">เกี่ยวกับเรา</h1>
@@ -231,7 +239,7 @@ export default function AboutPage() {
   }
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-line/80 shadow-2xs">
+      <header className="sticky top-0 z-40 bg-white/95 border-b border-line/80 shadow-2xs">
         <div className="h-0.5 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500" aria-hidden />
         <div className="max-w-6xl mx-auto px-3 sm:px-4 h-15 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">

@@ -103,7 +103,7 @@ export default function EventCard({
         <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[70%]">
           {registered && <RegisteredBadge />}
           {runMeta && (
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-white/95 backdrop-blur-sm shadow-xs ${
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-white/95 shadow-xs ${
               runStatus === 'ongoing' ? 'text-emerald-700' : 'text-rose-700'
             }`}>
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
@@ -114,7 +114,7 @@ export default function EventCard({
 
         {/* วันที่ — มุมขวาบน */}
         {d && (
-          <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-sm rounded-xl px-2.5 py-1.5 text-center shadow-md transition-transform duration-300 group-hover:scale-108 group-hover:-rotate-2">
+          <div className="absolute top-3 right-3 bg-white/95 rounded-xl px-2.5 py-1.5 text-center shadow-md transition-transform duration-300 group-hover:scale-108 group-hover:-rotate-2">
             <span className="block font-bold text-lg leading-none text-cobalt">{day}</span>
             <span className="block text-[10px] font-semibold text-ink/60 mt-0.5 whitespace-nowrap">{month} '{year}</span>
           </div>
@@ -127,7 +127,7 @@ export default function EventCard({
           </p>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
             {event.event_categories?.name && (
-              <span className="inline-block text-[10px] text-white bg-white/20 backdrop-blur-xs border border-white/20 rounded-full px-2 py-0.5 font-medium">
+              <span className="inline-block text-[10px] text-white bg-black/35 border border-white/25 rounded-full px-2 py-0.5 font-medium">
                 {event.event_categories.name}
               </span>
             )}

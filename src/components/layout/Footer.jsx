@@ -14,7 +14,7 @@ export default function Footer() {
   const thaiYear = new Date().getFullYear() + 543;
 
   return (
-    <footer className="mt-10 bg-white/85 backdrop-blur-md border-t border-line/80">
+    <footer className="mt-10 bg-white/95 border-t border-line/80">
       <div
         className="h-0.5 w-full bg-gradient-to-r from-sky-400/75 via-indigo-500/75 to-fuchsia-500/75"
         aria-hidden

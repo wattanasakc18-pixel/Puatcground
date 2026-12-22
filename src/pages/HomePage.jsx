@@ -118,23 +118,31 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       {/* ── Aurora Hero Banner ── */}
-      <header className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 animate-gradient p-6 sm:p-10 shadow-xl shadow-indigo-600/25">
+      <header className="relative isolate rounded-3xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-fuchsia-600 p-6 sm:p-10 shadow-xl shadow-indigo-600/25">
         {/* ภาพมุมสูงอาคารและลานกิจกรรมวิทยาลัยเทคนิคปัวซ้อนเป็น overlay แบบเดียวกับหน้า Login */}
         <img
           src="/home-hero-bg.jpg"
           alt=""
           aria-hidden
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-[center_42%] opacity-28 mix-blend-luminosity scale-[1.02] pointer-events-none select-none"
+          className="absolute inset-0 w-full h-full object-cover object-[center_42%] opacity-25 grayscale scale-[1.02] pointer-events-none select-none"
         />
         <div
           className="absolute inset-0 bg-gradient-to-br from-blue-700/55 via-indigo-700/40 to-fuchsia-900/65 pointer-events-none"
           aria-hidden
         />
-        {/* floating vibrant orbs */}
-        <div className="absolute -top-24 -left-16 w-80 h-80 rounded-full bg-cyan-300/35 blur-3xl animate-float pointer-events-none" aria-hidden />
-        <div className="absolute -bottom-24 -right-12 w-96 h-96 rounded-full bg-amber-300/25 blur-3xl animate-float-slow pointer-events-none" aria-hidden />
-        <div className="absolute top-1/3 left-1/2 w-60 h-60 rounded-full bg-pink-400/25 blur-3xl animate-float pointer-events-none" aria-hidden />
+        {/* แสงออโรร่าแบบ radial-gradient คงที่ (ไม่ใช้ blur-3xl + animate-float + animate-gradient เพื่อกันกระพริบบน Chrome Windows) */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: [
+              'radial-gradient(360px circle at 10% 8%, rgba(103, 232, 249, 0.34), transparent 68%)',
+              'radial-gradient(420px circle at 92% 96%, rgba(252, 211, 77, 0.24), transparent 68%)',
+              'radial-gradient(280px circle at 56% 45%, rgba(244, 114, 182, 0.24), transparent 68%)',
+            ].join(', '),
+          }}
+          aria-hidden
+        />
         {/* dot pattern overlay */}
         <div
           className="absolute inset-0 opacity-15 pointer-events-none"
@@ -146,7 +154,7 @@ export default function HomePage() {
 
         <div className="relative grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 xl:col-span-8 animate-fade-up">
-            <span className="inline-flex items-center text-xs font-semibold text-white bg-white/20 backdrop-blur-md border border-white/30 rounded-full px-3.5 py-1 mb-3 shadow-xs">
+            <span className="inline-flex items-center text-xs font-semibold text-white bg-white/22 border border-white/35 rounded-full px-3.5 py-1 mb-3 shadow-xs">
               ระบบลงชื่อตัวแทนกิจกรรม · วิทยาลัยเทคนิคปัว
             </span>
             <h1 className="font-bold text-3xl sm:text-4xl xl:text-5xl leading-tight text-white drop-shadow-xs">
@@ -169,7 +177,7 @@ export default function HomePage() {
                 </button>
               </Link>
               <Link to="/roster">
-                <button className="bg-white/18 hover:bg-white/28 backdrop-blur-md border border-white/35 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm hover:-translate-y-0.5 btn-press transition-all">
+                <button className="bg-white/20 hover:bg-white/30 border border-white/35 text-white font-semibold px-4 py-2.5 rounded-xl flex items-center gap-2 text-sm hover:-translate-y-0.5 btn-press transition-all">
                   <ListChecks className="w-4 h-4" />
                   <span>รายชื่อตัวแทน</span>
                 </button>
@@ -179,7 +187,7 @@ export default function HomePage() {
 
           <div className="lg:col-span-5 xl:col-span-4 animate-fade-up stagger-2">
             <Link to="/profile" aria-label="ดูโปรไฟล์" className="group block max-w-sm mx-auto lg:max-w-none">
-              <div className="shine-hover relative bg-white/16 backdrop-blur-lg border border-white/30 rounded-2xl p-5 shadow-xl hover:bg-white/24 hover:-translate-y-1.5 transition-all duration-300">
+              <div className="shine-hover relative bg-white/18 border border-white/32 rounded-2xl p-5 shadow-xl hover:bg-white/26 hover:-translate-y-1.5 transition-all duration-300">
                 <div className="flex items-center gap-3.5">
                   <div className="rounded-full ring-2 ring-amber-300/70 p-0.5 shrink-0 transition-transform duration-300 group-hover:scale-105">
                     <Avatar url={profile?.avatar_url} name={fullName(profile)} size="w-12 h-12 text-base" />
@@ -242,7 +250,7 @@ export default function HomePage() {
           </Link>
 
           <Link to="/roster" className="shine-hover bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white rounded-2xl p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 card-hover animate-fade-up stagger-4 shadow-md shadow-fuchsia-500/20">
-            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/20 backdrop-blur-sm text-white flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/20 text-white flex items-center justify-center shrink-0">
               <ListChecks className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <div className="min-w-0">
