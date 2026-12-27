@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Download } from 'lucide-react';
+import { BarChart3, Download, Printer } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useOrganizerLevels, useEventCounts, useRoster, useFormFields, useDepartments } from '../../hooks/useQueries.js';
 import { exportRosterCsv } from '../../lib/rosterCsv.js';
@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button.jsx';
 import { Field, Select } from '../../components/ui/Field.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import DeptSummaryBar from '../../components/DeptSummaryBar.jsx';
+import RosterPrintModal from '../../components/RosterPrintModal.jsx';
 import { LevelBadge } from '../../components/Badges.jsx';
 
 export default function ReportsPage() {
@@ -18,6 +19,7 @@ export default function ReportsPage() {
   const assigned = useOrganizerLevels(isAdmin ? null : user?.id);
   const [eventId, setEventId] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
+  const [printOpen, setPrintOpen] = useState(false);
 
   const visibleEvents = useMemo(() => {
     const all = events.data ?? [];
@@ -65,11 +67,17 @@ export default function ReportsPage() {
     return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }, [filteredCounts]);
 
+  const activeFields = useMemo(
+    () => (
+      levelFilter === 'all'
+        ? (fields.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order)
+        : fieldsForLevel(fields.data, levelFilter)
+    ),
+    [fields.data, levelFilter],
+  );
+
   const exportCsv = () => {
     if (filteredRosterRows.length === 0) return;
-    const activeFields = levelFilter === 'all'
-      ? (fields.data ?? []).filter((f) => f.is_active).sort((a, b) => a.sort_order - b.sort_order)
-      : fieldsForLevel(fields.data, levelFilter);
     exportRosterCsv({
       event,
       levelLabel: levelFilter === 'all' ? 'ทั้งหมด' : levelFilter,
@@ -198,7 +206,14 @@ export default function ReportsPage() {
                 <ErrorState message={toThaiError(roster.error, 'โหลดรายชื่อสำหรับส่งออก CSV ไม่สำเร็จ')} onRetry={roster.refetch} />
               )}
 
-              <div className="flex justify-end">
+              <div className="flex items-center justify-end gap-2 flex-wrap">
+                <Button
+                  variant="secondary"
+                  onClick={() => setPrintOpen(true)}
+                  disabled={roster.isLoading || fields.isLoading || roster.isError || filteredRosterRows.length === 0}
+                >
+                  <Printer className="w-4 h-4" /> พิมพ์ใบรายชื่อ / PDF{roster.data ? ` (${filteredRosterRows.length.toLocaleString()})` : ''}
+                </Button>
                 <Button
                   onClick={exportCsv}
                   disabled={roster.isLoading || fields.isLoading || roster.isError || filteredRosterRows.length === 0}
@@ -210,6 +225,16 @@ export default function ReportsPage() {
           )}
         </>
       )}
+
+      <RosterPrintModal
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        event={event}
+        levelLabel={levelFilter === 'all' ? 'ทุกระดับ' : levelFilter}
+        deptLabel="ทุกแผนก"
+        rows={filteredRosterRows}
+        fields={activeFields}
+      />
     </div>
   );
 }

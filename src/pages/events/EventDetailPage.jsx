@@ -387,7 +387,7 @@ function ParticipantsTab({ eventId, rosterQuery }) {
           {filtered.length !== roster.length ? ` (ตรงเงื่อนไข ${filtered.length.toLocaleString()} คน)` : ''}
         </p>
         <Link to={`/roster?event=${eventId}`} className="text-sm text-cobalt font-semibold hover:underline">
-          ดูตารางเต็ม / ส่งออก CSV
+          ดูตารางเต็ม / ส่งออก CSV · PDF
         </Link>
       </div>
 

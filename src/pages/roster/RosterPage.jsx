@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
+import { Download, Printer, Users, Search, CheckCircle2, ListChecks } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useRoster, useFormFields, useEventCounts, useDepartments } from '../../hooks/useQueries.js';
 import { fieldsForLevel, formatAnswer } from '../../lib/answers.js';
@@ -15,6 +15,7 @@ import { Field, Input, Select } from '../../components/ui/Field.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
 import DeptSummaryBar from '../../components/DeptSummaryBar.jsx';
+import RosterPrintModal from '../../components/RosterPrintModal.jsx';
 import Avatar from '../../components/Avatar.jsx';
 import { LevelBadge } from '../../components/Badges.jsx';
 
@@ -41,6 +42,7 @@ export default function RosterPage() {
   const [level, setLevel] = useState('all');
   const [dept, setDept] = useState('');
   const [page, setPage] = useState(1);
+  const [printOpen, setPrintOpen] = useState(false);
   const listTopRef = useRef(null);
   const [showMissingDepts, setShowMissingDepts] = useState(() => {
     return safeStorage.getItem('roster_show_missing_depts') === 'true';
@@ -109,6 +111,9 @@ export default function RosterPage() {
 
   const pickEvent = (id) => setSearchParams(id ? { event: id } : {});
   const levelLabel = level === 'all' ? 'ทุกระดับ' : level;
+  const deptLabel = dept
+    ? (departmentsQuery.data ?? []).find((d) => d.id === dept)?.name ?? 'ทุกแผนก'
+    : 'ทุกแผนก';
 
   // คำนวณแผนกที่ยังไม่ได้ลงชื่อ
   const allDepartments = departmentsQuery.data ?? [];
@@ -152,9 +157,14 @@ export default function RosterPage() {
           <span>รายชื่อตัวแทน</span>
         </h1>
         {canExport && event && rows.length > 0 && (
-          <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })}>
-            <Download className="w-4 h-4" /> ส่งออก CSV ({rows.length.toLocaleString()})
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button variant="secondary" onClick={() => setPrintOpen(true)}>
+              <Printer className="w-4 h-4" /> พิมพ์ / PDF ({rows.length.toLocaleString()})
+            </Button>
+            <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })}>
+              <Download className="w-4 h-4" /> ส่งออก CSV ({rows.length.toLocaleString()})
+            </Button>
+          </div>
         )}
       </div>
 
@@ -427,6 +437,18 @@ export default function RosterPage() {
           </div>
           {event && <p className="text-sm text-ink/50">รวม {rows.length.toLocaleString()} รายการ · {event.title} · อัปเดตล่าสุด ณ วันที่โหลด ({fmtDate(new Date())})</p>}
         </>
+      )}
+
+      {canExport && (
+        <RosterPrintModal
+          open={printOpen}
+          onClose={() => setPrintOpen(false)}
+          event={event}
+          levelLabel={levelLabel}
+          deptLabel={deptLabel}
+          rows={rows}
+          fields={fields}
+        />
       )}
     </div>
   );

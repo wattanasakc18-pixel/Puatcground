@@ -7,7 +7,7 @@ import Crest from '../components/Crest.jsx';
 const AuthTransitionContext = createContext(null);
 
 /**
- * ดีไซน์ด้านหลังการ์ด VIP หรูหรา (ใช้ร่วมกันทั้งตอนพลิก 3D ใน AuthLayout และตอนขยายเต็มจอใน Portal
+ * ดีไซน์ด้านหลังการ์ด VIP หรูหรา (ใช้ร่วมกันทั้งตอนพลิก 3D ใน AuthDrawer และตอนขยายเต็มจอใน Portal
  * เพื่อให้จังหวะส่งไม้ต่อจากพลิก -> ขยาย -> วาป ไร้รอยต่อ 100%)
  */
 export function AuthCardBackContent({

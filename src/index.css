@@ -758,3 +758,48 @@ html::-webkit-scrollbar-thumb:active {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── โหมดพิมพ์ใบรายชื่อ / บันทึกเป็น PDF (A4) ── */
+.puatc-print-only {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  body > *:not(.puatc-print-only) {
+    display: none !important;
+  }
+
+  .puatc-print-only {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .puatc-print-table thead {
+    display: table-header-group;
+  }
+
+  .puatc-print-row,
+  .puatc-print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
