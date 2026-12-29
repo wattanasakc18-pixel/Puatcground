@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save, Search, MapPin, Phone } from 'lucide-react';
+import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save, Search, MapPin, Phone, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useOrganizerLevels } from '../../hooks/useQueries.js';
 import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
@@ -497,6 +497,46 @@ function ParticipantsTab({ eventId, rosterQuery }) {
   );
 }
 
+const MAX_RESULT_LINKS = 3;
+
+// แปลงค่า result_image_url (รองรับทั้งลิงก์เดี่ยวเดิมและ JSON อาร์เรย์สูงสุด 3 ลิงก์)
+function parseResultLinks(raw) {
+  if (!raw || typeof raw !== 'string') return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .slice(0, MAX_RESULT_LINKS)
+          .map((item) => (typeof item === 'string'
+            ? { url: item.trim(), label: '' }
+            : { url: String(item?.url ?? '').trim(), label: String(item?.label ?? '').trim() }))
+          .filter((item) => item.url);
+      }
+    } catch {
+      // fallback ด้านล่างหากไม่ใช่ JSON ที่ถูกต้อง
+    }
+  }
+  return [{ url: trimmed, label: '' }];
+}
+
+function serializeResultLinks(links) {
+  const cleaned = links
+    .map((l) => ({ url: String(l?.url ?? '').trim(), label: String(l?.label ?? '').trim() }))
+    .filter((l) => l.url)
+    .slice(0, MAX_RESULT_LINKS);
+  if (cleaned.length === 0) return '';
+  if (cleaned.length === 1 && !cleaned[0].label) return cleaned[0].url;
+  return JSON.stringify(cleaned);
+}
+
+function toEditableLinks(raw) {
+  const parsed = parseResultLinks(raw);
+  return parsed.length > 0 ? parsed : [{ url: '', label: '' }];
+}
+
 // ── Tab: ผลลัพธ์ ─────────────────────────────────────────────────────────────
 function ResultsTab({ eventId, rosterQuery, canEdit }) {
   const toast = useToast();
@@ -505,7 +545,7 @@ function ResultsTab({ eventId, rosterQuery, canEdit }) {
   const event = eventQuery.data;
   const [editing, setEditing] = useState(false);
   const [resultText, setResultText] = useState('');
-  const [resultImageUrl, setResultImageUrl] = useState('');
+  const [resultLinks, setResultLinks] = useState([{ url: '', label: '' }]);
   const [saving, setSaving] = useState(false);
   const [togglingVisible, setTogglingVisible] = useState(false);
 
@@ -513,7 +553,7 @@ function ResultsTab({ eventId, rosterQuery, canEdit }) {
   useEffect(() => {
     if (event && !editing) {
       setResultText(event.result_text ?? '');
-      setResultImageUrl(event.result_image_url ?? '');
+      setResultLinks(toEditableLinks(event.result_image_url));
     }
   }, [event, editing]);
 
@@ -531,21 +571,44 @@ function ResultsTab({ eventId, rosterQuery, canEdit }) {
     return Object.values(map).sort((a, b) => b.total - a.total);
   }, [roster]);
 
+  const savedLinks = useMemo(
+    () => parseResultLinks(event?.result_image_url).filter((l) => isSafeHttpUrl(l.url)),
+    [event?.result_image_url],
+  );
+
   if (!event) return <LoadingState />;
 
   const eventLevels = event.event_levels ?? [];
 
+  const updateLinkRow = (idx, patch) => {
+    setResultLinks((prev) => prev.map((item, i) => (i === idx ? { ...item, ...patch } : item)));
+  };
+
+  const addLinkRow = () => {
+    setResultLinks((prev) => (prev.length >= MAX_RESULT_LINKS ? prev : [...prev, { url: '', label: '' }]));
+  };
+
+  const removeLinkRow = (idx) => {
+    setResultLinks((prev) => {
+      if (prev.length <= 1) return [{ url: '', label: '' }];
+      return prev.filter((_, i) => i !== idx);
+    });
+  };
+
   const save = async () => {
     if (!event) return;
-    const trimmedUrl = resultImageUrl.trim();
-    if (trimmedUrl && !isSafeHttpUrl(trimmedUrl)) {
-      toast('ลิงก์รูปภาพต้องขึ้นต้นด้วย http:// หรือ https://', 'error');
-      return;
+    for (let i = 0; i < resultLinks.length; i += 1) {
+      const u = resultLinks[i].url.trim();
+      if (u && !isSafeHttpUrl(u)) {
+        toast(`ลิงก์รูปภาพที่ ${i + 1} ต้องขึ้นต้นด้วย http:// หรือ https://`, 'error');
+        return;
+      }
     }
+    const serialized = serializeResultLinks(resultLinks);
     const id = event.id;
     setSaving(true);
     try {
-      await updateEvent(id, { result_text: resultText, result_image_url: trimmedUrl });
+      await updateEvent(id, { result_text: resultText, result_image_url: serialized });
       queryClient.invalidateQueries({ queryKey: ['event', id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       toast('บันทึกผลลัพธ์แล้ว');
@@ -667,20 +730,84 @@ function ResultsTab({ eventId, rosterQuery, canEdit }) {
                 onChange={(e) => setResultText(e.target.value)}
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5 flex items-center gap-1.5">
-                <Image className="w-3.5 h-3.5" /> Link รูปภาพ / อัลบั้ม
-              </label>
-              <input
-                type="url"
-                className="w-full px-3 py-2.5 rounded-xl border border-line bg-white text-sm focus:outline-none focus:ring-2 focus:ring-cobalt/30"
-                placeholder="https://..."
-                value={resultImageUrl}
-                onChange={(e) => setResultImageUrl(e.target.value)}
-              />
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium flex items-center gap-1.5">
+                  <Image className="w-3.5 h-3.5 text-cobalt" aria-hidden />
+                  <span>ลิงก์รูปภาพ / อัลบั้ม (สูงสุด {MAX_RESULT_LINKS} ลิงก์)</span>
+                </label>
+                <span className="text-xs text-ink/50 tabular-nums">
+                  {resultLinks.length}/{MAX_RESULT_LINKS}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {resultLinks.map((item, idx) => (
+                  <div key={idx} className="rounded-xl border border-line/85 bg-surface/65 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink/75">
+                        <span className="w-5 h-5 rounded-full bg-cobalt/12 text-cobalt inline-flex items-center justify-center text-[11px] font-bold">
+                          {idx + 1}
+                        </span>
+                        ลิงก์ที่ {idx + 1}
+                      </span>
+                      {(resultLinks.length > 1 || item.url || item.label) && (
+                        <button
+                          type="button"
+                          onClick={() => removeLinkRow(idx)}
+                          disabled={saving}
+                          aria-label={`ลบลิงก์ที่ ${idx + 1}`}
+                          className="p-1 rounded-lg text-ink/45 hover:text-coral hover:bg-coral/10 transition-colors"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-white text-sm focus:outline-none focus:ring-2 focus:ring-cobalt/30"
+                      placeholder="https://..."
+                      aria-label={`URL รูปภาพที่ ${idx + 1}`}
+                      value={item.url}
+                      disabled={saving}
+                      onChange={(e) => updateLinkRow(idx, { url: e.target.value })}
+                    />
+                    <input
+                      type="text"
+                      maxLength={80}
+                      className="w-full px-3 py-2 rounded-xl border border-line bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-cobalt/30"
+                      placeholder={`ชื่อลิงก์ (ไม่บังคับ) เช่น อัลบั้มภาพชุดที่ ${idx + 1}`}
+                      aria-label={`ชื่อลิงก์ที่ ${idx + 1}`}
+                      value={item.label}
+                      disabled={saving}
+                      onChange={(e) => updateLinkRow(idx, { label: e.target.value })}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {resultLinks.length < MAX_RESULT_LINKS && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={addLinkRow}
+                  disabled={saving}
+                >
+                  <Plus className="w-3.5 h-3.5" /> เพิ่มลิงก์รูปภาพ ({resultLinks.length}/{MAX_RESULT_LINKS})
+                </Button>
+              )}
             </div>
             <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => { setEditing(false); setResultText(event.result_text ?? ''); setResultImageUrl(event.result_image_url ?? ''); }} disabled={saving}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setEditing(false);
+                  setResultText(event.result_text ?? '');
+                  setResultLinks(toEditableLinks(event.result_image_url));
+                }}
+                disabled={saving}
+              >
                 ยกเลิก
               </Button>
               <Button onClick={save} loading={saving}>
@@ -699,22 +826,29 @@ function ResultsTab({ eventId, rosterQuery, canEdit }) {
                   <div className="bg-bg rounded-2xl border border-line p-4">
                     <p className="text-sm text-ink/80 whitespace-pre-line leading-relaxed">{event.result_text}</p>
                   </div>
-                ) : (
+                ) : savedLinks.length === 0 ? (
                   <p className="text-sm text-ink/40 italic">
                     {canEdit ? 'ยังไม่มีผลลัพธ์กิจกรรม กดแก้ไขเพื่อเพิ่ม' : 'ยังไม่มีผลลัพธ์กิจกรรม'}
                   </p>
-                )}
-                {isSafeHttpUrl(event.result_image_url) && (
-                  <a
-                    href={event.result_image_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm text-cobalt hover:underline bg-cobalt/5 border border-cobalt/20 rounded-xl px-4 py-2.5"
-                  >
-                    <Image className="w-4 h-4" />
-                    ดูรูปภาพ / อัลบั้มกิจกรรม
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                ) : null}
+                {savedLinks.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {savedLinks.map((link, idx) => (
+                      <a
+                        key={`${link.url}-${idx}`}
+                        href={link.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-sm font-medium text-cobalt hover:bg-cobalt/10 hover:underline bg-cobalt/5 border border-cobalt/20 rounded-xl px-4 py-2.5 transition-colors"
+                      >
+                        <Image className="w-4 h-4 shrink-0" aria-hidden />
+                        <span>
+                          {link.label || (savedLinks.length === 1 ? 'ดูรูปภาพ / อัลบั้มกิจกรรม' : `ดูรูปภาพ / อัลบั้มกิจกรรม ${idx + 1}`)}
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                      </a>
+                    ))}
+                  </div>
                 )}
               </>
             )}
