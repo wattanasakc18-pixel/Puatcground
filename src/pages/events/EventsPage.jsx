@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../../hooks/useQueries.js';
 import { todayStr, startOfMonth, addMonths, monthGrid, fmtDate, fmtMonth, WEEKDAY_LABELS } from '../../lib/format.js';
-import { registrationStatus } from '../../lib/eventStatus.js';
+import { registrationStatus, eventRunStatus } from '../../lib/eventStatus.js';
 import { LEVELS } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
@@ -16,6 +16,8 @@ const CHIP_STYLES = {
   'not-open': 'border-l-amber-500 bg-amber-50/90 hover:bg-amber-100/80',
   full: 'border-l-orange-500 bg-orange-50/90 hover:bg-orange-100/80',
   closed: 'border-l-rose-400 bg-rose-50/75 hover:bg-rose-100/75',
+  ongoing: 'border-l-sky-500 bg-sky-50/90 hover:bg-sky-100/80',
+  completed: 'border-l-slate-400 bg-slate-100/85 hover:bg-slate-200/75',
 };
 
 export default function EventsPage() {
@@ -84,7 +86,15 @@ export default function EventsPage() {
     return map;
   }, [eventsQuery.data, filter, month, days]);
 
-  const openNow = (eventsQuery.data ?? []).filter((e) => statusOf(e) === 'open' && !registeredIn(e));
+  const chipStatusOf = (event, safeLevels) => {
+    const run = eventRunStatus(safeLevels);
+    if (run === 'completed' || run === 'ongoing') return run;
+    return statusOf(event);
+  };
+
+  const openNow = (eventsQuery.data ?? []).filter(
+    (e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'open' && !registeredIn(e),
+  );
   const totalCards = monthDayList.reduce((sum, d) => sum + (cardsByDay.get(d)?.length ?? 0), 0);
   const daysWithCards = monthDayList.filter((d) => (cardsByDay.get(d)?.length ?? 0) > 0);
 
@@ -108,7 +118,7 @@ export default function EventsPage() {
   // ป้ายกิจกรรมย่อในช่องปฏิทินเดือน กดแล้วไปหน้ารายละเอียดกิจกรรม
   const renderChip = ({ event, levels = [] }) => {
     const safeLevels = levels ?? [];
-    const status = statusOf(event);
+    const status = chipStatusOf(event, safeLevels);
     return (
       <Link
         key={`${event.id}-${safeLevels[0]?.event_date ?? ''}`}
@@ -199,9 +209,10 @@ export default function EventsPage() {
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-medium text-ink/65 bg-bg px-3 py-1.5 rounded-full border border-line/80">
-              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cobalt" />เปิดรับ</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sun" />ยังไม่เปิด</span>
-              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-coral" />เต็ม</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" />เปิดรับ</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" />กำลังจะเปิด</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-500" />กำลังดำเนินการ</span>
+              <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-400" />สิ้นสุดแล้ว</span>
               <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-leaf" />ลงชื่อแล้ว</span>
             </div>
             <p className="font-display font-bold text-lg text-ink">{fmtMonth(month)}</p>
@@ -264,13 +275,27 @@ export default function EventsPage() {
                     >
                       <span className={`text-xs leading-none ${day === today ? 'font-bold' : 'text-ink/70'}`}>{dayNumber(day)}</span>
                       <span className="flex gap-0.5 mt-1 h-1.5">
-                        {cards.slice(0, 3).map(({ event, levels = [] }, idx) => (
-                          <span
-                            key={`${event.id}-${levels?.[0]?.event_date ?? idx}`}
-                            className={`w-1.5 h-1.5 rounded-full ${statusOf(event) === 'open' ? 'bg-cobalt' : statusOf(event) === 'full' ? 'bg-coral' : statusOf(event) === 'not-open' ? 'bg-sun' : 'bg-ink/30'
+                        {cards.slice(0, 3).map(({ event, levels = [] }, idx) => {
+                          const cs = chipStatusOf(event, levels);
+                          return (
+                            <span
+                              key={`${event.id}-${levels?.[0]?.event_date ?? idx}`}
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                cs === 'open'
+                                  ? 'bg-emerald-500'
+                                  : cs === 'ongoing'
+                                    ? 'bg-sky-500'
+                                    : cs === 'full'
+                                      ? 'bg-orange-500'
+                                      : cs === 'not-open'
+                                        ? 'bg-amber-500'
+                                        : cs === 'closed'
+                                          ? 'bg-rose-400'
+                                          : 'bg-slate-400'
                               }`}
-                          />
-                        ))}
+                            />
+                          );
+                        })}
                       </span>
                     </div>
                   );

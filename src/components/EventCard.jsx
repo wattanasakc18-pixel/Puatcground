@@ -104,7 +104,7 @@ export default function EventCard({
           {registered && <RegisteredBadge />}
           {runMeta && (
             <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-white/95 shadow-xs ${
-              runStatus === 'ongoing' ? 'text-emerald-700' : 'text-rose-700'
+              runStatus === 'ongoing' ? 'text-sky-700' : 'text-slate-600'
             }`}>
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
               {runMeta.label}
@@ -222,7 +222,9 @@ export default function EventCard({
         <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-line/60">
           <div className="flex flex-wrap gap-1.5">
             {levels.map((l) => <LevelBadge key={l.id} level={l.level} />)}
-            <StatusBadge status={status} />
+            {(!runStatus || (runStatus === 'ongoing' && status === 'open')) && (
+              <StatusBadge status={status} />
+            )}
           </div>
           <span className="inline-flex items-center gap-0.5 text-xs font-bold text-cobalt opacity-80 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-200 shrink-0">
             ดูเพิ่มเติม <ArrowRight className="w-3.5 h-3.5" />

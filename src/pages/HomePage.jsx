@@ -4,7 +4,7 @@ import { CalendarDays, Clock, Flame, CalendarCheck2, ListChecks, ArrowRight } fr
 import { useAuth } from '../context/AuthContext.jsx';
 import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../hooks/useQueries.js';
 import { todayStr, startOfWeek, addDays, fullName } from '../lib/format.js';
-import { registrationStatus } from '../lib/eventStatus.js';
+import { registrationStatus, eventRunStatus } from '../lib/eventStatus.js';
 import { toThaiError } from '../lib/errors.js';
 import { LoadingState, EmptyState, ErrorState } from '../components/ui/States.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -85,10 +85,12 @@ export default function HomePage() {
   const registeredIn = (event) => (event.event_levels ?? []).some((l) => registeredLevelIds.has(l.id));
 
   const events = eventsQuery.data ?? [];
-  const openNow = events.filter((e) => statusOf(e) === 'open' && !registeredIn(e));
+  const openNow = events.filter(
+    (e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'open' && !registeredIn(e),
+  );
   // กิจกรรมใหม่ที่ประกาศแล้วและกำลังจะเปิดรับสมัคร (เรียงจากวันเปิดรับที่ใกล้ที่สุด)
   const comingSoon = events
-    .filter((e) => statusOf(e) === 'not-open')
+    .filter((e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'not-open')
     .sort((a, b) => {
       const aOpen = levelOfUser(a)?.reg_open_at ?? '';
       const bOpen = levelOfUser(b)?.reg_open_at ?? '';

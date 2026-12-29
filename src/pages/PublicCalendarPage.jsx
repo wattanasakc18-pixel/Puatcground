@@ -24,7 +24,11 @@ import {
   WEEKDAY_LABELS,
 } from '../lib/format.js';
 import { LEVELS } from '../lib/constants.js';
-import { registrationStatus, STATUS_META } from '../lib/eventStatus.js';
+import {
+  registrationStatus,
+  eventLifecycleStatus,
+  LIFECYCLE_STATUS_META,
+} from '../lib/eventStatus.js';
 import { usePublicCalendarEvents } from '../hooks/useQueries.js';
 import Crest from '../components/Crest.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -53,12 +57,10 @@ function fmtTimeRange(startTime, endTime) {
   return '';
 }
 
-function overallRegStatus(levels = []) {
-  const statuses = levels.map((l) => registrationStatus(l)).filter(Boolean);
-  if (statuses.includes('open')) return 'open';
-  if (statuses.includes('not-open')) return 'not-open';
-  if (statuses.includes('closed')) return 'closed';
-  return null;
+function cardActionHint(status) {
+  if (status === 'open') return 'กดดูรายละเอียดและสมัครเข้าร่วม →';
+  if (status === 'not-open') return 'กดดูรายละเอียดและวันเปิดรับสมัคร →';
+  return 'กดดูรายละเอียดกิจกรรม →';
 }
 
 export default function PublicCalendarPage({ authMode = null }) {
@@ -66,7 +68,14 @@ export default function PublicCalendarPage({ authMode = null }) {
   const isSplitViewport = useIsSplitViewport();
   const splitOpen = isSplitViewport && Boolean(authMode);
   const today = todayStr();
+  const [now, setNow] = useState(() => new Date());
   const [month, setMonth] = useState(() => startOfMonth(today));
+
+  // อัปเดตเวลาทุก 1 นาที เพื่อให้สถานะกิจกรรมเปลี่ยนตามเวลาจริงอัตโนมัติ
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [levelFilter, setLevelFilter] = useState('all');
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSingleEvent, setSelectedSingleEvent] = useState(null);
@@ -120,9 +129,9 @@ export default function PublicCalendarPage({ authMode = null }) {
     () =>
       events.filter((e) => {
         const lvls = (e.event_levels ?? []).filter((l) => levelFilter === 'all' || l.level === levelFilter);
-        return overallRegStatus(lvls) === 'open';
+        return eventLifecycleStatus(lvls, now) === 'open';
       }).length,
-    [events, levelFilter],
+    [events, levelFilter, now],
   );
 
   const nearestEventMonth = useMemo(() => {
@@ -578,8 +587,8 @@ export default function PublicCalendarPage({ authMode = null }) {
             >
               {monthEventsList.map((item) => {
                 const { event, levels, date } = item;
-                const st = overallRegStatus(levels);
-                const stMeta = st ? STATUS_META[st] : null;
+                const st = eventLifecycleStatus(levels, now);
+                const stMeta = st ? LIFECYCLE_STATUS_META[st] : null;
                 return (
                   <button
                     key={`${event.id}-${date}`}
@@ -629,7 +638,7 @@ export default function PublicCalendarPage({ authMode = null }) {
                         </p>
                       </div>
                       <span className="text-xs font-bold text-cobalt group-hover:underline">
-                        กดดูรายละเอียดและสมัครเข้าร่วม →
+                        {cardActionHint(st)}
                       </span>
                     </div>
                   </button>
@@ -767,9 +776,9 @@ export default function PublicCalendarPage({ authMode = null }) {
             }
           >
             {modalItems.map(({ event, levels }) => {
-              const st = overallRegStatus(levels);
-              const stMeta = st ? STATUS_META[st] : null;
-              const isClosed = st === 'closed';
+              const st = eventLifecycleStatus(levels, now);
+              const stMeta = st ? LIFECYCLE_STATUS_META[st] : null;
+              const canRegisterLaterOrNow = st === 'open' || st === 'not-open';
               const isTeam = event.registration_type === 'booth';
 
               return (
@@ -790,8 +799,8 @@ export default function PublicCalendarPage({ authMode = null }) {
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {stMeta && (
                       <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${stMeta.className}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${stMeta.dot}`} aria-hidden />
-                        {stMeta.bannerLabel}
+                        <span className={`w-1.5 h-1.5 rounded-full ${stMeta.dot.replace('animate-pulse', '').trim()}`} aria-hidden />
+                        {stMeta.bannerLabel ?? stMeta.label}
                       </span>
                     )}
                     {event.category_name && (
@@ -817,7 +826,7 @@ export default function PublicCalendarPage({ authMode = null }) {
                   <div className="rounded-xl bg-white border border-line/80 p-3 space-y-2.5 text-xs text-ink/75">
                     {levels.map((el) => {
                       const timeText = fmtTimeRange(el.event_start_time, el.event_end_time);
-                      const elStatus = registrationStatus(el);
+                      const elStatus = registrationStatus(el, null, now);
                       return (
                         <div key={el.id} className="flex flex-col gap-1 border-b last:border-b-0 border-line/60 pb-2.5 last:pb-0">
                           <div className="flex items-center justify-between gap-2">
@@ -849,7 +858,7 @@ export default function PublicCalendarPage({ authMode = null }) {
                   </div>
 
                   <div className="pt-1 flex flex-col gap-2">
-                    {isClosed ? (
+                    {!canRegisterLaterOrNow ? (
                       <>
                         <Button
                           type="button"

@@ -66,19 +66,25 @@ function RegistrationCard({
   const individualReg = !isBooth ? myRegs[0] : null;
 
   const statusMeta = status ? STATUS_META[status] : null;
-  const bannerMeta = runStatus === 'completed' && status !== 'open'
+  const bannerMeta = runStatus === 'completed'
     ? {
-        label: 'กิจกรรมจบไปแล้ว',
-        className: 'bg-rose-50 text-rose-700 border border-rose-200',
-        dot: 'bg-rose-500',
+        label: 'กิจกรรมสิ้นสุดแล้ว',
+        className: 'bg-slate-100 text-slate-600 border border-slate-200',
+        dot: 'bg-slate-400',
       }
-    : effectiveLevel && statusMeta
+    : runStatus === 'ongoing' && status !== 'open'
       ? {
-          label: statusMeta.bannerLabel ?? statusMeta.label,
-          className: statusMeta.className,
-          dot: statusMeta.dot,
+          label: 'กำลังดำเนินการ',
+          className: 'bg-sky-50 text-sky-700 border border-sky-200',
+          dot: 'bg-sky-500 animate-pulse',
         }
-      : null;
+      : effectiveLevel && statusMeta
+        ? {
+            label: statusMeta.bannerLabel ?? statusMeta.label,
+            className: statusMeta.className,
+            dot: statusMeta.dot,
+          }
+        : null;
 
   return (
     <div className="bg-white rounded-2xl border border-line p-5 space-y-4 shadow-xs">
@@ -991,8 +997,8 @@ export default function EventDetailPage() {
               {runMeta && (
                 <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${
                   runStatus === 'ongoing'
-                    ? 'bg-emerald-950/55 text-emerald-100 border-emerald-300/45'
-                    : 'bg-rose-950/55 text-rose-100 border-rose-300/45'
+                    ? 'bg-sky-950/60 text-sky-100 border-sky-300/45'
+                    : 'bg-slate-900/65 text-slate-100 border-slate-300/40'
                 }`}>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot}`} />
                   {runMeta.label}
