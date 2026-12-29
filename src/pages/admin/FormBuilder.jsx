@@ -55,18 +55,23 @@ export default function FormBuilder({ event, hasRegistrations }) {
     queryClient.invalidateQueries({ queryKey: ['event', event.id] });
   };
 
+  const nextSortOrder = active.length > 0 ? Math.max(...active.map((f) => f.sort_order ?? 0)) + 1 : 0;
+
   const openAdd = () => {
-    setForm({ ...emptyForm(event), sort_order: active.length });
+    setForm({ ...emptyForm(event), sort_order: nextSortOrder });
     setEditing({});
     setFormError('');
   };
 
   const openEdit = (field) => {
+    const validLevel = field.applies_to_level && eventLevels.includes(field.applies_to_level)
+      ? field.applies_to_level
+      : '';
     setForm({
       label: field.label,
       field_type: field.field_type,
       required: field.required,
-      applies_to_level: field.applies_to_level ?? '',
+      applies_to_level: validLevel,
       options: field.options?.length ? [...field.options] : [''],
     });
     setEditing(field);
@@ -76,8 +81,13 @@ export default function FormBuilder({ event, hasRegistrations }) {
   const buildPayload = () => {
     if (!form.label.trim()) { setFormError('กรอกชื่อช่อง (label)'); return null; }
     const options = form.options.map((o) => o.trim()).filter(Boolean);
-    if (NEEDS_OPTIONS.includes(form.field_type) && options.length === 0) {
-      setFormError('ช่องแบบเลือกต้องอย่างน้อย 1 ตัวเลือก'); return null;
+    if (NEEDS_OPTIONS.includes(form.field_type)) {
+      if (options.length === 0) {
+        setFormError('ช่องแบบเลือกต้องอย่างน้อย 1 ตัวเลือก'); return null;
+      }
+      if (new Set(options).size !== options.length) {
+        setFormError('ตัวเลือกห้ามซ้ำกัน กรุณาตรวจสอบอีกครั้ง'); return null;
+      }
     }
     return {
       event_id: event.id,
@@ -86,7 +96,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
       required: form.required,
       applies_to_level: form.applies_to_level || null,
       options: NEEDS_OPTIONS.includes(form.field_type) ? options : [],
-      sort_order: editing.id ? editing.sort_order : active.length,
+      sort_order: editing.id ? editing.sort_order : nextSortOrder,
       is_active: true,
     };
   };
@@ -153,7 +163,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
   const restore = async (field) => {
     setBusy(true);
     try {
-      await updateFormField(field.id, { is_active: true });
+      await updateFormField(field.id, { is_active: true, sort_order: nextSortOrder });
       invalidate();
       toast('เปิดใช้ช่องอีกครั้งแล้ว');
     } catch (err) {
@@ -268,6 +278,7 @@ export default function FormBuilder({ event, hasRegistrations }) {
             onChange={setPreviewValues}
             errors={{}}
             userId={user?.id}
+            preview
           />
         )}
       </div>

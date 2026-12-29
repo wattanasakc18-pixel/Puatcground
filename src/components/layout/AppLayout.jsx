@@ -459,8 +459,10 @@ export default function AppLayout({ children }) {
                     })}
                     <div className="h-px bg-line my-1" />
                     <button
+                      type="button"
+                      disabled={loggingOut}
                       onClick={logout}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-coral hover:bg-coral/10 w-full font-medium"
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-coral hover:bg-coral/10 w-full font-medium disabled:opacity-50"
                     >
                       <LogOut className="w-4 h-4" /> ออกจากระบบ
                     </button>
@@ -539,7 +541,13 @@ export default function AppLayout({ children }) {
                   }`}>
                     <l.icon className="w-5 h-5" aria-hidden />
                   </span>
-                  <span>{l.label === 'กิจกรรมและลงชื่อ' ? 'กิจกรรม' : l.label}</span>
+                  <span className="whitespace-nowrap">
+                    {l.label === 'กิจกรรมและลงชื่อ'
+                      ? 'กิจกรรม'
+                      : l.label === 'รายชื่อตัวแทน'
+                        ? 'รายชื่อ'
+                        : l.label}
+                  </span>
                 </>
               )}
             </NavLink>
@@ -643,7 +651,12 @@ export default function AppLayout({ children }) {
 
         {/* ออกจากระบบ */}
         <div className="mt-4 pt-3 border-t border-line">
-          <button onClick={logout} className="flex items-center gap-3 px-3 min-h-11 rounded-xl hover:bg-coral/10 text-coral font-medium w-full">
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={logout}
+            className="flex items-center gap-3 px-3 min-h-11 rounded-xl hover:bg-coral/10 text-coral font-medium w-full disabled:opacity-50"
+          >
             <LogOut className="w-5 h-5" /> ออกจากระบบ
           </button>
         </div>

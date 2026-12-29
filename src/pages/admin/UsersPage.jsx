@@ -60,8 +60,13 @@ function OrganizerModal({ target, onClose }) {
   return (
     <Modal open={Boolean(target)} onClose={saving ? undefined : onClose} title={`ผู้จัดกิจกรรม: ${fullName(target)}`} wide>
       <p className="text-sm text-ink/60 mb-3">
-        เลือกระดับกิจกรรมที่ให้ผู้ใช้นี้ดูแล (ดูรายงานและส่งออก CSV ได้) การกำหนดนี้ไม่เปลี่ยนบทบาท — ตั้งบทบาทเป็น "ผู้จัดกิจกรรม" ด้วยถ้าต้องการให้ผู้ใช้นี้สร้างกิจกรรมเองได้
+        เลือกระดับกิจกรรมที่ให้ผู้ใช้นี้ดูแล (ดูรายงาน แก้ไขโปสเตอร์ ประกาศผล และส่งออก CSV/PDF ของกิจกรรมที่ดูแล)
       </p>
+      {target?.role === 'student' && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+          หมายเหตุ: ผู้ใช้นี้ยังมีบทบาทเป็น "นักเรียน" — กรุณาเปลี่ยนบทบาทเป็น <strong>"ผู้จัดกิจกรรม"</strong> ด้วย เพื่อให้สามารถเข้าหน้าจัดการกิจกรรม รายงาน และส่งออกไฟล์ได้
+        </p>
+      )}
       {events.isPending || assigned.isPending ? <LoadingState /> : events.isError || assigned.isError ? (
         <ErrorState
           message={toThaiError(events.error ?? assigned.error)}
@@ -96,7 +101,7 @@ function OrganizerModal({ target, onClose }) {
               </div>
             )
           )}
-          {original.length > 0 && (
+          {(original.length > 0 || selected.length > 0) && (
             <p className="text-xs text-ink/50">ดูแลอยู่ทั้งหมด {selected.length} ระดับกิจกรรม (รวมทุกกิจกรรม)</p>
           )}
           <div className="flex gap-2 justify-end">
@@ -261,46 +266,57 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-xl sm:text-2xl font-bold flex items-center gap-2.5 text-ink">
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-cobalt/25 shrink-0">
-            <Users className="w-5 h-5" aria-hidden />
-          </span>
-          <span>ผู้ใช้</span>
-        </h1>
-        {!users.isPending && !users.isError && (
-          <span className="text-xs font-semibold text-ink/65 bg-white border border-line/85 rounded-full px-3 py-1 shadow-2xs tabular-nums">
-            ทั้งหมด {totalUsers.toLocaleString()} คน
-          </span>
-        )}
-      </div>
-
-      <div className="bg-white rounded-2xl border border-line p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="ค้นหา (รหัส/ชื่อ)" htmlFor="u-search">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
-            <Input id="u-search" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="รหัสนักศึกษา หรือชื่อ" />
+      {/* Unified Header + Filter Card (สไตล์เดียวกับหน้าจัดการกิจกรรมและรายงาน) */}
+      <section className="bg-white rounded-3xl border border-line/85 shadow-sm overflow-hidden animate-fade-up">
+        <div className="h-1.5 bg-gradient-to-r from-cobalt via-indigo-500 to-fuchsia-500" aria-hidden />
+        <div className="p-4 sm:p-6 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+              <Users className="w-5 h-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold text-ink leading-tight">ผู้ใช้</h1>
+                {!users.isPending && !users.isError && (
+                  <span className="text-xs font-semibold text-ink/65 bg-surface border border-line/80 rounded-full px-2.5 py-0.5 whitespace-nowrap tabular-nums">
+                    ทั้งหมด {totalUsers.toLocaleString()} คน
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-ink/60 mt-0.5">
+                จัดการบัญชีผู้ใช้งาน บทบาท มอบหมายผู้จัดกิจกรรม และรีเซ็ตรหัสผ่าน
+              </p>
+            </div>
           </div>
-        </Field>
-        <Field label="แผนกวิชา" htmlFor="u-dept">
-          <Select id="u-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
-            <option value="">ทุกแผนก</option>
-            {(departments.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </Select>
-        </Field>
-        <Field label="ระดับชั้น" htmlFor="u-level">
-          <Select id="u-level" value={level} onChange={(e) => setLevel(e.target.value)}>
-            <option value="">ทุกระดับ</option>
-            {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-          </Select>
-        </Field>
-        <Field label="บทบาท" htmlFor="u-role">
-          <Select id="u-role" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="">ทุกบทบาท</option>
-            {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </Select>
-        </Field>
-      </div>
+        </div>
+
+        <div className="px-4 sm:px-6 py-4 bg-surface/55 border-t border-line/70 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="ค้นหา (รหัส/ชื่อ)" htmlFor="u-search">
+            <div className="relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" aria-hidden />
+              <Input id="u-search" className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="รหัสนักศึกษา หรือชื่อ" />
+            </div>
+          </Field>
+          <Field label="แผนกวิชา" htmlFor="u-dept">
+            <Select id="u-dept" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+              <option value="">ทุกแผนก</option>
+              {(departments.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </Select>
+          </Field>
+          <Field label="ระดับชั้น" htmlFor="u-level">
+            <Select id="u-level" value={level} onChange={(e) => setLevel(e.target.value)}>
+              <option value="">ทุกระดับ</option>
+              {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+            </Select>
+          </Field>
+          <Field label="บทบาท" htmlFor="u-role">
+            <Select id="u-role" value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="">ทุกบทบาท</option>
+              {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </Select>
+          </Field>
+        </div>
+      </section>
 
       {users.isPending ? <LoadingState /> : users.isError ? (
         <ErrorState message={toThaiError(users.error)} onRetry={users.refetch} />
@@ -394,7 +410,13 @@ export default function UsersPage() {
       {orgTarget && <OrganizerModal target={orgTarget} onClose={() => setOrgTarget(null)} />}
       {/* Modal รีเซ็ตรหัสผ่าน */}
       <Modal open={Boolean(resetTarget)} onClose={() => !resetting && setResetTarget(null)} title={`รีเซ็ตรหัสผ่าน: ${fullName(resetTarget)}`}>
-        <div className="space-y-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!resetting) confirmReset();
+          }}
+          className="space-y-4"
+        >
           <p className="text-sm text-ink/60">
             กำหนดรหัสผ่านใหม่ให้ <span className="font-medium text-ink">{fullName(resetTarget)}</span> (รหัสนักศึกษา {resetTarget?.student_code})
           </p>
@@ -415,12 +437,12 @@ export default function UsersPage() {
             <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{resetError}</p>
           )}
           <div className="flex gap-2 justify-end">
-            <Button variant="secondary" onClick={() => setResetTarget(null)} disabled={resetting}>ยกเลิก</Button>
-            <Button onClick={confirmReset} loading={resetting}>
+            <Button type="button" variant="secondary" onClick={() => setResetTarget(null)} disabled={resetting}>ยกเลิก</Button>
+            <Button type="submit" loading={resetting}>
               <KeyRound className="w-4 h-4" /> ยืนยันรีเซ็ต
             </Button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       <ConfirmDialog
@@ -428,6 +450,7 @@ export default function UsersPage() {
         title="ลบบัญชีผู้ใช้"
         message={`ลบบัญชี "${fullName(deleteTarget)}" (รหัส ${deleteTarget?.student_code}) อย่างถาวรใช่หรือไม่?\n\nข้อมูลการลงชื่อกิจกรรมทั้งหมดของผู้ใช้นี้จะถูกลบตาม และไม่สามารถกู้คืนได้`}
         confirmLabel="ลบบัญชี"
+        danger
         loading={deleting}
         onConfirm={confirmDelete}
         onCancel={() => !deleting && setDeleteTarget(null)}

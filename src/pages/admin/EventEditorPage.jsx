@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, Copy, Crop, ImagePlus, X, FileText, Layers, Image, ClipboardList } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useEvent, useCategories, useEventCounts } from '../../hooks/useQueries.js';
+import { useEvent, useCategories, useEventCounts, useOrganizerLevels } from '../../hooks/useQueries.js';
 import {
   createEvent, updateEvent, createEventLevel, updateEventLevel, deleteEventLevel, approveEvent,
 } from '../../api/events.js';
@@ -15,6 +15,7 @@ import { toThaiError } from '../../lib/errors.js';
 import { safeStorage } from '../../lib/safeBrowser.js';
 import { useToast } from '../../components/ui/Toast.jsx';
 import Button from '../../components/ui/Button.jsx';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import ImageCropperModal from '../../components/ui/ImageCropperModal.jsx';
 import { Field, Input, Select, Textarea, DateInput, TimeInput } from '../../components/ui/Field.jsx';
 import { LoadingState, ErrorState } from '../../components/ui/States.jsx';
@@ -28,7 +29,7 @@ const TABS = [
   { value: 'form', label: 'ฟอร์มลงชื่อ', icon: ClipboardList },
 ];
 
-function GeneralTab({ event, onCreated }) {
+function GeneralTab({ event, hasRegistrations = false, onCreated }) {
   const { user, profile } = useAuth();
   const isAdmin = profile?.role === 'admin';
   const categories = useCategories();
@@ -73,6 +74,10 @@ function GeneralTab({ event, onCreated }) {
         onCreated(created.id);
       }
     } catch (err) {
+      if (mutated) {
+        await queryClient.refetchQueries({ queryKey: ['event', event.id] });
+        onSaved?.();
+      }
       toast(toThaiError(err, 'บันทึกไม่สำเร็จ'), 'error');
     } finally {
       setSaving(false);
@@ -112,9 +117,12 @@ function GeneralTab({ event, onCreated }) {
             <button
               key={t.value}
               type="button"
-              onClick={() => setForm((f) => ({ ...f, registration_type: t.value }))}
+              disabled={hasRegistrations}
+              onClick={() => !hasRegistrations && setForm((f) => ({ ...f, registration_type: t.value }))}
               aria-pressed={form.registration_type === t.value}
-              className={`min-h-11 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-all cursor-pointer ${
+              className={`min-h-11 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-all ${
+                hasRegistrations ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+              } ${
                 form.registration_type === t.value
                   ? 'border-cobalt bg-cobalt/10 text-cobalt shadow-2xs'
                   : 'border-line bg-white text-ink/70 hover:bg-surface'
@@ -124,6 +132,9 @@ function GeneralTab({ event, onCreated }) {
             </button>
           ))}
         </div>
+        {hasRegistrations && (
+          <p className="text-xs text-ink/55 mt-1.5">ไม่สามารถเปลี่ยนประเภทการลงชื่อได้ เนื่องจากมีผู้ลงชื่อในกิจกรรมนี้แล้ว</p>
+        )}
       </Field>
       <div className="flex justify-end pt-2 border-t border-line/70">
         <Button type="submit" loading={saving} className="w-full sm:w-auto">
@@ -189,6 +200,8 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
       if (!r.reg_open_at) e.reg_open_at = 'กรอกวันเปิดรับสมัคร';
       if (!r.reg_close_at) e.reg_close_at = 'กรอกวันปิดรับสมัคร';
       if (r.reg_open_at && r.reg_close_at && r.reg_close_at < r.reg_open_at) e.reg_close_at = 'วันปิดต้องไม่ก่อนวันเปิด';
+      if (r.event_date && r.reg_open_at && r.reg_open_at > r.event_date) e.reg_open_at = 'วันเปิดรับสมัครต้องไม่เกินวันจัดกิจกรรม';
+      if (r.event_date && r.reg_close_at && r.reg_close_at > r.event_date) e.reg_close_at = 'วันปิดรับสมัครต้องไม่เกินวันจัดกิจกรรม';
       if (r.event_start_time && r.event_end_time && r.event_end_time <= r.event_start_time) {
         e.event_end_time = 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม';
       }
@@ -207,9 +220,22 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     setSaving(true);
+    let mutated = false;
     try {
       const isInitialSetup = (event.event_levels?.length ?? 0) === 0;
       const isCopiedNew = Boolean(event.copied_from && !safeStorage.getItem(`notified_${event.id}`));
+      // ลบระดับที่ปิดใช้งานก่อน เพื่อลดโอกาสเกิดการบันทึกค้างครึ่งเดียวเมื่อมีผู้ลงชื่ออยู่แล้ว (23503)
+      for (const r of rows) {
+        if (!r.enabled && r.id) {
+          try {
+            await deleteEventLevel(r.id);
+            mutated = true;
+          } catch (err) {
+            if (err.code === '23503') throw new Error(`ปิดระดับ ${r.level} ไม่ได้ เนื่องจากมีผู้ลงชื่อแล้ว`);
+            throw err;
+          }
+        }
+      }
       for (const r of rows) {
         if (r.enabled) {
           const payload = {
@@ -225,13 +251,7 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
           };
           if (r.id) await updateEventLevel(r.id, payload);
           else await createEventLevel(payload);
-        } else if (r.id) {
-          try {
-            await deleteEventLevel(r.id);
-          } catch (err) {
-            if (err.code === '23503') throw new Error(`ปิดระดับ ${r.level} ไม่ได้ เนื่องจากมีผู้ลงชื่อแล้ว`);
-            throw err;
-          }
+          mutated = true;
         }
       }
       await queryClient.refetchQueries({ queryKey: ['event', event.id] });
@@ -261,6 +281,10 @@ function LevelsTab({ event, rows, setRows, onSaved }) {
           });
       }
     } catch (err) {
+      if (mutated) {
+        await queryClient.refetchQueries({ queryKey: ['event', event.id] });
+        onSaved?.();
+      }
       toast(toThaiError(err, 'บันทึกไม่สำเร็จ'), 'error');
     } finally {
       setSaving(false);
@@ -531,22 +555,35 @@ export default function EventEditorPage() {
   const tab = searchParams.get('tab') ?? 'general';
   const eventQuery = useEvent(id);
   const counts = useEventCounts(id);
+  const organizerLevelsQuery = useOrganizerLevels(isOrganizer ? user?.id : null);
   const event = eventQuery.data;
   const hasRegistrations = (counts.data ?? []).some((c) => c.registered > 0);
+  const assignedLevelIds = useMemo(() => new Set(organizerLevelsQuery.data ?? []), [organizerLevelsQuery.data]);
+  const ownsOrAssigned = Boolean(
+    event && (event.created_by === user?.id || (event.event_levels ?? []).some((l) => assignedLevelIds.has(l.id))),
+  );
   // organizer ที่เป็นเจ้าของ + pending หรือ admin หรือสร้างใหม่ → แก้ได้ทุก tab
-  // organizer ทั่วไป หรือ approved แล้ว → เข้าได้เฉพาะ tab poster เสมอ (ไม่ locked)
+  // organizer ที่เป็นเจ้าของหรือได้รับมอบหมายดูแล → แก้โปสเตอร์ได้หลังอนุมัติ
   const canEditAll = isAdmin || isNew || (event?.created_by === user?.id && event?.approval_status === 'pending');
-  const locked = !isNew && event && !canEditAll && !isOrganizer;
+  const canEditPoster = isOrganizer && ownsOrAssigned;
+  const locked = !isNew && event && !canEditAll && !canEditPoster;
 
   // เก็บ state ของ LevelsTab ที่นี่เพื่อไม่ให้ข้อมูลหายเวลาเปลี่ยน tab
   const [levelsRows, setLevelsRows] = useState(null);
   const [approving, setApproving] = useState(false);
+  const [approveConfirmOpen, setApproveConfirmOpen] = useState(false);
 
   const handleApprove = async () => {
     if (!event) return;
+    if ((event.event_levels?.length ?? 0) === 0) {
+      toast('กรุณาตั้งระดับที่เข้าร่วมอย่างน้อย 1 ระดับก่อนอนุมัติ', 'error');
+      setApproveConfirmOpen(false);
+      return;
+    }
     setApproving(true);
     try {
       await approveEvent(event.id);
+      setApproveConfirmOpen(false);
       queryClient.setQueriesData({ queryKey: ['admin-pending-counts'] }, (old) => {
         if (!old) return old;
         const pendingEvents = Math.max(0, (old.pendingEvents ?? 0) - 1);
@@ -604,7 +641,7 @@ export default function EventEditorPage() {
     ? TABS.slice(0, 1)
     : canEditAll
       ? TABS
-      : isOrganizer
+      : canEditPoster
         ? TABS.filter((t) => t.value === 'poster')
         : TABS;
 
@@ -702,7 +739,18 @@ export default function EventEditorPage() {
             </div>
           </div>
           {isAdmin && event && event.approval_status === 'pending' && (
-            <Button onClick={handleApprove} loading={approving} className="w-full sm:w-auto">
+            <Button
+              onClick={() => {
+                if ((event.event_levels?.length ?? 0) === 0) {
+                  toast('กรุณาตั้งระดับที่เข้าร่วมอย่างน้อย 1 ระดับก่อนอนุมัติ', 'error');
+                  setSearchParams({ tab: 'levels' });
+                  return;
+                }
+                setApproveConfirmOpen(true);
+              }}
+              loading={approving}
+              className="w-full sm:w-auto"
+            >
               <Check className="w-4 h-4" /> อนุมัติคำขอนี้
             </Button>
           )}
@@ -777,6 +825,7 @@ export default function EventEditorPage() {
             <GeneralTab
               key={event?.id ?? 'new'}
               event={event}
+              hasRegistrations={hasRegistrations}
               onCreated={(newId) => navigate(`/admin/events/${newId}/edit?tab=levels`, { replace: true })}
             />
           )}
@@ -791,6 +840,16 @@ export default function EventEditorPage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={approveConfirmOpen}
+        title="อนุมัติกิจกรรม"
+        message={`อนุมัติ "${event?.title}" ใช่หรือไม่?\nหลังอนุมัติ นักเรียน นักศึกษาจะเห็นกิจกรรมนี้และลงชื่อได้ตามช่วงรับสมัครที่ตั้งไว้\nระบบจะส่งอีเมลแจ้งเตือนนักศึกษาในระดับที่เปิดรับอัตโนมัติ`}
+        confirmLabel="อนุมัติ"
+        loading={approving}
+        onConfirm={handleApprove}
+        onCancel={() => !approving && setApproveConfirmOpen(false)}
+      />
     </div>
   );
 }

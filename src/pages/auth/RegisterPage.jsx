@@ -5,10 +5,10 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useAuthTransition } from '../../context/AuthTransitionContext.jsx';
 import { signUp } from '../../api/auth.js';
 import { updateProfile } from '../../api/profiles.js';
-import { uploadAvatar } from '../../api/storage.js';
+import { uploadAvatar, validateAvatarFile } from '../../api/storage.js';
 import { departmentsApi } from '../../api/taxonomy.js';
 import { toThaiError } from '../../lib/errors.js';
-import { LEVELS, TITLES, MAX_AVATAR_SIZE } from '../../lib/constants.js';
+import { LEVELS, TITLES } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
 import Crest from '../../components/Crest.jsx';
@@ -65,13 +65,12 @@ export default function RegisterPage() {
 
   const pickAvatar = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setErrors((er) => ({ ...er, avatar: 'เลือกได้เฉพาะไฟล์รูปภาพ' }));
-      return;
-    }
-    if (file.size > MAX_AVATAR_SIZE) {
-      setErrors((er) => ({ ...er, avatar: 'รูปต้องไม่เกิน 2 MB' }));
+    try {
+      validateAvatarFile(file);
+    } catch (err) {
+      setErrors((er) => ({ ...er, avatar: err.message || 'ไฟล์รูปภาพไม่ถูกต้อง' }));
       return;
     }
     setErrors((er) => ({ ...er, avatar: '' }));
@@ -190,7 +189,7 @@ export default function RegisterPage() {
         </label>
         <div className="text-sm text-slate-700/80">
           <p className="font-medium text-slate-900">รูปโปรไฟล์ (ไม่บังคับ)</p>
-          <p className="text-xs mt-0.5">ไฟล์รูปภาพไม่เกิน 2 MB</p>
+          <p className="text-xs mt-0.5">ไฟล์รูปภาพไม่เกิน 10 MB</p>
           {errors.avatar && <p className="text-xs text-coral mt-0.5">{errors.avatar}</p>}
         </div>
       </div>
@@ -207,7 +206,7 @@ export default function RegisterPage() {
         />
       </Field>
 
-      <div className="grid grid-cols-[90px_1fr_1fr] @[420px]:grid-cols-[110px_1fr_1fr] gap-2 @[420px]:gap-3">
+      <div className="grid grid-cols-[90px_minmax(0,1fr)_minmax(0,1fr)] @[420px]:grid-cols-[110px_minmax(0,1fr)_minmax(0,1fr)] gap-2 @[420px]:gap-3">
         <Field label="คำนำหน้า" htmlFor="title" required error={errors.title}>
           <Select id="title" value={form.title} onChange={set('title')} className="px-2.5 @[420px]:px-3.5">
             <option value="">เลือก</option>

@@ -297,9 +297,10 @@ function useFloatingPopover(open, setOpen, triggerRef, popoverRef, popWidth, pop
  */
 export function DateInput({ value = '', onChange, id, disabled = false, placeholder = 'เลือกวันที่ (วว/ดด/พ.ศ.)' }) {
   const today = todayStr();
+  const safeIsoValue = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('days'); // 'days' | 'months'
-  const [viewMonth, setViewMonth] = useState(() => startOfMonth(value || today));
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(safeIsoValue || today));
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
   const isOpen = open && !disabled;

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save, Search } from 'lucide-react';
+import { Pencil, Trash2, Plus, Users, Calendar, Clock, ChevronLeft, Trophy, Image, ExternalLink, Save, Search, MapPin, Phone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useEventCounts } from '../../hooks/useQueries.js';
+import { useEvent, useFormFields, useMyRegistrations, useDeptCounts, useRoster, useOrganizerLevels } from '../../hooks/useQueries.js';
 import { register, cancelRegistration, updateAnswers, registerTeam, updateTeamRegistration, cancelTeamRegistration } from '../../api/registrations.js';
 import { updateEvent } from '../../api/events.js';
 import { emailRegistered, notifyTeamMembersAdded } from '../../api/email.js';
@@ -66,24 +66,38 @@ function RegistrationCard({
   const individualReg = !isBooth ? myRegs[0] : null;
 
   const statusMeta = status ? STATUS_META[status] : null;
-  const bannerMeta = runStatus === 'completed'
+  const isApproved = event.approval_status === 'approved';
+  const bannerMeta = !isApproved
     ? {
-        label: 'กิจกรรมสิ้นสุดแล้ว',
-        className: 'bg-slate-100 text-slate-600 border border-slate-200',
-        dot: 'bg-slate-400',
+        label: 'รออนุมัติกิจกรรม',
+        className: 'bg-amber-50 text-amber-700 border border-amber-200',
+        dot: 'bg-amber-500',
       }
-    : runStatus === 'ongoing' && status !== 'open'
+    : runStatus === 'completed'
       ? {
-          label: 'กำลังดำเนินการ',
-          className: 'bg-sky-50 text-sky-700 border border-sky-200',
-          dot: 'bg-sky-500 animate-pulse',
+          label: 'กิจกรรมสิ้นสุดแล้ว',
+          className: 'bg-slate-100 text-slate-600 border border-slate-200',
+          dot: 'bg-slate-400',
         }
-      : effectiveLevel && statusMeta
+      : runStatus === 'ongoing' && status !== 'open'
         ? {
-            label: statusMeta.bannerLabel ?? statusMeta.label,
-            className: statusMeta.className,
-            dot: statusMeta.dot,
+            label: 'กำลังดำเนินการ',
+            className: 'bg-sky-50 text-sky-700 border border-sky-200',
+            dot: 'bg-sky-500',
           }
+        : effectiveLevel && statusMeta
+          ? {
+              label: statusMeta.bannerLabel ?? statusMeta.label,
+              className: statusMeta.className,
+              dot: statusMeta.dot.replace('animate-pulse', '').trim(),
+            }
+          : null;
+  const disabledReason = !isApproved
+    ? 'กิจกรรมนี้ยังรอผู้ดูแลระบบอนุมัติ ยังไม่สามารถลงชื่อได้'
+    : runStatus === 'completed'
+      ? 'กิจกรรมสิ้นสุดแล้ว'
+      : status
+        ? STATUS_REASONS[status]
         : null;
 
   return (
@@ -136,9 +150,11 @@ function RegistrationCard({
             </div>
           ) : (
             <p className="text-xs text-ink/50">
-              {status === 'not-open'
-                ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
-                : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
+              {runStatus === 'completed'
+                ? 'กิจกรรมสิ้นสุดแล้ว'
+                : status === 'not-open'
+                  ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
+                  : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
             </p>
           )}
         </div>
@@ -221,7 +237,11 @@ function RegistrationCard({
                       </div>
                     ) : (
                       <p className="text-xs text-ink/50 mt-1">
-                        {status === 'not-open' ? 'ยังไม่ถึงช่วงเปิดรับสมัคร' : 'ปิดรับสมัครแล้ว'}
+                        {runStatus === 'completed'
+                          ? 'กิจกรรมสิ้นสุดแล้ว'
+                          : status === 'not-open'
+                            ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
+                            : 'ปิดรับสมัครแล้ว'}
                       </p>
                     )}
                   </div>
@@ -230,8 +250,8 @@ function RegistrationCard({
             </div>
           )}
 
-          {!canSubmit && status && (
-            <p className="text-xs text-ink/60 bg-bg rounded-xl px-3 py-2">{STATUS_REASONS[status]}</p>
+          {!canSubmit && disabledReason && (
+            <p className="text-xs text-ink/60 bg-bg rounded-xl px-3 py-2">{disabledReason}</p>
           )}
 
           <Button className="w-full" onClick={onOpenCreate} disabled={!canSubmit}>
@@ -256,7 +276,7 @@ function InfoTab({ event }) {
       <div className="bg-white rounded-2xl border border-line p-5">
         <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2 mb-4">
           <span className="w-1.5 h-5 rounded-full bg-cobalt shrink-0" aria-hidden />
-          ช่วงเวลาแข่งขัน
+          ช่วงเวลาของกิจกรรม
         </h3>
         <div className="grid sm:grid-cols-2 gap-3">
           {(event.event_levels ?? []).map((l) => (
@@ -323,8 +343,10 @@ function InfoTab({ event }) {
           </h3>
           <div className="space-y-3 text-sm">
             {event.location && (
-              <div className="flex items-start gap-2.5">
-                <span className="shrink-0 mt-0.5">📍</span>
+              <div className="flex items-start gap-3">
+                <span className="w-8 h-8 rounded-xl bg-coral/10 border border-coral/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <MapPin className="w-4 h-4 text-coral" aria-hidden />
+                </span>
                 <div>
                   <p className="text-xs font-semibold text-ink/65">สถานที่จัด</p>
                   <p className="font-semibold text-ink">{event.location}</p>
@@ -332,8 +354,10 @@ function InfoTab({ event }) {
               </div>
             )}
             {event.contact_phone && (
-              <div className="flex items-start gap-2.5">
-                <span className="shrink-0 mt-0.5">📞</span>
+              <div className="flex items-start gap-3">
+                <span className="w-8 h-8 rounded-xl bg-cobalt/10 border border-cobalt/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <Phone className="w-4 h-4 text-cobalt" aria-hidden />
+                </span>
                 <div>
                   <p className="text-xs font-semibold text-ink/65">เบอร์ติดต่อ</p>
                   <a href={`tel:${event.contact_phone}`} className="font-semibold text-cobalt hover:underline">{event.contact_phone}</a>
@@ -474,7 +498,7 @@ function ParticipantsTab({ eventId, rosterQuery }) {
 }
 
 // ── Tab: ผลลัพธ์ ─────────────────────────────────────────────────────────────
-function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
+function ResultsTab({ eventId, rosterQuery, canEdit }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const eventQuery = useEvent(eventId);
@@ -494,7 +518,6 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
   }, [event, editing]);
 
   const roster = rosterQuery.data ?? [];
-  const counts = countsQuery.data ?? [];
 
   // สรุปจำนวนผู้เข้าร่วมแยกแผนก (ต้องเรียก useMemo ก่อน early return เสมอตามกฎ React Hooks)
   const deptSummary = useMemo(() => {
@@ -514,10 +537,15 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
 
   const save = async () => {
     if (!event) return;
+    const trimmedUrl = resultImageUrl.trim();
+    if (trimmedUrl && !isSafeHttpUrl(trimmedUrl)) {
+      toast('ลิงก์รูปภาพต้องขึ้นต้นด้วย http:// หรือ https://', 'error');
+      return;
+    }
     const id = event.id;
     setSaving(true);
     try {
-      await updateEvent(id, { result_text: resultText, result_image_url: resultImageUrl });
+      await updateEvent(id, { result_text: resultText, result_image_url: trimmedUrl });
       queryClient.invalidateQueries({ queryKey: ['event', id] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       toast('บันทึกผลลัพธ์แล้ว');
@@ -583,11 +611,11 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
         )}
       </div>
 
-      {/* การ์ด: ผลการแข่งขัน */}
+      {/* การ์ด: ผลลัพธ์กิจกรรม */}
       <div className="bg-white rounded-2xl border border-line p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm sm:text-base font-bold text-ink flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-500" /> ผลการแข่งขัน
+            <Trophy className="w-4 h-4 text-amber-500" /> ผลลัพธ์กิจกรรม
           </h3>
           {canEdit && !editing && (
             <button onClick={() => setEditing(true)} className="text-xs text-cobalt hover:underline flex items-center gap-1">
@@ -623,7 +651,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
             </button>
             <div>
               <p className="text-sm font-medium">{event.result_visible ? 'เปิดให้นักศึกษาเห็นผลลัพธ์' : 'ซ่อนผลลัพธ์จากนักศึกษา'}</p>
-              <p className="text-xs text-ink/50">{event.result_visible ? 'นักศึกษาสามารถดูผลการแข่งขันได้' : 'เฉพาะ admin/organizer เท่านั้นที่เห็น'}</p>
+              <p className="text-xs text-ink/50">{event.result_visible ? 'นักศึกษาสามารถดูผลลัพธ์กิจกรรมได้' : 'เฉพาะผู้ดูแลระบบและผู้จัดกิจกรรมเท่านั้นที่เห็น'}</p>
             </div>
           </div>
         )}
@@ -631,7 +659,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
         {editing ? (
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium mb-1.5">ผลการแข่งขัน / รายละเอียด</label>
+              <label className="block text-sm font-medium mb-1.5">ผลลัพธ์กิจกรรม / รายละเอียด</label>
               <textarea
                 className="w-full min-h-32 px-3 py-2.5 rounded-xl border border-line bg-white text-sm resize-y focus:outline-none focus:ring-2 focus:ring-cobalt/30"
                 placeholder="เช่น รางวัลชนะเลิศ: นายสมชาย..., รองชนะเลิศอันดับ 1: ..."
@@ -646,7 +674,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
               <input
                 type="url"
                 className="w-full px-3 py-2.5 rounded-xl border border-line bg-white text-sm focus:outline-none focus:ring-2 focus:ring-cobalt/30"
-                placeholder=""
+                placeholder="https://..."
                 value={resultImageUrl}
                 onChange={(e) => setResultImageUrl(e.target.value)}
               />
@@ -664,7 +692,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
           <div className="space-y-3">
             {/* แสดงผลเฉพาะเมื่อ visible หรือ canEdit */}
             {(!canEdit && !event.result_visible) ? (
-              <p className="text-sm text-ink/40 italic">ยังไม่มีการประกาศผลการแข่งขัน</p>
+              <p className="text-sm text-ink/40 italic">ยังไม่มีการประกาศผลลัพธ์กิจกรรม</p>
             ) : (
               <>
                 {event.result_text ? (
@@ -673,7 +701,7 @@ function ResultsTab({ eventId, rosterQuery, countsQuery, canEdit }) {
                   </div>
                 ) : (
                   <p className="text-sm text-ink/40 italic">
-                    {canEdit ? 'ยังไม่มีผลการแข่งขัน กดแก้ไขเพื่อเพิ่ม' : 'ยังไม่มีผลการแข่งขัน'}
+                    {canEdit ? 'ยังไม่มีผลลัพธ์กิจกรรม กดแก้ไขเพื่อเพิ่ม' : 'ยังไม่มีผลลัพธ์กิจกรรม'}
                   </p>
                 )}
                 {isSafeHttpUrl(event.result_image_url) && (
@@ -709,7 +737,9 @@ export default function EventDetailPage() {
   const regsQuery = useMyRegistrations(true);
   const countsQuery = useDeptCounts();
   const rosterQuery = useRoster(eventId, { refetchInterval: 15_000 });
-  const eventCountsQuery = useEventCounts(eventId, { refetchInterval: 15_000 });
+  const isAdmin = profile?.role === 'admin';
+  const isOrganizer = profile?.role === 'organizer';
+  const organizerLevelsQuery = useOrganizerLevels(isOrganizer ? user?.id : null);
 
   const [activeTab, setActiveTab] = useState('info');
   const [formOpen, setFormOpen] = useState(false);
@@ -718,6 +748,7 @@ export default function EventDetailPage() {
   const [formErrors, setFormErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formUploading, setFormUploading] = useState(false);
   const [cancelling, setCancelling] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [adminLevelId, setAdminLevelId] = useState('');
@@ -727,26 +758,30 @@ export default function EventDetailPage() {
 
   const event = eventQuery.data;
   const eventLevels = event?.event_levels ?? [];
-  const isAdmin = profile?.role === 'admin';
-  const isOrganizer = profile?.role === 'organizer';
-  const canEdit = isAdmin || isOrganizer;
+  const assignedLevelIds = useMemo(() => new Set(organizerLevelsQuery.data ?? []), [organizerLevelsQuery.data]);
+  const ownsOrAssigned = Boolean(
+    event && (event.created_by === user?.id || eventLevels.some((l) => assignedLevelIds.has(l.id))),
+  );
+  const canEdit = isAdmin || (isOrganizer && ownsOrAssigned);
+  const isApproved = event?.approval_status === 'approved';
   const myLevel = eventLevels.find((l) => l.level === profile?.level);
   const effectiveLevel = isAdmin
     ? (eventLevels.find((l) => l.id === adminLevelId) ?? myLevel ?? eventLevels[0])
     : myLevel;
   const countRow = countsQuery.data?.find((c) => c.event_level_id === effectiveLevel?.id);
   const status = registrationStatus(effectiveLevel, countRow);
+  const levelRunStatus = eventRunStatus(effectiveLevel ? [effectiveLevel] : eventLevels);
   const inRegWindow = Boolean(
     effectiveLevel
     && Date.now() >= new Date(effectiveLevel.reg_open_at).getTime()
     && Date.now() <= new Date(effectiveLevel.reg_close_at).getTime(),
   );
-  // บังคับลงชื่อได้เฉพาะตอนเปิดรับสมัครจริงเท่านั้น (รวมถึงผู้ดูแล เพื่อกันการกดลงชื่อก่อนเปิดรับหรือหลังปิดรับ)
-  const canSubmit = Boolean(effectiveLevel) && status === 'open';
-  // แก้ไข/เพิ่มเพื่อน: นักศึกษาทำได้เฉพาะในช่วงรับสมัคร, ผู้ดูแลทำได้ยกเว้นช่วงยังไม่เปิดรับสมัคร
-  const canEditReg = Boolean(effectiveLevel) && (inRegWindow || (isAdmin && status !== 'not-open'));
-  // ยกเลิก: นักศึกษาทำได้ในช่วงรับสมัคร, ผู้ดูแลยกเลิกรายการที่ลงชื่อไปแล้วได้ตลอด
-  const canCancelReg = Boolean(effectiveLevel) && (inRegWindow || isAdmin);
+  // บังคับลงชื่อได้เฉพาะเมื่ออนุมัติแล้ว กิจกรรมยังไม่สิ้นสุด และอยู่ในช่วงเปิดรับสมัครจริงเท่านั้น
+  const canSubmit = Boolean(effectiveLevel) && isApproved && levelRunStatus !== 'completed' && status === 'open';
+  // แก้ไข/เพิ่มเพื่อน: นักศึกษาทำได้เฉพาะในช่วงรับสมัครและกิจกรรมยังไม่สิ้นสุด, ผู้ดูแลทำได้ยกเว้นช่วงยังไม่เปิดรับสมัคร
+  const canEditReg = Boolean(effectiveLevel) && ((inRegWindow && levelRunStatus !== 'completed') || (isAdmin && status !== 'not-open'));
+  // ยกเลิก: นักศึกษาทำได้ในช่วงรับสมัครและกิจกรรมยังไม่สิ้นสุด, ผู้ดูแลยกเลิกรายการที่ลงชื่อไปแล้วได้ตลอด
+  const canCancelReg = Boolean(effectiveLevel) && ((inRegWindow && levelRunStatus !== 'completed') || isAdmin);
 
   const myRegs = useMemo(
     () => (regsQuery.data ?? []).filter((r) => (
@@ -814,10 +849,20 @@ export default function EventDetailPage() {
   };
 
   const submitForm = async () => {
-    if (!editing && registrationStatus(effectiveLevel, countRow) !== 'open') {
+    if (!editing) {
+      if (!isApproved) {
+        setFormError('กิจกรรมนี้ยังไม่ได้รับอนุมัติ');
+        return;
+      }
+      if (eventRunStatus(effectiveLevel ? [effectiveLevel] : eventLevels) === 'completed') {
+        setFormError('กิจกรรมสิ้นสุดแล้ว ไม่สามารถลงชื่อได้');
+        return;
+      }
       const liveStatus = registrationStatus(effectiveLevel, countRow);
-      setFormError(STATUS_REASONS[liveStatus] || 'ขณะนี้ไม่อยู่ในช่วงเปิดรับสมัคร');
-      return;
+      if (liveStatus !== 'open') {
+        setFormError(STATUS_REASONS[liveStatus] || 'ขณะนี้ไม่อยู่ในช่วงเปิดรับสมัคร');
+        return;
+      }
     }
     const errs = validateAnswers(modalFields, answers);
     setFormErrors(errs);
@@ -938,14 +983,15 @@ export default function EventDetailPage() {
     <div className="max-w-6xl mx-auto space-y-0">
       {/* ── Hero Section ──────────────────────────────────────────────── */}
       <div className="relative rounded-2xl overflow-hidden mb-6">
-        <div className="h-56 sm:h-72 relative"
-          style={event.poster_url
-            ? { backgroundImage: `url(${event.poster_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-            : {}
-          }
-        >
-          {/* Gradient background (แสดงเมื่อไม่มีโปสเตอร์) */}
-          {!event.poster_url && (
+        <div className="h-56 sm:h-72 relative">
+          {isSafeHttpUrl(event.poster_url) ? (
+            <img
+              src={event.poster_url}
+              alt=""
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+          ) : (
             <>
               <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700" />
               <div
@@ -1045,7 +1091,6 @@ export default function EventDetailPage() {
               <ResultsTab
                 eventId={eventId}
                 rosterQuery={rosterQuery}
-                countsQuery={eventCountsQuery}
                 canEdit={canEdit}
               />
             )}
@@ -1058,7 +1103,7 @@ export default function EventDetailPage() {
             event={event}
             effectiveLevel={effectiveLevel}
             status={status}
-            runStatus={runStatus}
+            runStatus={levelRunStatus}
             canSubmit={canSubmit}
             canEditReg={canEditReg}
             canCancelReg={canCancelReg}
@@ -1113,6 +1158,7 @@ export default function EventDetailPage() {
               errors={formErrors}
               disabled={submitting}
               userId={user?.id}
+              onUploadingChange={setFormUploading}
             />
             {isBooth && modalLevel && (
               <TeamMemberPicker
@@ -1130,9 +1176,13 @@ export default function EventDetailPage() {
               <p role="alert" className="text-sm text-coral bg-coral/10 rounded-xl px-3 py-2">{formError}</p>
             )}
             <div className="flex gap-2 justify-end">
-              <Button variant="secondary" onClick={() => setFormOpen(false)} disabled={submitting}>ยกเลิก</Button>
-              <Button onClick={submitForm} loading={submitting}>
-                {editing ? 'บันทึกการแก้ไข' : (isBooth && selectedMembers.length > 0 ? `ยืนยันลงชื่อ (${1 + selectedMembers.length} คน)` : 'ยืนยันลงชื่อ')}
+              <Button variant="secondary" onClick={() => setFormOpen(false)} disabled={submitting || formUploading}>ยกเลิก</Button>
+              <Button onClick={submitForm} loading={submitting} disabled={formUploading}>
+                {formUploading
+                  ? 'กำลังอัปโหลดรูป...'
+                  : editing
+                    ? 'บันทึกการแก้ไข'
+                    : (isBooth && selectedMembers.length > 0 ? `ยืนยันลงชื่อ (${1 + selectedMembers.length} คน)` : 'ยืนยันลงชื่อ')}
               </Button>
             </div>
           </div>

@@ -12,8 +12,8 @@ function escapeCell(value) {
   // ถ้าถูกห่อด้วย excelText() ให้คงสูตรข้อความปลอดภัยไว้ (เฉพาะข้อความสั้นไม่เกิน 255 ตัวอักษรและไม่มีขึ้นบรรทัดใหม่ตามขีดจำกัด Excel)
   if (value && typeof value === 'object' && value[EXCEL_SAFE_TAG]) {
     const raw = String(value.raw ?? '');
-    if (raw.length <= 255 && !/[\r\n]/.test(raw)) {
-      const inner = raw.replace(/"/g, '""');
+    const inner = raw.replace(/"/g, '""');
+    if (inner.length <= 255 && !/[\r\n]/.test(raw)) {
       const expr = `="${inner}"`;
       return `"${expr.replace(/"/g, '""')}"`;
     }

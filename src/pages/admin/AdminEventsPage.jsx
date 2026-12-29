@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Copy, Trash2, CalendarCog, Search, Check, Lock } from 'lucide-react';
+import { Plus, Pencil, Copy, Trash2, CalendarCog, Search, Check, Image } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useCategories, useAllCounts } from '../../hooks/useQueries.js';
 import { deleteEvent, copyEvent, approveEvent } from '../../api/events.js';
 import { notifyEventApproved } from '../../api/email.js';
+import { eventLifecycleStatus, LIFECYCLE_STATUS_META } from '../../lib/eventStatus.js';
 import { toThaiError } from '../../lib/errors.js';
 import { safeStorage } from '../../lib/safeBrowser.js';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -97,6 +98,8 @@ export default function AdminEventsPage() {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['event', target.id] });
+      queryClient.invalidateQueries({ queryKey: ['event-counts', target.id] });
+      queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
     } catch (err) {
@@ -111,6 +114,11 @@ export default function AdminEventsPage() {
 
   const doApprove = async () => {
     if (!approveTarget) return;
+    if ((approveTarget.event_levels?.length ?? 0) === 0) {
+      toast('กรุณาตั้งระดับที่เข้าร่วมอย่างน้อย 1 ระดับก่อนอนุมัติ', 'error');
+      setApproveTarget(null);
+      return;
+    }
     setBusy(true);
     const target = approveTarget;
     try {
@@ -125,6 +133,8 @@ export default function AdminEventsPage() {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['public-calendar-events'] });
       queryClient.invalidateQueries({ queryKey: ['event', target.id] });
+      queryClient.invalidateQueries({ queryKey: ['event-counts', target.id] });
+      queryClient.invalidateQueries({ queryKey: ['dept-counts'] });
       queryClient.invalidateQueries({ queryKey: ['all-counts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pending-counts'] });
       toast('อนุมัติกิจกรรมแล้ว');
@@ -206,8 +216,8 @@ export default function AdminEventsPage() {
 
       {!isAdmin && (
         <p className="text-sm text-ink/70 bg-sun/8 border border-sun/25 rounded-2xl px-4 py-3">
-          กิจกรรมที่คุณสร้างจะอยู่ในสถานะ <strong>รออนุมัติ</strong> จนกว่าผู้ดูแลระบบจะอนุมัติ นักเรียนจึงจะเห็นและลงชื่อได้
-          {' · '}แก้ไขหรือลบได้เฉพาะกิจกรรมที่ยังรออนุมัติเท่านั้น
+          กิจกรรมที่คุณสร้างจะอยู่ในสถานะ <strong>รออนุมัติ</strong> จนกว่าผู้ดูแลระบบจะอนุมัติ นักศึกษาจึงจะเห็นและลงชื่อได้
+          {' · '}แก้ไขหรือลบได้เฉพาะกิจกรรมที่ยังรออนุมัติ (หลังอนุมัติยังเปลี่ยนโปสเตอร์ได้)
         </p>
       )}
 
@@ -224,9 +234,13 @@ export default function AdminEventsPage() {
         <div className="space-y-3">
           {(events.data ?? []).map((ev, idx) => {
             const pending = ev.approval_status !== 'approved';
+            const hasLevels = (ev.event_levels?.length ?? 0) > 0;
             const canEdit = isAdmin || (ev.created_by === user?.id && pending);
+            const canEditPosterOnly = !isAdmin && !pending && ev.created_by === user?.id;
             const canCopy = isAdmin || ev.created_by === user?.id;
             const canApprove = isAdmin && pending;
+            const lifecycle = !pending ? eventLifecycleStatus(ev.event_levels) : null;
+            const lifecycleMeta = lifecycle ? LIFECYCLE_STATUS_META[lifecycle] : null;
             return (
               <div
                 key={ev.id}
@@ -239,7 +253,13 @@ export default function AdminEventsPage() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="font-semibold">{ev.title}</h2>
                     <ApprovalBadge status={ev.approval_status} />
-                    {(ev.event_levels?.length ?? 0) === 0
+                    {lifecycleMeta && (
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${lifecycleMeta.className}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${lifecycleMeta.dot.replace('animate-pulse', '').trim()}`} aria-hidden />
+                        {lifecycleMeta.label}
+                      </span>
+                    )}
+                    {!hasLevels
                       ? <span className="text-xs text-coral">ยังไม่ได้ตั้งระดับ</span>
                       : (ev.event_levels ?? []).map((l) => <LevelBadge key={l.id} level={l.level} />)}
                   </div>
@@ -252,17 +272,23 @@ export default function AdminEventsPage() {
                 </div>
                 <div className="flex gap-2 shrink-0 flex-wrap">
                   {canApprove && (
-                    <Button onClick={() => setApproveTarget(ev)}><Check className="w-4 h-4" /> อนุมัติ</Button>
+                    <Button
+                      onClick={() => {
+                        if (!hasLevels) {
+                          toast('กรุณาตั้งระดับที่เข้าร่วมอย่างน้อย 1 ระดับก่อนอนุมัติ', 'error');
+                          return;
+                        }
+                        setApproveTarget(ev);
+                      }}
+                    >
+                      <Check className="w-4 h-4" /> อนุมัติ
+                    </Button>
                   )}
                   {canEdit ? (
                     <Link to={`/admin/events/${ev.id}/edit`}><Button variant="secondary"><Pencil className="w-4 h-4" /> แก้ไข</Button></Link>
-                  ) : (
-                    !isAdmin && (
-                      <span className="inline-flex items-center gap-1 text-xs text-ink/50 px-2">
-                        <Lock className="w-3.5 h-3.5" /> ล็อกหลังอนุมัติ
-                      </span>
-                    )
-                  )}
+                  ) : canEditPosterOnly ? (
+                    <Link to={`/admin/events/${ev.id}/edit?tab=poster`}><Button variant="secondary"><Image className="w-4 h-4" /> แก้ไขโปสเตอร์</Button></Link>
+                  ) : null}
                   {canCopy && (
                     <Button variant="secondary" onClick={() => openCopy(ev)}><Copy className="w-4 h-4" /> คัดลอก</Button>
                   )}
@@ -304,7 +330,7 @@ export default function AdminEventsPage() {
       <ConfirmDialog
         open={Boolean(approveTarget)}
         title="อนุมัติกิจกรรม"
-        message={`อนุมัติ "${approveTarget?.title}" ใช่หรือไม่?\nหลังอนุมัติ นักเรียนจะเห็นกิจกรรมนี้และลงชื่อได้ทันทีตามช่วงรับสมัครที่ตั้งไว้ และผู้จัดจะแก้ไขกิจกรรมนี้ไม่ได้แล้ว\nระบบจะส่งอีเมลแจ้งเตือนนักศึกษาทุกคนอัตโนมัติ`}
+        message={`อนุมัติ "${approveTarget?.title}" ใช่หรือไม่?\nหลังอนุมัติ นักเรียน นักศึกษาจะเห็นกิจกรรมนี้และลงชื่อได้ตามช่วงรับสมัครที่ตั้งไว้\nระบบจะส่งอีเมลแจ้งเตือนนักศึกษาในระดับที่เปิดรับอัตโนมัติ`}
         confirmLabel="อนุมัติ"
         loading={busy}
         onConfirm={doApprove}

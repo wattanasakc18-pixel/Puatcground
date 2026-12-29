@@ -10,12 +10,13 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useMyRegistrations, useDepartments } from '../../hooks/useQueries.js';
 import { updateProfile } from '../../api/profiles.js';
 import { updatePassword } from '../../api/auth.js';
-import { uploadAvatar } from '../../api/storage.js';
+import { uploadAvatar, validateAvatarFile } from '../../api/storage.js';
 import { listFormFieldsForEvents } from '../../api/events.js';
 import { cancelRegistration, cancelTeamRegistration, updateAnswers } from '../../api/registrations.js';
 import { fieldsForLevel, validateAnswers } from '../../lib/answers.js';
+import { registrationStatus, eventRunStatus, RUN_STATUS_META } from '../../lib/eventStatus.js';
 import { fullName, fmtDate, fmtDateTime } from '../../lib/format.js';
-import { LEVELS, TITLES, MAX_AVATAR_SIZE, ROLE_LABELS } from '../../lib/constants.js';
+import { LEVELS, TITLES, ROLE_LABELS } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -57,6 +58,12 @@ export default function ProfilePage() {
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const regs = regsQuery.data ?? [];
   const eventIds = useMemo(() => [...new Set(regs.map((r) => r.event_levels?.event_id).filter(Boolean))], [regs]);
@@ -67,20 +74,18 @@ export default function ProfilePage() {
   });
 
   const isAdmin = profile?.role === 'admin';
-  const regWindowStatus = (reg) => {
-    const el = reg.event_levels;
-    if (!el?.reg_open_at || !el?.reg_close_at) return null;
-    const now = Date.now();
-    if (now < new Date(el.reg_open_at).getTime()) return 'not-open';
-    if (now > new Date(el.reg_close_at).getTime()) return 'closed';
-    return 'open';
-  };
+  const regWindowStatus = (reg) => registrationStatus(reg.event_levels, null, now);
+  const regRunStatus = (reg) => (reg.event_levels ? eventRunStatus([reg.event_levels], now) : null);
   const canEditReg = (reg) => {
     const st = regWindowStatus(reg);
+    const run = regRunStatus(reg);
+    if (run === 'completed') return isAdmin && st === 'closed';
     return st === 'open' || (isAdmin && st === 'closed');
   };
   const canCancelReg = (reg) => {
     const st = regWindowStatus(reg);
+    const run = regRunStatus(reg);
+    if (run === 'completed') return isAdmin && Boolean(reg.event_levels);
     return st === 'open' || (isAdmin && Boolean(reg.event_levels));
   };
   const isTeamLeader = (reg) => Boolean(reg.team_id) && (isAdmin || !reg.registered_by || reg.registered_by === user?.id);
@@ -106,9 +111,12 @@ export default function ProfilePage() {
 
   const pickAvatar = (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/') || file.size > MAX_AVATAR_SIZE) {
-      setSaveError('รูปต้องเป็นไฟล์รูปภาพและไม่เกิน 2 MB');
+    try {
+      validateAvatarFile(file);
+    } catch (err) {
+      setSaveError(err.message || 'ไฟล์รูปภาพไม่ถูกต้อง');
       return;
     }
     setSaveError('');
@@ -433,6 +441,8 @@ export default function ProfilePage() {
                   const cancelled = Boolean(reg.cancelled_at);
                   const el = reg.event_levels;
                   const ev = el?.events;
+                  const runStatus = regRunStatus(reg);
+                  const runMeta = runStatus ? RUN_STATUS_META[runStatus] : null;
                   const fields = fieldsForLevel(fieldsQuery.data?.filter((f) => f.event_id === el?.event_id), el?.level);
                   return (
                     <li
@@ -459,6 +469,12 @@ export default function ProfilePage() {
                               <CalendarDays className="w-3 h-3 text-cobalt/80" aria-hidden />
                               จัด {fmtDate(el?.event_date)}
                             </span>
+                            {runMeta && (
+                              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${runMeta.className}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${runMeta.dot.replace('animate-pulse', '').trim()}`} aria-hidden />
+                                {runMeta.label}
+                              </span>
+                            )}
                             {reg.team_id && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200/70 px-2 py-0.5 font-semibold">
                                 <Users className="w-3 h-3" aria-hidden />
@@ -498,9 +514,11 @@ export default function ProfilePage() {
                       )}
                       {!cancelled && !canEditReg(reg) && !canCancelReg(reg) && (
                         <p className="text-xs text-ink/50 mt-2.5 pt-2 border-t border-line/60">
-                          {regWindowStatus(reg) === 'not-open'
-                            ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
-                            : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
+                          {runStatus === 'completed'
+                            ? 'กิจกรรมสิ้นสุดแล้ว'
+                            : regWindowStatus(reg) === 'not-open'
+                              ? 'ยังไม่ถึงช่วงเปิดรับสมัคร'
+                              : 'ปิดรับสมัครแล้ว หากต้องการแก้ไข/ยกเลิก กรุณาติดต่อผู้จัดกิจกรรม'}
                         </p>
                       )}
                     </li>
@@ -574,7 +592,7 @@ export default function ProfilePage() {
             <div className="min-w-0 flex-1 space-y-1.5">
               <div>
                 <p className="text-sm font-semibold text-ink leading-snug">รูปโปรไฟล์</p>
-                <p className="text-xs text-ink/55 leading-relaxed">รองรับไฟล์ภาพไม่เกิน 2 MB · รหัสนักศึกษาเปลี่ยนไม่ได้</p>
+                <p className="text-xs text-ink/55 leading-relaxed">รองรับไฟล์ภาพไม่เกิน 10 MB · รหัสนักศึกษาเปลี่ยนไม่ได้</p>
               </div>
               <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-cobalt bg-white hover:bg-cobalt/5 border border-cobalt/25 rounded-xl px-3 py-1.5 shadow-2xs transition-colors cursor-pointer">
                 <ImagePlus className="w-3.5 h-3.5" aria-hidden />

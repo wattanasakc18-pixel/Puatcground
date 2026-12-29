@@ -155,7 +155,8 @@ export default function TeamMemberPicker({
                 const isSelected = selectedIds.has(m.id) || m.id === leaderId;
                 const alreadyInOtherTeam = Boolean(m.already_registered) && !initialIdSet.has(m.id);
                 const wrongLevel = !isAdmin && targetLevel && m.level !== targetLevel;
-                const blocked = isSelected || alreadyInOtherTeam || wrongLevel;
+                const missingDept = !m.department_id;
+                const blocked = isSelected || alreadyInOtherTeam || wrongLevel || missingDept;
 
                 return (
                   <div
@@ -183,6 +184,10 @@ export default function TeamMemberPicker({
                     ) : wrongLevel ? (
                       <span className="text-[11px] font-medium text-sun bg-sun/10 rounded-full px-2.5 py-1 shrink-0">
                         คนละระดับ
+                      </span>
+                    ) : missingDept ? (
+                      <span className="text-[11px] font-medium text-coral bg-coral/10 rounded-full px-2.5 py-1 shrink-0">
+                        ยังไม่ระบุแผนก
                       </span>
                     ) : (
                       <button

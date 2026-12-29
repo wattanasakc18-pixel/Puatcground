@@ -24,5 +24,5 @@ export const ROLE_LABELS = {
 
 export const TITLES = ['นาย', 'นางสาว', 'นาง'];
 
-export const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
+export const MAX_AVATAR_SIZE = 10 * 1024 * 1024;
 export const MAX_FORM_IMAGE_SIZE = 5 * 1024 * 1024;

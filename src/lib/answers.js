@@ -3,7 +3,7 @@ import { fmtDate } from './format.js';
 // ตรวจช่องบังคับฝั่ง client (ฐานข้อมูลตรวจซ้ำอีกชั้นเสมอ)
 export function validateAnswers(fields, answers) {
   const errors = {};
-  for (const f of fields) {
+  for (const f of fields ?? []) {
     if (!f.required) continue;
     const a = answers?.[f.id];
     const missing = a === undefined || a === null

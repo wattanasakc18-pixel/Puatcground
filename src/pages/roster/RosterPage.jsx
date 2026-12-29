@@ -7,7 +7,6 @@ import { fieldsForLevel, formatAnswer } from '../../lib/answers.js';
 import { fullName, fmtDate } from '../../lib/format.js';
 import { exportRosterCsv } from '../../lib/rosterCsv.js';
 import { isSafeHttpUrl } from '../../lib/sanitize.js';
-import { LEVELS } from '../../lib/constants.js';
 import { toThaiError } from '../../lib/errors.js';
 import { safeStorage } from '../../lib/safeBrowser.js';
 import Button from '../../components/ui/Button.jsx';
@@ -51,6 +50,12 @@ export default function RosterPage() {
   useEffect(() => {
     setPage(1);
   }, [eventId, level, dept, memberSearch]);
+
+  // รีเซ็ตตัวกรองระดับและแผนกเมื่อเปลี่ยนกิจกรรม เพื่อไม่ให้ค้างระดับที่กิจกรรมใหม่ไม่มี
+  useEffect(() => {
+    setLevel('all');
+    setDept('');
+  }, [eventId]);
 
   const toggleMissingDepts = () => {
     setShowMissingDepts((prev) => {
@@ -105,9 +110,16 @@ export default function RosterPage() {
     listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const selectableEvents = events.filter(
-    (e) => (!year || e.academic_year === year) && (!eventSearch.trim() || e.title.toLowerCase().includes(eventSearch.trim().toLowerCase())),
-  );
+  const selectableEvents = useMemo(() => {
+    const filtered = events.filter(
+      (e) => (!year || e.academic_year === year) && (!eventSearch.trim() || e.title.toLowerCase().includes(eventSearch.trim().toLowerCase())),
+    );
+    // คงกิจกรรมที่เลือกอยู่ใน dropdown เสมอ เพื่อไม่ให้ dropdown แสดง "เลือกกิจกรรม" ขัดกับตารางด้านล่าง
+    if (event && !filtered.some((e) => e.id === event.id)) {
+      return [event, ...filtered];
+    }
+    return filtered;
+  }, [events, year, eventSearch, event]);
 
   const pickEvent = (id) => setSearchParams(id ? { event: id } : {});
   const levelLabel = level === 'all' ? 'ทุกระดับ' : level;
@@ -119,13 +131,18 @@ export default function RosterPage() {
   const allDepartments = departmentsQuery.data ?? [];
   const allRoster = rosterQuery.data ?? [];
   const activeEventLevels = event?.event_levels ?? [];
+  const levelOptions = useMemo(
+    () => activeEventLevels.map((l) => l.level),
+    [activeEventLevels],
+  );
+  const effectiveLevel = level !== 'all' && !levelOptions.includes(level) ? 'all' : level;
 
   const missingDeptsInfo = useMemo(() => {
-    if (!allDepartments.length) return { list: [], count: 0, byLevel: {} };
+    if (!allDepartments.length || !activeEventLevels.length) return { list: [], count: 0, byLevel: {} };
 
-    if (level !== 'all') {
+    if (effectiveLevel !== 'all') {
       const regDeptIds = new Set(
-        allRoster.filter((r) => r.level === level).map((r) => r.department_id),
+        allRoster.filter((r) => r.level === effectiveLevel).map((r) => r.department_id),
       );
       const list = allDepartments.filter((d) => !regDeptIds.has(d.id));
       return { list, count: list.length, byLevel: {} };
@@ -133,19 +150,19 @@ export default function RosterPage() {
 
     // level === 'all'
     const byLevel = {};
-    if (activeEventLevels.length > 0) {
-      for (const lv of activeEventLevels) {
-        const regDeptIds = new Set(
-          allRoster.filter((r) => r.level === lv.level).map((r) => r.department_id),
-        );
-        byLevel[lv.level] = allDepartments.filter((d) => !regDeptIds.has(d.id));
-      }
+    for (const lv of activeEventLevels) {
+      const regDeptIds = new Set(
+        allRoster.filter((r) => r.level === lv.level).map((r) => r.department_id),
+      );
+      byLevel[lv.level] = allDepartments.filter((d) => !regDeptIds.has(d.id));
     }
     // แผนกที่ยังไม่ได้ลงในระดับใดเลย (ทั้งกิจกรรม)
     const regDeptIdsAll = new Set(allRoster.map((r) => r.department_id));
     const list = allDepartments.filter((d) => !regDeptIdsAll.has(d.id));
     return { list, count: list.length, byLevel };
-  }, [allDepartments, allRoster, activeEventLevels, level]);
+  }, [allDepartments, allRoster, activeEventLevels, effectiveLevel]);
+
+  const exportBlocked = fieldsQuery.isPending || fieldsQuery.isError;
 
   return (
     <div className="space-y-4">
@@ -158,10 +175,10 @@ export default function RosterPage() {
         </h1>
         {canExport && event && rows.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
-            <Button variant="secondary" onClick={() => setPrintOpen(true)}>
+            <Button variant="secondary" onClick={() => setPrintOpen(true)} disabled={exportBlocked}>
               <Printer className="w-4 h-4" /> พิมพ์ / PDF ({rows.length.toLocaleString()})
             </Button>
-            <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })}>
+            <Button variant="secondary" onClick={() => exportRosterCsv({ event, levelLabel, rows, fields })} disabled={exportBlocked}>
               <Download className="w-4 h-4" /> ส่งออก CSV ({rows.length.toLocaleString()})
             </Button>
           </div>
@@ -208,22 +225,43 @@ export default function RosterPage() {
       ) : (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex gap-1 bg-white border border-line/85 rounded-xl p-1 w-fit shadow-2xs" role="group" aria-label="กรองตามระดับ">
-              {[['all', 'ทั้งหมด'], ...LEVELS.map((l) => [l, l])].map(([value, label]) => (
-                <button
-                  key={value}
-                  onClick={() => setLevel(value)}
-                  aria-pressed={level === value}
-                  className={`px-3.5 min-h-9 rounded-lg text-sm font-medium transition-all btn-press ${
-                    level === value
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xs'
-                      : 'text-ink/60 hover:bg-cobalt/8 hover:text-cobalt'
-                  }`}
+            {levelOptions.length > 1 ? (() => {
+              const opts = [['all', 'ทั้งหมด'], ...levelOptions.map((l) => [l, l])];
+              const activeIdx = Math.max(0, opts.findIndex(([v]) => v === effectiveLevel));
+              return (
+                <div
+                  className="relative grid bg-white border border-line/85 rounded-xl p-1 shadow-2xs"
+                  style={{
+                    gridTemplateColumns: `repeat(${opts.length}, minmax(0, 1fr))`,
+                    minWidth: `${opts.length * 76}px`,
+                  }}
+                  role="group"
+                  aria-label="กรองตามระดับ"
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
+                  <span
+                    aria-hidden
+                    className="absolute top-1 bottom-1 left-1 rounded-lg bg-gradient-to-r from-cobalt to-indigo-600 shadow-xs pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{
+                      width: `calc((100% - 0.5rem) / ${opts.length})`,
+                      transform: `translate3d(${activeIdx * 100}%, 0, 0)`,
+                    }}
+                  />
+                  {opts.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setLevel(value)}
+                      aria-pressed={effectiveLevel === value}
+                      className={`relative z-10 px-3 min-h-9 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors duration-200 ${
+                        effectiveLevel === value ? 'text-white' : 'text-ink/60 hover:text-ink'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              );
+            })() : <div />}
 
             {/* Switch เปิด/ปิด ฟังก์ชั่นดูแผนกที่ยังไม่ได้ลงชื่อ */}
             <label className="flex items-center gap-2.5 bg-white border border-line rounded-xl px-3 py-1.5 cursor-pointer select-none hover:border-line/80 transition-colors shadow-2xs">
@@ -347,8 +385,14 @@ export default function RosterPage() {
                 </p>
               </div>
             )}
-            {rosterQuery.isPending || fieldsQuery.isPending ? <LoadingState /> : rosterQuery.isError ? (
-              <ErrorState message={toThaiError(rosterQuery.error)} onRetry={() => rosterQuery.refetch()} />
+            {rosterQuery.isPending || fieldsQuery.isPending ? <LoadingState /> : rosterQuery.isError || fieldsQuery.isError ? (
+              <ErrorState
+                message={toThaiError(rosterQuery.error ?? fieldsQuery.error)}
+                onRetry={() => {
+                  if (rosterQuery.isError) rosterQuery.refetch();
+                  if (fieldsQuery.isError) fieldsQuery.refetch();
+                }}
+              />
             ) : rows.length === 0 ? (
               <EmptyState icon={Users} title="ไม่พบรายชื่อผู้ลงชื่อ" hint="ลองปรับคำค้นหาหรือตัวกรองระดับ/แผนก" />
             ) : (

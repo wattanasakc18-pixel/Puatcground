@@ -12,8 +12,8 @@ const PREVIEW_ROW_LIMIT = 60;
 function sanitizeFilenamePart(str) {
   return String(str ?? '')
     .replace(/[\\/:*?"<>|]+/g, ' ')
-    .replace(/\s+/g, '_')
     .trim()
+    .replace(/\s+/g, '_')
     .slice(0, 60);
 }
 
@@ -66,7 +66,11 @@ function RosterSheet({
   isPreview = false,
   totalCount,
 }) {
-  const eventLevels = event?.event_levels ?? [];
+  const allEventLevels = event?.event_levels ?? [];
+  const filteredEventLevels = levelLabel && levelLabel !== 'ทุกระดับ' && levelLabel !== 'ทั้งหมด'
+    ? allEventLevels.filter((l) => l.level === levelLabel)
+    : allEventLevels;
+  const eventLevels = filteredEventLevels.length > 0 ? filteredEventLevels : allEventLevels;
   const eventDates = eventLevels.map((l) => l.event_date).filter(Boolean).sort();
   const dateRange = eventDates.length === 0
     ? '-'
@@ -194,7 +198,7 @@ function RosterSheet({
                 </td>
                 {showDetailFields ? (
                   printableFields.map((f) => (
-                    <td key={f.id} className="border border-slate-500 px-2 py-2 align-middle break-words">
+                    <td key={f.id} className="border border-slate-500 px-2 py-2 align-middle break-words [overflow-wrap:anywhere]">
                       {formatAnswer(f, r.answers?.[f.id]) || '-'}
                     </td>
                   ))

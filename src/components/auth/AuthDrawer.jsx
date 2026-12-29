@@ -48,7 +48,7 @@ function AuthCardCore({ activeMode, slideAnimClass, onClose, isMobile = false })
 
   useEffect(() => {
     if (bodyRef.current) {
-      bodyRef.current.scrollTo({ top: 0, behavior: 'instant' });
+      bodyRef.current.scrollTop = 0;
     }
   }, [activeMode]);
 
@@ -265,25 +265,30 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
     return () => window.clearTimeout(t);
   }, [open]);
 
-  // กด Esc ปิดแผงกลับไปดูปฏิทินเต็มจอ และล็อก scroll เฉพาะโหมดมือถือ
+  const transitionPhaseRef = useRef(transitionPhase);
+  transitionPhaseRef.current = transitionPhase;
+
+  // ล็อก scroll เฉพาะโหมดมือถือ (แยกจาก transitionPhase เพื่อไม่ให้ unlock/relock ทุกเฟสของ 3D flip)
+  useEffect(() => {
+    if (!open || variant !== 'mobile') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open, variant]);
+
+  // กด Esc ปิดแผงกลับไปดูปฏิทินเต็มจอ
   useEffect(() => {
     if (!open) return undefined;
-    const prevOverflow = variant === 'mobile' ? document.body.style.overflow : null;
-    if (variant === 'mobile') document.body.style.overflow = 'hidden';
-
     const onKey = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !transitionPhase) {
+      if (e.key === 'Escape' && !e.defaultPrevented && !transitionPhaseRef.current) {
         navigate('/');
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      if (variant === 'mobile' && prevOverflow !== null) {
-        document.body.style.overflow = prevOverflow;
-      }
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, variant, navigate, transitionPhase]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, navigate]);
 
   const closePanel = () => {
     if (transitionPhase) return;
@@ -296,11 +301,6 @@ export default function AuthDrawer({ mode, variant = 'split' }) {
       : slideDirRef.current === 'left'
         ? 'animate-auth-from-left'
         : '';
-
-  const isPortalTakingOver =
-    transitionPhase === 'expandInit' ||
-    transitionPhase === 'expand' ||
-    transitionPhase === 'warp';
 
   // ── โหมดแบ่งครึ่งหน้าจอ (iPad 768px+ & Desktop): สไลด์เข้ามาแบ่งครึ่งขวา หัวการ์ดระดับเดียวกับปฏิทินเป๊ะ ──
   if (variant === 'split') {

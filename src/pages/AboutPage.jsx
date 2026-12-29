@@ -26,7 +26,7 @@ const CHANNEL_META = {
 };
 
 function Content() {
-  const { session, user } = useAuth();
+  const { session, user, profile } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState('');
@@ -192,7 +192,7 @@ function Content() {
             </div>
           </div>
 
-          {!session ? (
+          {!session || !profile ? (
             <div className="rounded-2xl bg-gradient-to-r from-blue-50/80 via-indigo-50/70 to-fuchsia-50/60 border border-indigo-200/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-sm text-ink/75 font-medium">
                 กรุณาเข้าสู่ระบบก่อนส่งคำติชมถึงผู้ดูแลระบบ

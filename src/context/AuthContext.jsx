@@ -62,7 +62,7 @@ export function AuthProvider({ children }) {
       if (loadingUserIdRef.current === userId && requestIdRef.current === reqId) {
         loadingUserIdRef.current = null;
       }
-      if (mountedRef.current && !silent && requestIdRef.current === reqId) {
+      if (mountedRef.current && requestIdRef.current === reqId) {
         setProfileLoading(false);
       }
     }
@@ -147,6 +147,7 @@ export function AuthProvider({ children }) {
     if (!userId) return undefined;
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
+      if (loadingUserIdRef.current === userId) return;
       if (Date.now() - lastSilentRefreshRef.current < 60_000) return;
       loadProfile(userId, { silent: true });
     };

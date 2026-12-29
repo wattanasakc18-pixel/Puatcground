@@ -149,7 +149,7 @@ export default function FeedbacksPage() {
                 </div>
               </div>
 
-              <div className={`mt-3.5 rounded-xl border px-4 py-3 text-sm whitespace-pre-line leading-relaxed ${
+              <div className={`mt-3.5 rounded-xl border px-4 py-3 text-sm whitespace-pre-line break-words [overflow-wrap:anywhere] leading-relaxed ${
                 f.is_read
                   ? 'bg-surface/50 border-line/50 text-ink/70'
                   : 'bg-gradient-to-br from-surface/80 to-blue-50/35 border-line/65 text-ink/90'

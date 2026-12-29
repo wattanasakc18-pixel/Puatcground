@@ -43,8 +43,8 @@ export default function ForgotPasswordPage() {
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
-    const t = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(t);
+    const t = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
   }, [cooldown]);
 
   const handleRequestOtp = async (e) => {
@@ -62,6 +62,7 @@ export default function ForgotPasswordPage() {
     try {
       await requestPasswordResetOtp(studentCode, email);
       toast('ส่งรหัส OTP 6 หลักไปยังอีเมลของคุณแล้ว');
+      setOtp('');
       setStep('verify');
       setCooldown(60);
     } catch (err) {
@@ -143,9 +144,9 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
 
-          {/* Step Indicator แบบสไลด์สไตล์ Liquid Glass */}
+          {/* Step Indicator แบบสไลด์ */}
           <div
-            className="relative grid grid-cols-2 p-1 mb-5 rounded-2xl bg-slate-900/8 border border-white/65 shadow-[inset_0_1px_2px_rgba(15,23,42,0.08)]"
+            className="relative grid grid-cols-2 p-1 mb-5 rounded-2xl bg-slate-100 border border-slate-200/90 shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]"
             aria-label="ขั้นตอนการรีเซ็ตรหัสผ่าน"
           >
             <span

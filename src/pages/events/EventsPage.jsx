@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useEvents, useMyRegistrations, useDeptCounts, useAllCounts } from '../../hooks/useQueries.js';
 import { todayStr, startOfMonth, addMonths, monthGrid, fmtDate, fmtMonth, WEEKDAY_LABELS } from '../../lib/format.js';
-import { registrationStatus, eventRunStatus } from '../../lib/eventStatus.js';
+import { registrationStatus, eventRunStatus, eventLifecycleStatus } from '../../lib/eventStatus.js';
 import { LEVELS } from '../../lib/constants.js';
 import Button from '../../components/ui/Button.jsx';
 import { LoadingState, EmptyState, ErrorState } from '../../components/ui/States.jsx';
@@ -89,12 +89,13 @@ export default function EventsPage() {
   const chipStatusOf = (event, safeLevels) => {
     const run = eventRunStatus(safeLevels);
     if (run === 'completed' || run === 'ongoing') return run;
-    return statusOf(event);
+    return statusOf(event) ?? eventLifecycleStatus(safeLevels);
   };
 
-  const openNow = (eventsQuery.data ?? []).filter(
-    (e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'open' && !registeredIn(e),
-  );
+  const openNow = (eventsQuery.data ?? []).filter((e) => {
+    const el = levelOfUser(e);
+    return eventRunStatus(el ? [el] : e.event_levels) !== 'completed' && statusOf(e) === 'open' && !registeredIn(e);
+  });
   const totalCards = monthDayList.reduce((sum, d) => sum + (cardsByDay.get(d)?.length ?? 0), 0);
   const daysWithCards = monthDayList.filter((d) => (cardsByDay.get(d)?.length ?? 0) > 0);
 
@@ -186,7 +187,7 @@ export default function EventsPage() {
       {openNow.length > 0 && (
         <section aria-label="กำลังเปิดรับสมัคร" className="animate-fade-up">
           <h2 className="font-semibold mb-3 flex items-center gap-2 text-ink">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" aria-hidden />
             <span>กำลังเปิดรับสมัคร</span>
             <span className="text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">{openNow.length}</span>
           </h2>

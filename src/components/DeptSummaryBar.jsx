@@ -52,13 +52,14 @@ export default function DeptSummaryBar({ counts = [], departments = [], eventLev
     return acc;
   }, {});
   const levels = Object.keys(byLevel).sort();
+  const uniqueDeptCount = new Set(belowMin.map((r) => r.department_id)).size;
 
   return (
     <div className="bg-sun/5 border border-sun/20 rounded-2xl p-4 space-y-4">
       <div className="flex items-center gap-2">
         <span className="w-2 h-2 rounded-full bg-sun shrink-0" />
         <h2 className="font-semibold text-sm">แผนกที่ยังไม่ครบขั้นต่ำ</h2>
-        <span className="ml-auto text-xs text-ink/50">{belowMin.length} แผนก</span>
+        <span className="ml-auto text-xs text-ink/50">{uniqueDeptCount} แผนก</span>
       </div>
 
       <div className="space-y-4">

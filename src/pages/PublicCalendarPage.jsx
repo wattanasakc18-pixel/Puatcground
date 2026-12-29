@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarDays,
   ChevronLeft,
@@ -26,6 +26,7 @@ import {
 import { LEVELS } from '../lib/constants.js';
 import {
   registrationStatus,
+  eventRunStatus,
   eventLifecycleStatus,
   LIFECYCLE_STATUS_META,
 } from '../lib/eventStatus.js';
@@ -65,6 +66,7 @@ function cardActionHint(status) {
 
 export default function PublicCalendarPage({ authMode = null }) {
   const navigate = useNavigate();
+  const { search } = useLocation();
   const isSplitViewport = useIsSplitViewport();
   const splitOpen = isSplitViewport && Boolean(authMode);
   const today = todayStr();
@@ -206,7 +208,7 @@ export default function PublicCalendarPage({ authMode = null }) {
   const handleModalRailScroll = () => {
     const el = modalRailRef.current;
     if (!el || modalItems.length <= 1) return;
-    const step = el.clientWidth;
+    const step = el.clientWidth + 12;
     if (step > 0) {
       const idx = Math.round(el.scrollLeft / step);
       setModalSlideIdx(Math.max(0, Math.min(modalItems.length - 1, idx)));
@@ -233,6 +235,8 @@ export default function PublicCalendarPage({ authMode = null }) {
     navigate(`/${mode}?${params.toString()}`);
   };
 
+  const safeMonthIdx = Math.min(monthSlideIdx, Math.max(0, monthEventsList.length - 1));
+  const safeModalIdx = Math.min(modalSlideIdx, Math.max(0, modalItems.length - 1));
   const thaiYear = new Date().getFullYear() + 543;
 
   return (
@@ -277,7 +281,7 @@ export default function PublicCalendarPage({ authMode = null }) {
               <span>เกี่ยวกับ</span>
             </Link>
             <Link
-              to={authMode === 'login' ? '/' : '/login'}
+              to={authMode === 'login' ? '/' : `/login${search}`}
               aria-current={authMode === 'login' ? 'page' : undefined}
               className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-2.5 sm:px-4 rounded-full text-xs sm:text-sm font-semibold border shadow-2xs whitespace-nowrap transition-all btn-press ${
                 authMode === 'login'
@@ -289,7 +293,7 @@ export default function PublicCalendarPage({ authMode = null }) {
               <span>เข้าสู่ระบบ</span>
             </Link>
             <Link
-              to={authMode === 'register' ? '/' : '/register'}
+              to={authMode === 'register' ? '/' : `/register${search}`}
               aria-current={authMode === 'register' ? 'page' : undefined}
               className={`liquid-glass-btn-primary shine-hover inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-9 sm:min-h-10 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-bold text-white whitespace-nowrap transition-all btn-press ${
                 authMode === 'register' ? 'ring-2 ring-indigo-300/80 ring-offset-1' : ''
@@ -399,7 +403,7 @@ export default function PublicCalendarPage({ authMode = null }) {
                 >
                   <span
                     aria-hidden
-                    className="absolute top-1 bottom-1 left-1 rounded-full bg-white shadow-sm pointer-events-none will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="absolute top-1 bottom-1 left-1 rounded-full bg-white shadow-sm pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{
                       width: `calc((100% - 0.5rem) / ${LEVEL_OPTIONS.length})`,
                       transform: `translate3d(${activeLevelIdx * 100}%, 0, 0)`,
@@ -581,7 +585,7 @@ export default function PublicCalendarPage({ authMode = null }) {
               onScroll={handleMonthRailScroll}
               className={
                 monthEventsList.length >= 2
-                  ? '-mx-3 px-3 pb-1 flex gap-3 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar @[560px]:mx-0 @[560px]:px-0 @[560px]:pb-0 @[560px]:grid @[560px]:grid-cols-2 @[920px]:grid-cols-3 @[560px]:gap-4 @[560px]:overflow-visible'
+                  ? 'relative -mx-3 px-3 pb-1 flex gap-3 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] snap-x snap-mandatory no-scrollbar @[560px]:mx-0 @[560px]:px-0 @[560px]:pb-0 @[560px]:grid @[560px]:grid-cols-2 @[920px]:grid-cols-3 @[560px]:gap-4 @[560px]:overflow-visible'
                   : 'grid gap-3.5 @[560px]:gap-4 @[560px]:grid-cols-2 @[920px]:grid-cols-3'
               }
             >
@@ -657,19 +661,19 @@ export default function PublicCalendarPage({ authMode = null }) {
                       onClick={() => scrollMonthRailTo(idx)}
                       aria-label={`ดูกิจกรรมที่ ${idx + 1}`}
                       className={`h-2 rounded-full transition-all duration-300 ${
-                        idx === monthSlideIdx ? 'w-6 bg-cobalt shadow-xs' : 'w-2 bg-slate-900/20'
+                        idx === safeMonthIdx ? 'w-6 bg-cobalt shadow-xs' : 'w-2 bg-slate-900/20'
                       }`}
                     />
                   ))}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-ink/75 mr-1 tabular-nums">
-                    {monthSlideIdx + 1} / {monthEventsList.length}
+                    {safeMonthIdx + 1} / {monthEventsList.length}
                   </span>
                   <button
                     type="button"
-                    onClick={() => scrollMonthRailTo(monthSlideIdx - 1)}
-                    disabled={monthSlideIdx <= 0}
+                    onClick={() => scrollMonthRailTo(safeMonthIdx - 1)}
+                    disabled={safeMonthIdx <= 0}
                     aria-label="กิจกรรมก่อนหน้า"
                     className="w-8 h-8 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-ink flex items-center justify-center disabled:opacity-35 shadow-2xs transition-colors btn-press"
                   >
@@ -677,8 +681,8 @@ export default function PublicCalendarPage({ authMode = null }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => scrollMonthRailTo(monthSlideIdx + 1)}
-                    disabled={monthSlideIdx >= monthEventsList.length - 1}
+                    onClick={() => scrollMonthRailTo(safeMonthIdx + 1)}
+                    disabled={safeMonthIdx >= monthEventsList.length - 1}
                     aria-label="กิจกรรมถัดไป"
                     className="w-8 h-8 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-ink flex items-center justify-center disabled:opacity-35 shadow-2xs transition-colors btn-press"
                   >
@@ -710,8 +714,8 @@ export default function PublicCalendarPage({ authMode = null }) {
           </p>
           <div className="flex items-center gap-4 whitespace-nowrap shrink-0">
             <Link to="/about" className="hover:text-cobalt font-medium transition-colors">เกี่ยวกับเรา</Link>
-            <Link to="/login" className="hover:text-cobalt font-medium transition-colors">เข้าสู่ระบบ</Link>
-            <Link to="/register" className="text-cobalt hover:text-indigo-700 font-semibold transition-colors">สมัครสมาชิก</Link>
+            <Link to={`/login${search}`} className="hover:text-cobalt font-medium transition-colors">เข้าสู่ระบบ</Link>
+            <Link to={`/register${search}`} className="text-cobalt hover:text-indigo-700 font-semibold transition-colors">สมัครสมาชิก</Link>
           </div>
         </footer>
       </div>
@@ -727,7 +731,7 @@ export default function PublicCalendarPage({ authMode = null }) {
             <div className="flex items-center justify-between gap-2 bg-bg/90 border border-line/80 rounded-xl px-3 py-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="text-xs font-bold text-cobalt tabular-nums whitespace-nowrap">
-                  กิจกรรมที่ {modalSlideIdx + 1} / {modalItems.length}
+                  กิจกรรมที่ {safeModalIdx + 1} / {modalItems.length}
                 </span>
                 <div className="flex items-center gap-1">
                   {modalItems.map(({ event }, idx) => (
@@ -737,7 +741,7 @@ export default function PublicCalendarPage({ authMode = null }) {
                       onClick={() => scrollModalRailTo(idx)}
                       aria-label={`ไปกิจกรรมที่ ${idx + 1}`}
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        idx === modalSlideIdx ? 'w-5 bg-cobalt' : 'w-1.5 bg-ink/20'
+                        idx === safeModalIdx ? 'w-5 bg-cobalt' : 'w-1.5 bg-ink/20'
                       }`}
                     />
                   ))}
@@ -746,8 +750,8 @@ export default function PublicCalendarPage({ authMode = null }) {
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
-                  onClick={() => scrollModalRailTo(modalSlideIdx - 1)}
-                  disabled={modalSlideIdx <= 0}
+                  onClick={() => scrollModalRailTo(safeModalIdx - 1)}
+                  disabled={safeModalIdx <= 0}
                   aria-label="กิจกรรมก่อนหน้า"
                   className="w-7 h-7 rounded-lg bg-white border border-line text-ink hover:border-cobalt hover:text-cobalt flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
                 >
@@ -755,8 +759,8 @@ export default function PublicCalendarPage({ authMode = null }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => scrollModalRailTo(modalSlideIdx + 1)}
-                  disabled={modalSlideIdx >= modalItems.length - 1}
+                  onClick={() => scrollModalRailTo(safeModalIdx + 1)}
+                  disabled={safeModalIdx >= modalItems.length - 1}
                   aria-label="กิจกรรมถัดไป"
                   className="w-7 h-7 rounded-lg bg-white border border-line text-ink hover:border-cobalt hover:text-cobalt flex items-center justify-center disabled:opacity-35 transition-colors btn-press"
                 >
@@ -771,7 +775,7 @@ export default function PublicCalendarPage({ authMode = null }) {
             onScroll={handleModalRailScroll}
             className={
               modalItems.length >= 2
-                ? 'flex overflow-x-auto snap-x snap-mandatory no-scrollbar overscroll-x-contain [-webkit-overflow-scrolling:touch] gap-3'
+                ? 'relative flex overflow-x-auto snap-x snap-mandatory no-scrollbar overscroll-x-contain [-webkit-overflow-scrolling:touch] gap-3'
                 : 'space-y-4'
             }
           >
@@ -826,7 +830,17 @@ export default function PublicCalendarPage({ authMode = null }) {
                   <div className="rounded-xl bg-white border border-line/80 p-3 space-y-2.5 text-xs text-ink/75">
                     {levels.map((el) => {
                       const timeText = fmtTimeRange(el.event_start_time, el.event_end_time);
+                      const elRun = eventRunStatus([el], now);
                       const elStatus = registrationStatus(el, null, now);
+                      const subText = elRun === 'completed'
+                        ? 'กิจกรรมสิ้นสุดแล้ว'
+                        : elRun === 'ongoing'
+                          ? 'กิจกรรมกำลังดำเนินการอยู่ตอนนี้'
+                          : elStatus === 'not-open' && el.reg_open_at
+                            ? `เปิดรับสมัคร: ${fmtDateTime(el.reg_open_at)}`
+                            : el.reg_close_at
+                              ? `ปิดรับสมัคร: ${fmtDateTime(el.reg_close_at)}`
+                              : null;
                       return (
                         <div key={el.id} className="flex flex-col gap-1 border-b last:border-b-0 border-line/60 pb-2.5 last:pb-0">
                           <div className="flex items-center justify-between gap-2">
@@ -838,11 +852,9 @@ export default function PublicCalendarPage({ authMode = null }) {
                               </span>
                             )}
                           </div>
-                          {el.reg_close_at && (
+                          {subText && (
                             <p className="text-[11px] text-ink/60 leading-4">
-                              {elStatus === 'not-open'
-                                ? `เปิดรับสมัคร: ${fmtDateTime(el.reg_open_at)}`
-                                : `ปิดรับสมัคร: ${fmtDateTime(el.reg_close_at)}`}
+                              {subText}
                             </p>
                           )}
                         </div>

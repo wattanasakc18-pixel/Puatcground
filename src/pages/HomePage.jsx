@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Clock, Flame, CalendarCheck2, ListChecks, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -48,10 +48,16 @@ function Board({ title, subtitle, count, icon: Icon, accent = 'cobalt', delay = 
 
 export default function HomePage() {
   const { profile } = useAuth();
+  const [now, setNow] = useState(() => new Date());
   const eventsQuery = useEvents();
   const regsQuery = useMyRegistrations(true);
   const countsQuery = useDeptCounts();
   const allCountsQuery = useAllCounts();
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, []);
 
   const registeredLevelIds = useMemo(
     () => new Set((regsQuery.data ?? []).map((r) => r.event_level_id)),
@@ -74,23 +80,27 @@ export default function HomePage() {
     const lvls = event.event_levels ?? [];
     const own = lvls.find((l) => l.level === profile?.level);
     if (own || !isAdmin) return own;
-    return lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'open')
-      ?? lvls.find((l) => registrationStatus(l, countMap.get(l.id)) === 'not-open')
+    return lvls.find((l) => registrationStatus(l, countMap.get(l.id), now) === 'open')
+      ?? lvls.find((l) => registrationStatus(l, countMap.get(l.id), now) === 'not-open')
       ?? lvls[0];
   };
   const statusOf = (event) => {
     const el = levelOfUser(event);
-    return registrationStatus(el, countMap.get(el?.id));
+    return registrationStatus(el, countMap.get(el?.id), now);
+  };
+  const isLevelCompleted = (event) => {
+    const el = levelOfUser(event);
+    return eventRunStatus(el ? [el] : event.event_levels, now) === 'completed';
   };
   const registeredIn = (event) => (event.event_levels ?? []).some((l) => registeredLevelIds.has(l.id));
 
   const events = eventsQuery.data ?? [];
   const openNow = events.filter(
-    (e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'open' && !registeredIn(e),
+    (e) => !isLevelCompleted(e) && statusOf(e) === 'open' && !registeredIn(e),
   );
   // กิจกรรมใหม่ที่ประกาศแล้วและกำลังจะเปิดรับสมัคร (เรียงจากวันเปิดรับที่ใกล้ที่สุด)
   const comingSoon = events
-    .filter((e) => eventRunStatus(e.event_levels) !== 'completed' && statusOf(e) === 'not-open')
+    .filter((e) => !isLevelCompleted(e) && statusOf(e) === 'not-open')
     .sort((a, b) => {
       const aOpen = levelOfUser(a)?.reg_open_at ?? '';
       const bOpen = levelOfUser(b)?.reg_open_at ?? '';
@@ -99,7 +109,9 @@ export default function HomePage() {
   const weekStart = startOfWeek(todayStr());
   const weekEnd = addDays(weekStart, 6);
   const thisWeek = events.filter((e) => (e.event_levels ?? []).some((l) => l.event_date >= weekStart && l.event_date <= weekEnd));
-  const myUpcoming = (regsQuery.data ?? []).filter((r) => r.event_levels?.event_date >= todayStr());
+  const myUpcoming = (regsQuery.data ?? []).filter(
+    (r) => Boolean(r.event_levels?.event_date) && eventRunStatus([r.event_levels], now) !== 'completed',
+  );
 
   const card = (event, idx) => {
     const el = levelOfUser(event);

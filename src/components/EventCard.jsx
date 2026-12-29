@@ -52,7 +52,13 @@ export default function EventCard({
     : null;
 
   const organizerDept = event.profiles?.departments?.name;
-  const quotaLevel = levels.find((l) => l.max_per_dept != null || l.min_per_dept != null);
+  const matchedLevel = deptCount?.event_level_id
+    ? levels.find((l) => l.id === deptCount.event_level_id)
+    : null;
+  const quotaLevel = deptCount
+    ? (matchedLevel ?? { max_per_dept: deptCount.max_per_dept ?? null, min_per_dept: deptCount.min_per_dept ?? null })
+    : levels.find((l) => l.max_per_dept != null || l.min_per_dept != null);
+  const hasQuotaLabel = quotaLevel && (quotaLevel.max_per_dept != null || quotaLevel.min_per_dept != null);
   // ถ้ารู้ deptCount ของระดับผู้ใช้แล้ว ให้ยึดโควตาของระดับนั้นตรงๆ (null = ไม่จำกัด ไม่ใช่ไปหยิบของอีกระดับมาแสดง)
   const maxQuota = deptCount ? (deptCount.max_per_dept ?? null) : (quotaLevel?.max_per_dept ?? null);
   const deptReg = deptCount?.registered ?? null;
@@ -79,14 +85,20 @@ export default function EventCard({
               alt=""
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 will-change-transform"
+              className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10" />
           </>
         ) : (
           <div className={`w-full h-full bg-gradient-to-br ${gradient} relative overflow-hidden`}>
-            <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-white/20 blur-xl transition-transform duration-500 group-hover:scale-125" />
-            <div className="absolute -bottom-10 -left-6 w-28 h-28 rounded-full bg-black/15 blur-xl" />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                backgroundImage:
+                  'radial-gradient(120px circle at 90% 10%, rgba(255,255,255,0.24), transparent 70%), radial-gradient(110px circle at 12% 95%, rgba(0,0,0,0.18), transparent 70%)',
+              }}
+              aria-hidden
+            />
             <Sparkles className="absolute top-3 left-3 w-4 h-4 text-white/40 group-hover:text-white/80 transition-colors" aria-hidden />
             <div
               className="absolute inset-0 opacity-20"
@@ -179,13 +191,13 @@ export default function EventCard({
                 </span>
               </div>
             )}
-            {(totalRegistered != null || quotaLevel) && (
+            {(totalRegistered != null || hasQuotaLabel) && (
               <div className="flex items-center gap-2 min-w-0">
                 <Users className="w-3.5 h-3.5 shrink-0 text-leaf" aria-hidden />
                 <span className="truncate">
                   {totalRegistered != null ? `ลงชื่อแล้ว ${totalRegistered.toLocaleString()} คน` : ''}
-                  {totalRegistered != null && quotaLevel ? ' · ' : ''}
-                  {quotaLevel
+                  {totalRegistered != null && hasQuotaLabel ? ' · ' : ''}
+                  {hasQuotaLabel
                     ? quotaLevel.max_per_dept != null
                       ? `รับสูงสุด ${quotaLevel.max_per_dept} คน/แผนก`
                       : `ขั้นต่ำ ${quotaLevel.min_per_dept} คน/แผนก`
